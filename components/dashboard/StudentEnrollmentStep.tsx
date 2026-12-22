@@ -7,6 +7,7 @@ import {
   GraduationCap, MapPin, Droplets, ShieldCheck, Wallet, BedDouble, Info
 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { CAMPUSES, campusByName, campusTrip, distanceMeters } from '@/lib/campuses';
 
 // ─── Types (mirrors MarkStudentFriendlyDto) ───────────────────────────────────
 
@@ -36,6 +37,8 @@ export interface StudentEnrollmentData {
 interface Props {
   data: StudentEnrollmentData;
   onChange: (data: StudentEnrollmentData) => void;
+  /** The home's map pin: the distance and times to the chosen campus are worked out from it */
+  home?: { lat: number; lng: number } | null;
 }
 
 // ───  Shared UI Components ────────────────────────────────────────
@@ -131,7 +134,7 @@ function CounterRow({ title, subtitle, value = 0, onIncrement, onDecrement }: an
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export function StudentEnrollmentStep({ data, onChange }: Props) {
+export function StudentEnrollmentStep({ data, onChange, home = null }: Props) {
   const { t } = useLanguage();
   const _t = t as any;
   const s = _t.propertyForm?.student || {};
@@ -231,12 +234,33 @@ export function StudentEnrollmentStep({ data, onChange }: Props) {
                 <SectionHeader title={s.campusDistanceTitle || "Campus Distance"} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   <div className="sm:col-span-2">
-                    <InputLabel title={s.nearestCampusLabel || 'Nearest Campus'} subtitle="e.g. University of Buea" />
-                    <FormInput
-                      value={data.nearestCampus ?? ''}
-                      onChange={(e: any) => set('nearestCampus', e.target.value)}
-                      placeholder={s.nearestCampusPlaceholder || "Enter institution name"}
+                    <InputLabel
+                      title={s.nearestCampusLabel || 'Nearest Campus'}
+                      subtitle={home ? (s.nearestCampusAuto || 'Nearest first. Distance and times are worked out from your map pin.') : (s.nearestCampusNoPin || 'Pin the home on the map to work out the distance.')}
                     />
+                    {/* The same list students search by in the app, so the name always matches */}
+                    <select
+                      value={data.nearestCampus ?? ''}
+                      onChange={(e) => {
+                        const campus = campusByName(e.target.value);
+                        onChange({ ...data, nearestCampus: e.target.value, ...(campus && home ? campusTrip(home, campus) : {}) });
+                      }}
+                      className="w-full p-4 text-base border border-[#B0B0B0] rounded-xl text-[#222222] bg-white outline-none focus:border-[#222222]"
+                    >
+                      <option value="" disabled>{s.nearestCampusPlaceholder || 'Choose a university or school'}</option>
+                      {/* A name typed before this list existed: kept so editing doesn't lose it */}
+                      {!!data.nearestCampus && !campusByName(data.nearestCampus) && (
+                        <option value={data.nearestCampus}>{data.nearestCampus}</option>
+                      )}
+                      {CAMPUSES
+                        .map((c) => ({ c, d: home ? distanceMeters(home, c) : null }))
+                        .sort((a, b) => (home ? (a.d ?? 0) - (b.d ?? 0) : 0))
+                        .map(({ c, d }) => (
+                          <option key={c.id} value={c.name}>
+                            {c.name} — {c.city}{d !== null ? ` (${d < 1000 ? `${Math.round(d / 10) * 10} m` : `${(d / 1000).toFixed(1)} km`})` : ''}
+                          </option>
+                        ))}
+                    </select>
                   </div>
                   <div>
                     <InputLabel title={s.campusProximityLabel || "Distance to Campus"} />

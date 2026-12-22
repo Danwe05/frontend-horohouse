@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useChatContext } from "@/contexts/ChatContext";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -54,6 +55,7 @@ const QUICK_TEMPLATES = (title: string) => [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function HostCard({ property }: HostCardProps) {
+  const { t } = useLanguage();
   const { user, isAuthenticated } = useAuth();
   const { createConversation } = useChatContext();
   const router = useRouter();
@@ -192,7 +194,7 @@ export default function HostCard({ property }: HostCardProps) {
                   {isSending ? "Sending…" : "Message host"}
                 </button>
                 {contact.phoneNumber && (
-                  <button
+                  <button aria-label={t('a11y.call')}
                     onClick={() => { window.location.href = `tel:${contact.phoneNumber}`; }}
                     className="h-11 px-4 rounded-lg text-[15px] font-medium text-[#717171] border border-[#DDDDDD] hover:border-[#222222] hover:text-[#222222] transition-colors"
                   >

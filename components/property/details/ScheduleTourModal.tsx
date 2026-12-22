@@ -17,6 +17,7 @@ import {
   ChevronLeft, X, Video
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface Props {
   open: boolean;
@@ -58,6 +59,7 @@ export default function ScheduleTourModal({
   initialDate,
   onScheduled
 }: Props) {
+  const { t } = useLanguage();
   const { user, isAuthenticated } = useAuth();
   const [step, setStep] = useState<"type" | "datetime" | "details">("type");
   const [tourType, setTourType] = useState<string>("in-person");
@@ -145,7 +147,7 @@ export default function ScheduleTourModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden bg-white border-0 sm:rounded-2xl">
           <div className="flex items-center justify-end px-6 py-4 border-b border-[#EBEBEB]">
-            <button onClick={() => onOpenChange(false)} className="p-2 -mr-2 rounded-full hover:bg-[#F7F7F7] transition-colors">
+            <button aria-label={t('a11y.close')} onClick={() => onOpenChange(false)} className="p-2 -mr-2 rounded-full hover:bg-[#F7F7F7] transition-colors">
               <X className="w-5 h-5 text-[#222222]" />
             </button>
           </div>

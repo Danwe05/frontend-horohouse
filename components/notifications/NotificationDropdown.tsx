@@ -11,6 +11,7 @@ import {
 import { useNotifications } from '@/hooks/useNotifications';
 import { NotificationType } from '@/types/notification';
 import { useRouter } from 'next/navigation';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const formatTime = (date: string) => {
   const diff = Math.floor((new Date().getTime() - new Date(date).getTime()) / 1000);
@@ -21,6 +22,7 @@ const formatTime = (date: string) => {
 };
 
 export default function PremiumNotificationDropdown() {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   const [dropdownPos, setDropdownPos] = useState({ top: 0, right: 0 });
@@ -125,7 +127,7 @@ export default function PremiumNotificationDropdown() {
             Mark all as read
           </button>
           {isMobile && (
-            <button
+            <button aria-label={t('a11y.close')}
               onClick={() => setIsOpen(false)}
               className="flex items-center justify-center p-2 -mr-2 rounded-full hover:bg-[#F7F7F7] transition-colors focus:outline-none"
             >

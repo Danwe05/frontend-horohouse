@@ -290,7 +290,7 @@ function TerminateModal({ leaseId, propertyTitle, onClose, onTerminated }: {
           <Button variant="outline" onClick={onClose} className="flex-1 h-12 rounded-lg border-[#DDDDDD] text-[#222222] font-semibold hover:bg-[#F7F7F7]" disabled={loading}>
             Cancel
           </Button>
-          <Button onClick={handle} className="flex-1 h-12 rounded-lg bg-[#D90B38] hover:bg-[#B0092D] text-white font-semibold" disabled={loading}>
+          <Button onClick={handle} className="flex-1 h-12 rounded-lg bg-[#1447e6] hover:bg-[#B0092D] text-white font-semibold" disabled={loading}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
             Submit request
           </Button>

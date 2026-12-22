@@ -2,6 +2,7 @@ import React from "react";
 import { Mic, Paperclip, Send, Smile, Zap } from "lucide-react";
 import { Input } from "../ui/input";
 import { cn } from "@/lib/utils";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ChatInputAreaProps {
   inputValue: string;
@@ -44,6 +45,7 @@ export function ChatInputArea({
   setSelectedFiles,
   isUploading,
 }: ChatInputAreaProps) {
+  const { t } = useLanguage();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -128,7 +130,7 @@ export function ChatInputArea({
           )}
         </div>
 
-        <button 
+        <button aria-label={t('a11y.attach')} 
           className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[#717171] hover:text-[#222222] hover:bg-[#F7F7F7] transition-colors focus:outline-none"
           onClick={() => fileInputRef.current?.click()}
         >
@@ -166,7 +168,7 @@ export function ChatInputArea({
                 placeholder={isConnected ? "Message..." : "Reconnecting..."}
                 className="w-full bg-[#F7F7F7] border-[#EBEBEB] focus:border-[#222222] rounded-full pl-4 pr-10 py-[18px] text-[15px] transition-colors"
               />
-              <button className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#717171] hover:text-[#222222] transition-colors">
+              <button aria-label={t('a11y.emoji')} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#717171] hover:text-[#222222] transition-colors">
                 <Smile className="w-5 h-5 stroke-[2]" />
               </button>
             </>
@@ -174,7 +176,7 @@ export function ChatInputArea({
         </div>
 
         {audioBlob ? (
-          <button
+          <button aria-label={t('a11y.send')}
             className="w-12 h-12 rounded-full bg-[#222222] hover:bg-black text-white shrink-0 flex items-center justify-center transition-transform active:scale-95 focus:outline-none"
             onClick={sendVoiceMessage}
             disabled={isUploading}

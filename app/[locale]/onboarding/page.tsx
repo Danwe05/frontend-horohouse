@@ -19,6 +19,12 @@ export default function OnboardingPage() {
         return;
       }
 
+      // If user is undergoing Google onboarding, route to Google flow
+      if (user?.onboardingStatus && user.onboardingStatus !== 'completed') {
+        router.replace('/onboarding/google');
+        return;
+      }
+
       // Check if user has already completed onboarding
       if (user?.onboardingCompleted) {
         router.push('/dashboard');

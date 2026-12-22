@@ -195,7 +195,7 @@ export function RoommateProfileModal({
               {s.modalDesc || 'Tell potential roommates about yourself so they can find you.'}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-[#F7F7F7] text-[#222222] transition-colors focus:outline-none">
+          <button aria-label={t('a11y.close')} onClick={onClose} className="p-2 rounded-full hover:bg-[#F7F7F7] text-[#222222] transition-colors focus:outline-none">
             <X className="w-5 h-5" />
           </button>
         </DialogHeader>

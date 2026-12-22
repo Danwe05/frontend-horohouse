@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { AlertCircle } from 'lucide-react';
+import * as Sentry from '@sentry/nextjs';
 
 export default function Error({
   error,
@@ -11,8 +12,8 @@ export default function Error({
   reset: () => void;
 }) {
   useEffect(() => {
-    // Log the error to an error reporting service
     console.error('App error:', error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (
@@ -21,7 +22,7 @@ export default function Error({
         
         {/* Icon Container */}
         <div className="w-14 h-14 bg-[#F7F7F7] rounded-full flex items-center justify-center mb-6">
-          <AlertCircle className="w-7 h-7 text-[#FF385C]" strokeWidth={1.5} />
+          <AlertCircle className="w-7 h-7 text-[#155dfc]" strokeWidth={1.5} />
         </div>
 
         {/* Text Content */}
@@ -29,7 +30,7 @@ export default function Error({
           Something went wrong
         </h2>
         <p className="text-[15px] text-[#717171] mb-8 leading-relaxed max-w-sm">
-          {error.message || "We encountered an unexpected issue while loading this page. Please try again or contact support if the problem persists."}
+          We couldn&apos;t load this page. Please try again, or contact support if it keeps happening.
         </p>
 
         {/* Primary Action Button */}

@@ -371,7 +371,11 @@ export const SecuritySettings: React.FC<SecuritySettingsProps> = ({ user }) => {
               </p>
             </div>
             
+            {/* Not available yet: sign-in doesn't ask for a second code, so there's no toggle */}
             <div className="flex flex-col sm:items-end gap-3 shrink-0">
+              <span className="text-[15px] font-semibold text-[#717171]">{s?.comingSoon || 'Coming soon'}</span>
+            </div>
+            <div className="hidden">
               {twoFactorEnabled ? (
                 <span className="text-[15px] font-semibold text-[#008A05] flex items-center gap-1.5">
                   <Check className="w-4 h-4 stroke-[3]" /> {s?.enabled || "Enabled"}

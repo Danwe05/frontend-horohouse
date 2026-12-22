@@ -14,6 +14,14 @@ type TiptapNode = {
   marks?: Array<{ type: string; attrs?: Record<string, any> }>;
 };
 
+/** Text safe inside an HTML attribute */
+const attr = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/** Only web, mail and in-page links: a "javascript:" link would run code when clicked */
+const safeUrl = (v: unknown) => {
+  const s = String(v ?? '').trim();
+  return /^(https?:|mailto:|tel:|\/(?!\/)|#)/i.test(s) ? attr(s) : '#';
+};
+
 function renderMarks(text: string, marks: TiptapNode['marks'] = []): string {
   return marks.reduce((acc, mark) => {
     switch (mark.type) {
@@ -28,7 +36,7 @@ function renderMarks(text: string, marks: TiptapNode['marks'] = []): string {
       case 'code':
         return `<code>${acc}</code>`;
       case 'link':
-        return `<a href="${mark.attrs?.href ?? '#'}" target="${mark.attrs?.target ?? '_blank'}" rel="noopener noreferrer" class="text-blue-600 underline underline-offset-2 hover:text-blue-800">${acc}</a>`;
+        return `<a href="${safeUrl(mark.attrs?.href)}" target="${mark.attrs?.target === '_self' ? '_self' : '_blank'}" rel="noopener noreferrer" class="text-blue-600 underline underline-offset-2 hover:text-blue-800">${acc}</a>`;
       default:
         return acc;
     }
@@ -52,7 +60,7 @@ function renderNode(node: TiptapNode): string {
     case 'paragraph':
       return `<p class="mb-5 leading-[1.8] text-[#333333]">${children || '&nbsp;'}</p>`;
     case 'heading': {
-      const level = node.attrs?.level ?? 2;
+      const level = [1, 2, 3, 4].includes(Number(node.attrs?.level)) ? Number(node.attrs?.level) : 2;
       const id = `heading-${children.replace(/<[^>]+>/g, '').toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')}`;
       const sizeClass = level === 1 ? 'text-3xl mt-10 mb-4' : level === 2 ? 'text-2xl mt-8 mb-3' : 'text-xl mt-6 mb-2';
       return `<h${level} id="${id}" class="${sizeClass} font-semibold tracking-tight text-[#222222] scroll-mt-24">${children}</h${level}>`;
@@ -71,7 +79,7 @@ function renderNode(node: TiptapNode): string {
       const src = node.attrs?.src ?? '';
       const alt = node.attrs?.alt ?? '';
       const caption = node.attrs?.title ?? '';
-      return `<figure class="my-8"><img src="${src}" alt="${alt}" class="w-full rounded-[16px] object-cover" />${caption ? `<figcaption class="text-center text-[13px] text-[#717171] mt-3">${caption}</figcaption>` : ''}</figure>`;
+      return `<figure class="my-8"><img src="${safeUrl(src)}" alt="${attr(alt)}" class="w-full rounded-[16px] object-cover" />${caption ? `<figcaption class="text-center text-[13px] text-[#717171] mt-3">${attr(caption)}</figcaption>` : ''}</figure>`;
     }
     case 'horizontalRule':
       return `<hr class="my-8 border-[#EBEBEB]" />`;

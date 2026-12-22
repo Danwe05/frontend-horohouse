@@ -98,7 +98,7 @@ export const AgentDashboard = ({ data, dateRange, setDateRange, loading, onExpor
                                     contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                                 />
                                 <Legend />
-                                <Line type="monotone" dataKey="views" stroke="#3b82f6" strokeWidth={3} name="Views" />
+                                <Line type="monotone" dataKey="views" stroke="#155dfc" strokeWidth={3} name="Views" />
                                 <Line type="monotone" dataKey="inquiries" stroke="#10b981" strokeWidth={3} name="Inquiries" />
                                 <Line type="monotone" dataKey="saves" stroke="#ec4899" strokeWidth={3} name="Saves" />
                             </LineChart>
@@ -177,7 +177,7 @@ export const AgentDashboard = ({ data, dateRange, setDateRange, loading, onExpor
                                         contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                                     />
                                     <Legend />
-                                    <Bar dataKey="views" fill="#3b82f6" name="Views" radius={[8, 8, 0, 0]} />
+                                    <Bar dataKey="views" fill="#155dfc" name="Views" radius={[8, 8, 0, 0]} />
                                     <Bar dataKey="inquiries" fill="#10b981" name="Inquiries" radius={[8, 8, 0, 0]} />
                                 </BarChart>
                             </ResponsiveContainer>

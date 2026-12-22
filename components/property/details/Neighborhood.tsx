@@ -5,7 +5,13 @@ import {
   Trees, MapPin, Utensils, Hospital, Landmark, Fuel,
   Hotel, Bus, Bike,
 } from "lucide-react";
-import MapView from "../MapView";
+import dynamic from "next/dynamic";
+// The map library is large (about a third of the page's code): load it only in the browser,
+// after the rest of the page, instead of making every visitor download it up front.
+const MapView = dynamic(() => import("../MapView"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-[#EBEBEB]" />,
+});
 import { useLanguage } from "@/contexts/LanguageContext";
 
 interface NeighborhoodProps {

@@ -2,6 +2,7 @@ import { Phone, PhoneOff, Video } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface IncomingCallDialogProps {
   caller: {
@@ -19,6 +20,7 @@ export function IncomingCallDialog({
   onAnswer,
   onDecline
 }: IncomingCallDialogProps) {
+  const { t } = useLanguage();
   const [timeoutSeconds, setTimeoutSeconds] = useState(45);
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export function IncomingCallDialog({
         {/* Actions */}
         <div className="flex items-center justify-center gap-8 w-full">
           <div className="flex flex-col items-center gap-2">
-            <button
+            <button aria-label={t('a11y.end_call')}
               onClick={onDecline}
               className="w-14 h-14 rounded-full bg-[#C2293F] hover:bg-[#A31F33] text-white flex items-center justify-center transition-transform hover:scale-105 focus:outline-none shadow-sm active:scale-95"
             >
@@ -80,7 +82,7 @@ export function IncomingCallDialog({
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <button
+            <button aria-label={t('a11y.call')}
               onClick={onAnswer}
               className="w-14 h-14 rounded-full bg-[#008A05] hover:bg-[#006C04] text-white flex items-center justify-center transition-transform hover:scale-105 focus:outline-none shadow-sm active:scale-95"
             >

@@ -169,27 +169,27 @@ export function StudentSearchFilters({
             <div className="flex items-center gap-1.5 bg-[#F7F7F7] text-[#222222] px-3 py-1.5 rounded-full text-[13px] font-medium border border-[#DDDDDD] shrink-0">
               <MapPin className="w-3.5 h-3.5" />
               {filters.city}
-              <button onClick={() => set('city', '')} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
+              <button aria-label={t('a11y.close')} onClick={() => set('city', '')} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
             </div>
           )}
           {filters.maxCampusProximityMeters && (
             <div className="flex items-center gap-1.5 bg-[#F7F7F7] text-[#222222] px-3 py-1.5 rounded-full text-[13px] font-medium border border-[#DDDDDD] shrink-0">
               Max {(filters.maxCampusProximityMeters / 1000).toFixed(1)}km
-              <button onClick={() => set('maxCampusProximityMeters', undefined)} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
+              <button aria-label={t('a11y.close')} onClick={() => set('maxCampusProximityMeters', undefined)} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
             </div>
           )}
           {filters.waterSource && (
             <div className="flex items-center gap-1.5 bg-[#F7F7F7] text-[#222222] px-3 py-1.5 rounded-full text-[13px] font-medium border border-[#DDDDDD] shrink-0">
               <Droplets className="w-3.5 h-3.5" />
               {filters.waterSource.split('_').pop()}
-              <button onClick={() => set('waterSource', '')} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
+              <button aria-label={t('a11y.close')} onClick={() => set('waterSource', '')} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
             </div>
           )}
           {filters.electricityBackup && (
             <div className="flex items-center gap-1.5 bg-[#F7F7F7] text-[#222222] px-3 py-1.5 rounded-full text-[13px] font-medium border border-[#DDDDDD] shrink-0">
               <Zap className="w-3.5 h-3.5" />
               {filters.electricityBackup.split('_').pop()}
-              <button onClick={() => set('electricityBackup', '')} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
+              <button aria-label={t('a11y.close')} onClick={() => set('electricityBackup', '')} className="ml-1 hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
             </div>
           )}
         </div>
@@ -248,7 +248,7 @@ export function StudentSearchFilters({
         <DialogContent className="max-w-2xl w-full h-[85vh] flex flex-col p-0 border-[#DDDDDD] rounded-2xl overflow-hidden bg-white gap-0">
           <DialogHeader className="p-6 border-b border-[#EBEBEB] flex flex-row items-center justify-between shrink-0">
             <DialogTitle className="text-[20px] font-semibold text-[#222222]">{s.advancedFilters || 'Filters'}</DialogTitle>
-            <button onClick={() => setIsDrawerOpen(false)} className="p-2 rounded-full hover:bg-[#F7F7F7] text-[#222222] transition-colors focus:outline-none">
+            <button aria-label={t('a11y.close')} onClick={() => setIsDrawerOpen(false)} className="p-2 rounded-full hover:bg-[#F7F7F7] text-[#222222] transition-colors focus:outline-none">
               <X className="w-5 h-5" />
             </button>
           </DialogHeader>

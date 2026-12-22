@@ -125,7 +125,7 @@ export function MessagesList({ onConversationSelect }: MessagesListProps) {
           >
             {s.general || 'Messages'}
             {unreadCount > 0 && (
-              <span className="bg-[#FF385C] text-white text-[11px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1.5 ml-0.5">
+              <span className="bg-[#155dfc] text-white text-[11px] font-bold min-w-[18px] h-[18px] flex items-center justify-center rounded-full px-1.5 ml-0.5">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
             )}
@@ -263,7 +263,7 @@ export function MessagesList({ onConversationSelect }: MessagesListProps) {
                         {conv.lastMessage?.content || (s.noMessagesYetStr || "No messages yet")}
                       </p>
                       {hasUnread && (
-                        <span className="bg-[#FF385C] text-white text-[11px] font-bold min-w-[20px] h-5 flex items-center justify-center rounded-full px-1.5 shrink-0">
+                        <span className="bg-[#155dfc] text-white text-[11px] font-bold min-w-[20px] h-5 flex items-center justify-center rounded-full px-1.5 shrink-0">
                           {conversationUnreadCount > 99 ? '99+' : conversationUnreadCount}
                         </span>
                       )}

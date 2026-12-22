@@ -320,7 +320,7 @@ const BookingPanel = ({ property, mobileOnly = false }: BookingPanelProps) => {
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
-                    <button
+                    <button aria-label={t('a11y.share')}
                       onClick={handleShare}
                       className="p-2.5 rounded-full hover:bg-[#F7F7F7] transition-colors text-[#222222]"
                     >
@@ -513,14 +513,6 @@ const BookingPanel = ({ property, mobileOnly = false }: BookingPanelProps) => {
                 >
                   {pd?.sendMessage || "Send message"}
                 </button>
-                {agent.phoneNumber && (
-                  <a
-                    href={`tel:${agent.phoneNumber}`}
-                    className="flex items-center justify-center gap-2 w-full h-[48px] rounded-xl font-semibold text-[15px] text-[#222222] border border-[#DDDDDD] hover:bg-[#F7F7F7] transition-colors"
-                  >
-                    {agent.phoneNumber}
-                  </a>
-                )}
               </div>
             ) : (
               <button

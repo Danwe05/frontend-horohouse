@@ -10,7 +10,7 @@ export function MobileNav() {
   return (
     <div className="md:hidden fixed top-0 left-0 right-0 z-50 bg-white border-b border-border p-4 flex items-center justify-between">
       <div className="flex items-center gap-2">
-        <div className="w-8 h-8 bg-gradient-to-br from-primary to-pink-400 rounded-lg flex items-center justify-center">
+        <div className="w-8 h-8 bg-gradient-to-br from-primary to-blue-400 rounded-lg flex items-center justify-center">
           <span className="text-white text-sm font-bold">S</span>
         </div>
         <span className="text-foreground font-semibold text-lg">StayWise</span>

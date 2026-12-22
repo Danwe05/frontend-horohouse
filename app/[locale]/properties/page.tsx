@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/jsonLd';
 import { Suspense } from "react";
 import { Metadata } from "next";
 import PropertiesClient from "@/components/property/PropertiesClient";
@@ -238,7 +239,7 @@ export default async function PropertyPage({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <Suspense
         fallback={

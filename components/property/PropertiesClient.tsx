@@ -6,7 +6,13 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import MapView from "@/components/property/MapView";
+import dynamic from "next/dynamic";
+// The map library is large (about a third of the page's code): load it only in the browser,
+// after the rest of the page, instead of making every visitor download it up front.
+const MapView = dynamic(() => import("@/components/property/MapView"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse bg-[#EBEBEB]" />,
+});
 import PropertyCard from "@/components/property/PropertyCard";
 import { PropertyCardSkeleton } from "@/components/property/PropertyCard";
 import FilterSidebar, { AdvancedFilters } from "@/components/property/FilterSidebar";
@@ -43,6 +49,7 @@ interface CompareBarProps {
 }
 
 function CompareBar({ items, onRemove, onClear, onCompare }: CompareBarProps) {
+  const { t } = useLanguage();
   if (items.length === 0) return null;
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 bg-white border-t border-[#DDDDDD] shadow-[0_-4px_20px_rgba(0,0,0,0.08)] px-6 py-3">
@@ -57,7 +64,7 @@ function CompareBar({ items, onRemove, onClear, onCompare }: CompareBarProps) {
                 <img src={item.image} alt="" className="w-8 h-8 rounded-lg object-cover" />
               )}
               <span className="text-[12px] font-medium max-w-[120px] truncate text-[#222222]">{item.address}</span>
-              <button
+              <button aria-label={t('a11y.close')}
                 onClick={() => onRemove(item.id)}
                 className="text-[#717171] hover:text-[#222222] transition-colors ml-1"
               >

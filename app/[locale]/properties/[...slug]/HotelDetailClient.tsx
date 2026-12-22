@@ -448,14 +448,6 @@ export default function HotelDetailClient({
                       <p className="text-[13px] text-[#717171]">Hotel Host</p>
                     </div>
                   </div>
-                  {agent.phoneNumber && (
-                    <a
-                      href={`tel:${agent.phoneNumber}`}
-                      className="block w-full text-center py-2.5 border border-[#222222] rounded-xl text-[14px] font-semibold hover:bg-[#F7F7F7] transition-colors"
-                    >
-                      {agent.phoneNumber}
-                    </a>
-                  )}
                 </div>
               )}
             </div>

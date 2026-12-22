@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { PaymentMethod, Currency } from '@/types/paiement';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface PaymentModalProps {
   open: boolean;
@@ -57,6 +58,7 @@ export function PaymentModal({
   savedPhone,
   savedProvider,
 }: PaymentModalProps) {
+  const { t } = useLanguage();
   // Guard against missing/invalid currency codes (Intl throws if currency is empty)
   const safeCurrency: string = currency && String(currency).trim().length === 3 ? String(currency) : 'XAF';
   const formatAmount = (value: number) =>
@@ -166,7 +168,7 @@ export function PaymentModal({
 
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-5 border-b border-[#EBEBEB] sticky top-0 bg-white z-10">
-          <button 
+          <button aria-label={t('a11y.back')} 
             onClick={() => onOpenChange(false)} 
             className="w-8 h-8 -ml-2 rounded-full flex items-center justify-center hover:bg-[#F7F7F7] transition-colors focus:outline-none"
           >

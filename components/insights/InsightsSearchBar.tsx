@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search, X, ArrowRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const SUGGESTIONS = [
   'Buying property in Douala',
@@ -27,6 +28,7 @@ export default function InsightsSearchBar({
   defaultValue = '',
   onSearch,
 }: InsightsSearchBarProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(defaultValue);
@@ -75,7 +77,7 @@ export default function InsightsSearchBar({
           className="flex-1 bg-transparent text-[14px] text-[#222222] placeholder:text-[#717171] outline-none min-w-0"
         />
         {query && (
-          <button
+          <button aria-label={t('a11y.clear')}
             onClick={() => { setQuery(''); inputRef.current?.focus(); }}
             className="p-1 rounded-full hover:bg-[#F7F7F7] transition-colors"
           >
@@ -83,7 +85,7 @@ export default function InsightsSearchBar({
           </button>
         )}
         {query && (
-          <button
+          <button aria-label={t('a11y.next')}
             onClick={() => handleSubmit(query)}
             className="bg-blue-600 text-white p-1.5 rounded-full hover:bg-blue-700 transition-colors"
           >

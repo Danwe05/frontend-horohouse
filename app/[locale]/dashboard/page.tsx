@@ -34,9 +34,18 @@ import { MyLeaseCard } from "@/components/dashboard/MyLeaseCard";
 import { apiClient } from "@/lib/api";
 
 const Index = () => {
-  const { isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const router = useRouter();
   const [sortBy, setSortBy] = useState("recent");
+
+  // Redirect users with incomplete onboarding to Google onboarding flow
+  useEffect(() => {
+    if (!authLoading && user) {
+      if (user.onboardingStatus && user.onboardingStatus !== 'completed') {
+        router.replace('/onboarding/google');
+      }
+    }
+  }, [authLoading, user, router]);
 
   const {
     role,

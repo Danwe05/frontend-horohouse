@@ -298,7 +298,7 @@ export default function RoommatesPage() {
                       </div>
                       <Button
                         onClick={() => setShowModal(true)}
-                        className="h-12 px-6 bg-[#FF385C] hover:bg-[#D90B38] text-white rounded-lg font-semibold whitespace-nowrap active:scale-[0.98] transition-transform"
+                        className="h-12 px-6 bg-[#155dfc] hover:bg-[#1447e6] text-white rounded-lg font-semibold whitespace-nowrap active:scale-[0.98] transition-transform"
                       >
                         {s.createProfile || 'Create profile'}
                       </Button>
@@ -357,7 +357,7 @@ export default function RoommatesPage() {
                 {t.badge && (
                   <span className={cn(
                     "w-5 h-5 rounded-full flex items-center justify-center text-[11px]",
-                    tab === t.key ? "bg-white text-[#222222]" : "bg-[#FF385C] text-white"
+                    tab === t.key ? "bg-white text-[#222222]" : "bg-[#155dfc] text-white"
                   )}>
                     {t.badge}
                   </span>
@@ -413,13 +413,13 @@ export default function RoommatesPage() {
             {modeFilter && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#DDDDDD] bg-[#F7F7F7] text-[#222222] text-[13px] font-medium">
                 {modeFilter === 'have_room' ? (s.hasRoom || 'Has Room') : (s.needsRoom || 'Needs Room')}
-                <button onClick={() => setModeFilter('')} className="hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
+                <button aria-label={t('a11y.clear')} onClick={() => setModeFilter('')} className="hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
               </span>
             )}
             {maxBudget && (
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#DDDDDD] bg-[#F7F7F7] text-[#222222] text-[13px] font-medium">
                 {s.maxLabel || 'Max'} {maxBudget / 1000}K
-                <button onClick={() => setMaxBudget(undefined)} className="hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
+                <button aria-label={t('a11y.close')} onClick={() => setMaxBudget(undefined)} className="hover:text-[#C2293F] focus:outline-none"><X className="w-3.5 h-3.5" /></button>
               </span>
             )}
             <button 

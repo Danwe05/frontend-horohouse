@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { toast } from 'sonner';
 import { useLanguage } from '@/contexts/LanguageContext';
 
-const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
+const COLORS = ['#155dfc', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4'];
 
 export default function AdminShortTermAnalytics({ dateRange }: { dateRange: string }) {
     const [loading, setLoading] = useState(true);
@@ -134,8 +134,8 @@ export default function AdminShortTermAnalytics({ dateRange }: { dateRange: stri
                             <AreaChart data={data.revenue}>
                                 <defs>
                                     <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
-                                        <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                        <stop offset="5%" stopColor="#155dfc" stopOpacity={0.1} />
+                                        <stop offset="95%" stopColor="#155dfc" stopOpacity={0} />
                                     </linearGradient>
                                 </defs>
                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
@@ -145,7 +145,7 @@ export default function AdminShortTermAnalytics({ dateRange }: { dateRange: stri
                                     contentStyle={{ borderRadius: '12px', border: 'none'}}
                                     formatter={(val: number) => [analyticsService.formatCurrency(val), s?.revenue || 'Revenue']}
                                 />
-                                <Area type="monotone" dataKey="revenue" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
+                                <Area type="monotone" dataKey="revenue" stroke="#155dfc" strokeWidth={3} fillOpacity={1} fill="url(#colorRev)" />
                             </AreaChart>
                         </ResponsiveContainer>
                     </CardContent>
@@ -212,7 +212,7 @@ export default function AdminShortTermAnalytics({ dateRange }: { dateRange: stri
                                     <div className="flex items-center gap-3">
                                         <span className="text-xs font-bold text-slate-400 w-4">{idx + 1}</span>
                                         <div className="w-10 h-10 rounded-lg bg-slate-100 overflow-hidden">
-                                            {prop.image ? <img src={prop.image} className="w-full h-full object-cover" /> : <Home className="h-5 w-5 m-2.5 text-slate-300" />}
+                                            {prop.image ? <img src={prop.image} alt="" className="w-full h-full object-cover" /> : <Home className="h-5 w-5 m-2.5 text-slate-300" />}
                                         </div>
                                         <div>
                                             <p className="text-sm font-bold text-slate-900 line-clamp-1">{prop.title}</p>
@@ -242,7 +242,7 @@ export default function AdminShortTermAnalytics({ dateRange }: { dateRange: stri
                         {data.hosts.map((host: any) => (
                             <div key={host._id} className="p-6 text-center space-y-3 hover:bg-slate-50 transition-colors">
                                 <div className="w-16 h-16 rounded-full bg-blue-100 mx-auto flex items-center justify-center border-4 border-white -sm overflow-hidden">
-                                    {host.avatar ? <img src={host.avatar} className="w-full h-full object-cover" /> : <UserCheck className="h-8 w-8 text-blue-500" />}
+                                    {host.avatar ? <img src={host.avatar} alt="" className="w-full h-full object-cover" /> : <UserCheck className="h-8 w-8 text-blue-500" />}
                                 </div>
                                 <div>
                                     <p className="text-sm font-bold text-slate-900 truncate">{host.name}</p>

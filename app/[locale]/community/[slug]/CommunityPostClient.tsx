@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 import apiClient from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -153,6 +154,7 @@ function ReplyCard({ reply, rootPostId, postCategory, onAddReply, parentAuthorNa
   parentAuthorName?: string;
   isNested?: boolean;
 }) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [liked, setLiked]         = useState(false);
   const [count, setCount]         = useState(reply.likes);
@@ -232,7 +234,7 @@ function ReplyCard({ reply, rootPostId, postCategory, onAddReply, parentAuthorNa
               </div>
             </div>
             <div className="relative shrink-0">
-              <button
+              <button aria-label={t('a11y.more')}
                 onClick={() => setShowMenu(m => !m)}
                 className="p-1 md:p-1.5 rounded-full text-[#B0B0B0] hover:text-[#222222] hover:bg-[#F7F7F7] transition-colors"
               >

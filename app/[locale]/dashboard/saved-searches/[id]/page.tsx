@@ -359,7 +359,7 @@ export default function SavedSearchDetailPage() {
                   </div>
                   <div>
                     <p className="text-[14px] font-medium text-[#717171] mb-1">New Matches</p>
-                    <h3 className="text-3xl font-semibold tracking-tight text-[#FF385C]">{search.newMatchingProperties.length}</h3>
+                    <h3 className="text-3xl font-semibold tracking-tight text-[#155dfc]">{search.newMatchingProperties.length}</h3>
                     <p className="text-[14px] text-[#717171] mt-2">Since your last check</p>
                   </div>
                 </div>

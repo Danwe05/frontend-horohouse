@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { PaginatedInsights } from '@/types/insights';
 import ArticleCard, { ArticleCardSkeleton } from '@/components/insights/ArticleCard';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface InsightsPaginatedGridProps {
   initialData: PaginatedInsights;
@@ -15,6 +16,7 @@ export default function InsightsPaginatedGrid({
   initialData,
   searchParams,
 }: InsightsPaginatedGridProps) {
+  const { t } = useLanguage();
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
@@ -70,7 +72,7 @@ export default function InsightsPaginatedGrid({
       {/* Pagination */}
       {meta.totalPages > 1 && (
         <div className="flex items-center justify-center gap-2 mt-12">
-          <button
+          <button aria-label={t('a11y.previous')}
             onClick={() => goToPage(meta.page - 1)}
             disabled={meta.page === 1 || isPending}
             className="p-2 rounded-full border border-[#DDDDDD] hover:border-[#B0B0B0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
@@ -110,7 +112,7 @@ export default function InsightsPaginatedGrid({
               ),
             )}
 
-          <button
+          <button aria-label={t('a11y.next')}
             onClick={() => goToPage(meta.page + 1)}
             disabled={meta.page === meta.totalPages || isPending}
             className="p-2 rounded-full border border-[#DDDDDD] hover:border-[#B0B0B0] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"

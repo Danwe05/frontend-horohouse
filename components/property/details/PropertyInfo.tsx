@@ -141,12 +141,14 @@ const ShowAllAmenitiesModal = ({
   open: boolean;
   onClose: () => void;
   groups: AmenityGroup[];
-}) => (
+}) => {
+  const { t } = useLanguage();
+  return (
   <Dialog open={open} onOpenChange={onClose}>
     <DialogContent className="sm:max-w-[600px] p-0 rounded-2xl border-[#DDDDDD] overflow-hidden max-h-[90vh]">
       <div className="flex items-center justify-between px-8 py-5 border-b border-[#EBEBEB]">
         <h2 className="text-[18px] font-semibold text-[#222222]">What this place offers</h2>
-        <button
+        <button aria-label={t('a11y.close')}
           onClick={onClose}
           className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-[#F7F7F7] transition-colors"
         >
@@ -170,7 +172,8 @@ const ShowAllAmenitiesModal = ({
       </div>
     </DialogContent>
   </Dialog>
-);
+  );
+};
 
 // ─── Component ────────────────────────────────────────────────────────────────
 

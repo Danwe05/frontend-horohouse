@@ -17,7 +17,7 @@ import { KPICard } from './KPICard';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import { DashboardProps, KPICardProps } from '@/app/[locale]/dashboard/analytics/types';
 
-const COLORS = ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
+const COLORS = ['#155dfc', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'];
 
 export const RegularUserDashboard = ({ data, dateRange, setDateRange, loading, onExport }: DashboardProps) => {
     if (loading) return <LoadingSkeleton />;
@@ -112,7 +112,7 @@ export const RegularUserDashboard = ({ data, dateRange, setDateRange, loading, o
                                         contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
                                     />
                                     <Legend />
-                                    <Line type="monotone" dataKey="searches" stroke="#3b82f6" strokeWidth={2} name="Searches" />
+                                    <Line type="monotone" dataKey="searches" stroke="#155dfc" strokeWidth={2} name="Searches" />
                                     <Line type="monotone" dataKey="views" stroke="#8b5cf6" strokeWidth={2} name="Views" />
                                     <Line type="monotone" dataKey="saves" stroke="#ec4899" strokeWidth={2} name="Saves" />
                                 </LineChart>

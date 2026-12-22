@@ -18,7 +18,7 @@ const CTA_CONFIG: Record<
     body: 'Browse thousands of verified listings in Douala, Yaoundé, and across Cameroon.',
     cta: 'Search Properties',
     href: '/properties',
-    color: '#2563EB',
+    color: '#155dfc',
   },
   contact_agent: {
     icon: <Home className="w-5 h-5" />,

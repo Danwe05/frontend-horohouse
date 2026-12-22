@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { createPropertyWithMedia } from '@/lib/services/propertyCreateWithMedia';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // Enums matching your schema
 const PROPERTY_TYPES = [
@@ -124,6 +125,7 @@ const TRANSPORT_ACCESS = [
 ];
 
 export default function NewPropertyPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [geocoding, setGeocoding] = useState(false);
@@ -899,7 +901,7 @@ export default function NewPropertyPage() {
                       {formData.keywords.map(keyword => (
                         <Badge key={keyword} variant="secondary" className="flex items-center gap-1">
                           {keyword}
-                          <button
+                          <button aria-label={t('a11y.close')}
                             type="button"
                             onClick={() => removeKeyword(keyword)}
                             className="ml-1 hover:text-red-600"
@@ -1015,7 +1017,7 @@ export default function NewPropertyPage() {
                           alt={`Property image ${index + 1}`}
                           className="w-full h-32 object-cover rounded-lg"
                         />
-                        <button
+                        <button aria-label={t('a11y.close')}
                           type="button"
                           onClick={() => removeImage(index)}
                           className="absolute -top-2 -right-2 bg-red-500 hover:bg-red-600 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"

@@ -237,8 +237,8 @@ export default function TopListing() {
                       key={city}
                       onClick={() => handleCityChange(city)}
                       className={`shrink-0 snap-start px-5 py-2.5 rounded-full text-[14px] font-semibold transition-all duration-200 border ${activeCity === city
-                          ? 'bg-blue-600 text-white border-blue-600'
-                          : 'bg-white text-[#222222] border-[#DDDDDD] hover:border-[#222222] hover:shadow-sm'
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-white text-[#222222] border-[#DDDDDD] hover:border-[#222222] hover:shadow-sm'
                         }`}
                     >
                       {city === 'All' ? _t.common?.all || 'All locations' : city}
@@ -251,14 +251,14 @@ export default function TopListing() {
             {/* Desktop Navigation Arrows */}
             {!loading && showPeek && (
               <div className="hidden md:flex items-center gap-2 pl-4">
-                <button
+                <button aria-label={t('a11y.previous')}
                   onClick={handleLeftClick}
                   disabled={leftDisabled}
                   className={`w-8 h-8 rounded-full border border-[#DDDDDD] flex items-center justify-center transition-all bg-white hover:border-[#222222] hover:shadow-md disabled:opacity-30 disabled:hover:shadow-none disabled:hover:border-[#DDDDDD] disabled:cursor-not-allowed`}
                 >
                   <ChevronLeft className={`w-4 h-4 text-[#222222] ${isRtl ? 'rotate-180' : ''}`} />
                 </button>
-                <button
+                <button aria-label={t('a11y.next')}
                   onClick={handleRightClick}
                   disabled={rightDisabled}
                   className={`w-8 h-8 rounded-full border border-[#DDDDDD] flex items-center justify-center transition-all bg-white hover:border-[#222222] hover:shadow-md disabled:opacity-30 disabled:hover:shadow-none disabled:hover:border-[#DDDDDD] disabled:cursor-not-allowed`}

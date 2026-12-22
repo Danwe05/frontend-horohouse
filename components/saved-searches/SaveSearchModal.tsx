@@ -11,8 +11,10 @@ import {
   Loader2,
   Check
 } from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const SaveSearchModal = ({ isOpen, onClose, onSave, initialData, currentFilters }: any) => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     name: '',
     searchCriteria: {
@@ -195,7 +197,7 @@ const SaveSearchModal = ({ isOpen, onClose, onSave, initialData, currentFilters 
               Get notified when new properties match your criteria.
             </p>
           </div>
-          <button
+          <button aria-label={t('a11y.close')}
             onClick={onClose}
             className="p-2 hover:bg-[#F7F7F7] rounded-full transition-colors group flex-shrink-0"
           >

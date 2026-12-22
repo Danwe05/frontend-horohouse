@@ -37,7 +37,7 @@ const formatPriceFull = (val: number) => {
 }
 
 const chartConfig = {
-  sale: { label: "For Sale", color: "#FF5A5F" },
+  sale: { label: "For Sale", color: "#155dfc" },
   rent: { label: "For Rent", color: "#00A699" },
 } satisfies ChartConfig
 
@@ -209,15 +209,15 @@ export function PropertyPriceTrends() {
             />} />
             <defs>
               <linearGradient id="fillSaleNew" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#FF5A5F" stopOpacity={0.15} />
-                <stop offset="95%" stopColor="#FF5A5F" stopOpacity={0} />
+                <stop offset="5%" stopColor="#155dfc" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#155dfc" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="fillRentNew" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#00A699" stopOpacity={0.15} />
                 <stop offset="95%" stopColor="#00A699" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <Area type="monotone" dataKey="sale" name="sale" stroke="#FF5A5F" fill="url(#fillSaleNew)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0, fill: '#FF5A5F' }} />
+            <Area type="monotone" dataKey="sale" name="sale" stroke="#155dfc" fill="url(#fillSaleNew)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0, fill: '#155dfc' }} />
             <Area type="monotone" dataKey="rent" name="rent" stroke="#00A699" fill="url(#fillRentNew)" strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 0, fill: '#00A699' }} />
           </AreaChart>
         </ChartContainer>
@@ -226,7 +226,7 @@ export function PropertyPriceTrends() {
       {/* Legend row */}
       <div className="flex items-center gap-4 px-6 pb-4">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-0.5 rounded-full bg-[#FF5A5F] inline-block" />
+          <span className="w-2.5 h-0.5 rounded-full bg-[#155dfc] inline-block" />
           <span className="text-[11px] text-gray-400 font-medium">For Sale</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -239,7 +239,7 @@ export function PropertyPriceTrends() {
       <div className="border-t border-gray-100 grid grid-cols-2 divide-x divide-gray-100">
         <div className="flex flex-col items-center justify-center py-4 px-3 text-center">
           <div className="flex items-center gap-1.5 mb-1">
-            <span className="w-2 h-2 rounded-full bg-[#FF5A5F]" />
+            <span className="w-2 h-2 rounded-full bg-[#155dfc]" />
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider">Avg Sale</span>
           </div>
           <span className="text-base font-bold text-gray-900">{formatPriceFull(latestSale)}</span>

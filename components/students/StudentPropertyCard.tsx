@@ -236,7 +236,7 @@ export function StudentPropertyCard({
 
             {/* Top Right Actions */}
             <div className="absolute top-3 right-3 z-10 flex flex-col gap-2" onClick={e => e.preventDefault()}>
-              <button
+              <button aria-label={t('a11y.save')}
                 onClick={handleToggleFavorite}
                 disabled={isTogglingFavorite}
                 className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 focus:outline-none"
@@ -246,7 +246,7 @@ export function StudentPropertyCard({
                   localFavorite ? "fill-[#FF385C] text-[#FF385C]" : "fill-black/30 text-white stroke-[1.5]"
                 )} />
               </button>
-              <button
+              <button aria-label={t('a11y.share')}
                 onClick={handleShare}
                 className="w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-110 focus:outline-none"
               >

@@ -103,7 +103,7 @@ function TourRow({ tour, dim = false, onClick }: { tour: Tour; dim?: boolean; on
 
       {/* Details */}
       <div className="flex-1 min-w-0">
-        <p className={cn("text-sm font-semibold text-gray-900 truncate", onClick && !dim && "group-hover:text-[#FF5A5F] transition-colors")}>
+        <p className={cn("text-sm font-semibold text-gray-900 truncate", onClick && !dim && "group-hover:text-[#155dfc] transition-colors")}>
           {prop?.title || tour.title}
         </p>
         <div className="flex items-center gap-2.5 mt-0.5 text-xs text-gray-400">

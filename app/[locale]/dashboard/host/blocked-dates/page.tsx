@@ -6,7 +6,7 @@ import {
     Calendar as CalendarIcon, Loader2, AlertCircle, Plus, Trash2,
     Building2, CheckCircle2,
 } from 'lucide-react';
-import { format, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,7 +74,8 @@ export default function BlockedDatesPage() {
             await apiClient.blockDates(selectedPropertyId, [
                 {
                     from: format(selection[0], 'yyyy-MM-dd'),
-                    to: format(selection[1], 'yyyy-MM-dd'),
+                    // The end is exclusive: without the extra day the last night stayed bookable
+                    to: format(addDays(selection[1], 1), 'yyyy-MM-dd'),
                     reason: blockReason || 'Manually blocked',
                 },
             ]);

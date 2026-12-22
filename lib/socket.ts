@@ -1,3 +1,4 @@
+import { COOKIE_AUTH } from '@/lib/authMode';
 import { io, Socket } from 'socket.io-client';
 import { authService } from './auth';
 
@@ -57,7 +58,6 @@ class SocketService {
     console.log('🔌 Initializing socket connection to (API_URL):', API_URL);
     console.log('🔌 Socket base (stripped):', socketBase);
     console.log('🔌 Connecting to namespace URL:', socketUrl);
-    console.log('🔌 Token (first 20 chars):', token.substring(0, 20) + '...');
 
     // Connect directly to the notifications namespace on the socket server
     this.socket = io(socketUrl, {
@@ -65,6 +65,8 @@ class SocketService {
       // in case the server or proxy changes it.
       path: '/socket.io/',
       auth: { token },
+      // Cookie sessions: the handshake carries the httpOnly cookie
+      withCredentials: COOKIE_AUTH,
       transports: ['websocket', 'polling'],
       reconnection: true,
       reconnectionDelay: this.reconnectDelay,

@@ -1,6 +1,6 @@
 "use client"
 
-import { MapPin, Maximize, BedDouble, Phone, ExternalLink, ChevronLeft, ChevronRight, Home, Sparkles } from "lucide-react"
+import { MapPin, Maximize, BedDouble, ExternalLink, ChevronLeft, ChevronRight, Home, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -131,7 +131,6 @@ function PropertyMiniCard({
 
   const bedrooms = property.amenities?.bedrooms
   const surface = property.area
-  const agentPhone = property.contactPhone || property.agentId?.phoneNumber
 
   return (
     <motion.div
@@ -200,17 +199,6 @@ function PropertyMiniCard({
                 View Details
               </Link>
             </Button>
-            {agentPhone && (
-              <Button
-                size="icon"
-                className="h-11 w-11 rounded-xl bg-[#222222] text-white hover:scale-105 transition-transform"
-                asChild
-              >
-                <a href={`tel:${agentPhone}`}>
-                  <Phone className="h-5 w-5" />
-                </a>
-              </Button>
-            )}
           </div>
         </div>
       </Card>

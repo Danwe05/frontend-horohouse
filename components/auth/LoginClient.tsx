@@ -1,5 +1,6 @@
 'use client';
 
+import { safeRedirect } from '@/lib/safeRedirect';
 import React, { useState, useEffect, useRef, Suspense, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FaGoogle, FaFacebook, FaApple } from 'react-icons/fa';
@@ -126,8 +127,9 @@ function SigninContent() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      if (searchParams?.get('redirect')) {
-        router.push(searchParams.get('redirect')!);
+      const redirect = safeRedirect(searchParams?.get('redirect'), '');
+      if (redirect) {
+        router.push(redirect);
       } else if (user) {
         const dest = ['host', 'agent', 'landlord', 'admin'].includes(user.role) ? `/${language}/dashboard` : `/${language}`;
         router.push(dest);

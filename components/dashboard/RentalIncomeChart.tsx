@@ -151,7 +151,7 @@ function getRoleCfg(role: string): {
   switch (role) {
     case "admin": return {
       title: "Platform Revenue", subtitle: "Gross revenue & platform fees · last 6 months",
-      primaryColor: "#00A699", secondaryColor: "#FF5A5F",
+      primaryColor: "#00A699", secondaryColor: "#155dfc",
       labels: (rows) => ({
         primaryLabel: "Gross Revenue", secondaryLabel: "Platform Fees",
         primaryTotal: rows.reduce((s, r) => s + r.primary, 0),
@@ -160,7 +160,7 @@ function getRoleCfg(role: string): {
     }
     case "agent": return {
       title: "My Earnings", subtitle: "Host revenue & commissions · last 6 months",
-      primaryColor: "#FF5A5F", secondaryColor: "#FC642D",
+      primaryColor: "#155dfc", secondaryColor: "#FC642D",
       labels: (rows) => ({
         primaryLabel: "Hosting Revenue", secondaryLabel: "Commissions",
         primaryTotal: rows.reduce((s, r) => s + r.primary, 0),
@@ -179,7 +179,7 @@ function getRoleCfg(role: string): {
     }
     default: return {
       title: "Booking Spend", subtitle: "Amount spent on confirmed stays · last 6 months",
-      primaryColor: "#FF5A5F", secondaryColor: "transparent",
+      primaryColor: "#155dfc", secondaryColor: "transparent",
       labels: (rows) => ({ primaryLabel: "Total Spent", secondaryLabel: "", primaryTotal: rows.reduce((s, r) => s + r.primary, 0), secondaryTotal: 0 }),
     }
   }

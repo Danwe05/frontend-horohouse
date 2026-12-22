@@ -23,7 +23,7 @@ interface RoleData {
 const chartConfig = {
   properties: { label: "Properties" },
   a: { label: "A", color: "#00A699" },
-  b: { label: "B", color: "#FF5A5F" },
+  b: { label: "B", color: "#155dfc" },
   c: { label: "C", color: "#FC642D" },
 } satisfies ChartConfig
 
@@ -53,7 +53,7 @@ async function fetchAdminData(): Promise<RoleData> {
     legend: [
       { label: "Booked nights", value: totalBooked, color: "#00A699" },
       { label: "Available nights", value: totalAvailable, color: "#e5e7eb" },
-      { label: "Properties", value: propertyCount, color: "#FF5A5F" },
+      { label: "Properties", value: propertyCount, color: "#155dfc" },
     ],
   }
 }
@@ -89,12 +89,12 @@ async function fetchLandlordData(): Promise<RoleData> {
     subtitle: `${totalProperties} total (${shortTerm.length} short-term, ${longTerm.length} long-term)`,
     slices: [
       ...(shortTermOccupied > 0 ? [{ name: "a", value: shortTermOccupied, fill: "#00A699" }] : []),
-      ...(longTermOccupied > 0 ? [{ name: "b", value: longTermOccupied, fill: "#FF5A5F" }] : []),
+      ...(longTermOccupied > 0 ? [{ name: "b", value: longTermOccupied, fill: "#155dfc" }] : []),
       ...(shortTermVacant + longTermVacant > 0 ? [{ name: "c", value: shortTermVacant + longTermVacant, fill: "#e5e7eb" }] : []),
     ],
     legend: [
       { label: "Short-term occ.", value: shortTermOccupied, color: "#00A699" },
-      { label: "Long-term occ.", value: longTermOccupied, color: "#FF5A5F" },
+      { label: "Long-term occ.", value: longTermOccupied, color: "#155dfc" },
       { label: "Vacant", value: shortTermVacant + longTermVacant, color: "#e5e7eb" },
     ],
   }
@@ -114,13 +114,13 @@ async function fetchAgentData(): Promise<RoleData> {
     subtitle: `${total} bookings on your listings`,
     slices: [
       ...(completed > 0 ? [{ name: "a", value: completed, fill: "#00A699" }] : []),
-      ...(confirmed > 0 ? [{ name: "b", value: confirmed, fill: "#FF5A5F" }] : []),
+      ...(confirmed > 0 ? [{ name: "b", value: confirmed, fill: "#155dfc" }] : []),
       ...(pending > 0 ? [{ name: "c", value: pending, fill: "#FC642D" }] : []),
       ...(cancelled > 0 ? [{ name: "c", value: cancelled, fill: "#e5e7eb" }] : []),
     ],
     legend: [
       { label: "Completed", value: completed, color: "#00A699" },
-      { label: "Confirmed", value: confirmed, color: "#FF5A5F" },
+      { label: "Confirmed", value: confirmed, color: "#155dfc" },
       { label: "Pending", value: pending, color: "#FC642D" },
     ],
   }
@@ -144,12 +144,12 @@ async function fetchUserData(): Promise<RoleData> {
     subtitle: `${inquiries.length} inquiries · ${bookings.length} bookings`,
     slices: [
       ...(confirmedB > 0 ? [{ name: "a", value: confirmedB, fill: "#00A699" }] : []),
-      ...(responded > 0 ? [{ name: "b", value: responded, fill: "#FF5A5F" }] : []),
+      ...(responded > 0 ? [{ name: "b", value: responded, fill: "#155dfc" }] : []),
       ...(pending > 0 ? [{ name: "c", value: pending, fill: "#FC642D" }] : []),
     ],
     legend: [
       { label: "Bookings", value: confirmedB, color: "#00A699" },
-      { label: "Responded", value: responded, color: "#FF5A5F" },
+      { label: "Responded", value: responded, color: "#155dfc" },
       { label: "Pending inq.", value: pending, color: "#FC642D" },
     ],
   }
@@ -241,7 +241,7 @@ export function OccupancyRateChart() {
   )
 
   // ── Rate color ─────────────────────────────────────────────────────────────
-  const rateHex = data.centerRate >= 80 ? "#00A699" : data.centerRate >= 50 ? "#FC642D" : "#FF5A5F"
+  const rateHex = data.centerRate >= 80 ? "#00A699" : data.centerRate >= 50 ? "#FC642D" : "#155dfc"
   const badgeCls = data.centerRate >= 80
     ? "bg-[#E8F5F4] text-[#00A699]"
     : data.centerRate >= 50

@@ -1,3 +1,4 @@
+import { COOKIE_AUTH } from '@/lib/authMode';
 import axios, { AxiosInstance } from 'axios';
 import { authService } from './auth';
 import type {
@@ -64,7 +65,9 @@ class InsightsApiClient {
   constructor() {
     this.client = axios.create({
       baseURL: API_BASE_URL,
-      headers: { 'Content-Type': 'application/json' },
+      // Cookie sessions (when NEXT_PUBLIC_AUTH_COOKIES is on): send the httpOnly cookies
+      withCredentials: COOKIE_AUTH,
+      headers: { 'Content-Type': 'application/json', ...(COOKIE_AUTH ? { 'X-Auth-Mode': 'cookie' } : {}) },
     });
     this.setupInterceptors();
   }
@@ -411,16 +414,16 @@ export function formatPrice(price: number, currency = 'XAF'): string {
 }
 
 export function getCategoryColor(slug?: string): string {
-  if (!slug) return '#2563EB';
+  if (!slug) return '#155dfc';
   const map: Record<string, string> = {
-    buying:            '#2563EB',
+    buying:            '#155dfc',
     renting:           '#7C3AED',
     investing:         '#059669',
     'market-trends':   '#D97706',
     'fraud-prevention':'#DC2626',
     'horohouse-news':  '#0891B2',
     'property-tips':   '#9333EA',
-    default:           '#2563EB',
+    default:           '#155dfc',
   };
   return map[slug] ?? map.default;
 }

@@ -119,6 +119,8 @@ const PropertyEditPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [initialData, setInitialData] = useState<PropertyFormData | null>(null);
+  // The home's student housing details, if it's offered to students
+  const [initialStudent, setInitialStudent] = useState<any>(null);
   const [activeTab, setActiveTab] = useState<'details' | 'rooms'>('details');
 
   useEffect(() => {
@@ -226,6 +228,7 @@ const PropertyEditPage = () => {
         };
 
         setInitialData(propertyData);
+        setInitialStudent(data.isStudentFriendly && data.studentDetails ? { ...data.studentDetails, enabled: true } : null);
       } catch (err: any) {
         console.error('Error fetching property:', err);
         setError(err.message || 'Failed to load property');
@@ -399,6 +402,7 @@ const PropertyEditPage = () => {
             initialData={initialData}
             propertyId={propertyId}
             isEditMode={true}
+            initialStudent={initialStudent}
           />
         ) : (
           <div className="flex-1 pt-[72px]">
@@ -434,6 +438,7 @@ const PropertyEditPage = () => {
       initialData={initialData}
       propertyId={propertyId}
       isEditMode={true}
+      initialStudent={initialStudent}
     />
   );
 };

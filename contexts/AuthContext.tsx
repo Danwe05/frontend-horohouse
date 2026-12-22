@@ -188,14 +188,18 @@ export function withAuth<P extends object>(
   redirectTo: string = '/auth/login'
 ) {
   return function AuthenticatedComponent(props: P) {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { isAuthenticated, isLoading, user } = useAuth();
     const router = useRouter();
 
     useEffect(() => {
-      if (!isLoading && !isAuthenticated) {
-        router.push(redirectTo);
+      if (!isLoading) {
+        if (!isAuthenticated) {
+          router.push(redirectTo);
+        } else if (user?.onboardingStatus && user.onboardingStatus !== 'completed') {
+          router.push('/onboarding/google');
+        }
       }
-    }, [isAuthenticated, isLoading, router]);
+    }, [isAuthenticated, isLoading, user, router]);
 
     if (isLoading) {
       return (
@@ -205,7 +209,7 @@ export function withAuth<P extends object>(
       );
     }
 
-    if (!isAuthenticated) {
+    if (!isAuthenticated || (user?.onboardingStatus && user.onboardingStatus !== 'completed')) {
       return null;
     }
 
@@ -215,17 +219,21 @@ export function withAuth<P extends object>(
 
 // Hook for role-based access control
 export function useRequireRole(requiredRoles: string[]) {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (isAuthenticated && user && !requiredRoles.includes(user.role)) {
-      router.push('/unauthorized');
+    if (!isLoading && isAuthenticated && user) {
+      if (user.onboardingStatus && user.onboardingStatus !== 'completed') {
+        router.push('/onboarding/google');
+      } else if (!requiredRoles.includes(user.role)) {
+        router.push('/unauthorized');
+      }
     }
-  }, [user, isAuthenticated, requiredRoles, router]);
+  }, [user, isAuthenticated, isLoading, requiredRoles, router]);
 
   return {
-    hasAccess: isAuthenticated && user && requiredRoles.includes(user.role),
+    hasAccess: isAuthenticated && user && requiredRoles.includes(user.role) && (!user.onboardingStatus || user.onboardingStatus === 'completed'),
     user,
     isAuthenticated,
   };

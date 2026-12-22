@@ -10,6 +10,7 @@ import { Room, ROOM_TYPE_LABELS, BED_TYPE_LABELS } from '@/types/room';
 import { useCurrency } from '@/hooks/useCurrency';
 import { cn } from '@/lib/utils';
 import BookingForm from '@/components/dashboard/BookingForm';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface HotelRoomDrawerProps {
   room: Room | null;
@@ -53,6 +54,7 @@ const AMENITY_ROWS: { key: keyof Room['amenities']; label: string; icon: any }[]
 ];
 
 export const HotelRoomDrawer: React.FC<HotelRoomDrawerProps> = ({ room, property, onClose }) => {
+  const { t } = useLanguage();
   const { formatMoney } = useCurrency();
   const [imgIdx, setImgIdx] = useState(0);
   const drawerRef = useRef<HTMLDivElement>(null);
@@ -135,13 +137,13 @@ export const HotelRoomDrawer: React.FC<HotelRoomDrawerProps> = ({ room, property
                 />
                 {images.length > 1 && (
                   <>
-                    <button
+                    <button aria-label={t('a11y.previous')}
                       onClick={() => setImgIdx(i => (i - 1 + images.length) % images.length)}
                       className="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors"
                     >
                       <ChevronLeft className="w-5 h-5 text-[#222222]" />
                     </button>
-                    <button
+                    <button aria-label={t('a11y.next')}
                       onClick={() => setImgIdx(i => (i + 1) % images.length)}
                       className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors"
                     >

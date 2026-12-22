@@ -8,6 +8,7 @@ import {
 import { Room, ROOM_TYPE_LABELS, BED_TYPE_LABELS } from '@/types/room';
 import { useCurrency } from '@/hooks/useCurrency';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface HotelRoomCardProps {
   room: Room;
@@ -27,6 +28,7 @@ const AMENITY_ICONS: { key: keyof Room['amenities']; label: string; icon: any }[
 ];
 
 export const HotelRoomCard: React.FC<HotelRoomCardProps> = ({ room, propertyPrice, onSelect }) => {
+  const { t } = useLanguage();
   const { formatMoney } = useCurrency();
   const [imgIdx, setImgIdx] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -64,13 +66,13 @@ export const HotelRoomCard: React.FC<HotelRoomCardProps> = ({ room, propertyPric
             />
             {images.length > 1 && hovered && (
               <>
-                <button
+                <button aria-label={t('a11y.previous')}
                   onClick={prev}
                   className="absolute left-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4 text-[#222222]" />
                 </button>
-                <button
+                <button aria-label={t('a11y.next')}
                   onClick={next}
                   className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white/90 shadow flex items-center justify-center hover:bg-white transition-colors"
                 >

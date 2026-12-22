@@ -46,7 +46,7 @@ export async function generateMetadata({
 }
 
 interface CategoryPageProps {
-  params: Promise<{ slug: string }>;
+  params: Promise<{ slug: string; locale?: string }>;
   searchParams: Promise<{ page?: string }>;
 }
 
@@ -54,7 +54,7 @@ export default async function CategoryPage({
   params,
   searchParams,
 }: CategoryPageProps) {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const { page: pageParam } = await searchParams;
   const page = Number(pageParam ?? 1);
 
@@ -190,6 +190,7 @@ export default async function CategoryPage({
                         currentPage={data.meta.page}
                         totalPages={data.meta.totalPages}
                         basePath={`/insights/category/${slug}`}
+                        lang={locale}
                       />
                     </div>
                   )}

@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# One-off debug dumps and scripts (kept locally, not in git)
+listing_debug*.html
+*-errors.txt
+fix.py
+revert_toto.py
+airbnb_ui_converter.js
+translate_roommate*.js
+update_locales_phase*.js

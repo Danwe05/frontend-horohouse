@@ -185,7 +185,7 @@ export const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
                 isPopular
                   ? 'border-[2px] border-[#222222] shadow-[0_12px_32px_rgba(0,0,0,0.10)]'
                   : 'border border-[#DDDDDD] hover:border-[#222222] shadow-sm',
-                isCurrent && 'ring-2 ring-[#E51D53]/30',
+                isCurrent && 'ring-2 ring-[#155dfc]/30',
               )}
             >
               {/* Popular badge */}
@@ -201,7 +201,7 @@ export const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
               <div className="flex items-center gap-3 mb-5">
                 <div className={cn(
                   'p-2 rounded-xl shrink-0',
-                  isPopular ? 'bg-[#222222] text-white' : 'bg-[#F7F7F7] text-[#E51D53]',
+                  isPopular ? 'bg-[#222222] text-white' : 'bg-[#F7F7F7] text-[#155dfc]',
                 )}>
                   {getPlanIcon(plan.name)}
                 </div>
@@ -257,7 +257,7 @@ export const SubscriptionCards: React.FC<SubscriptionCardsProps> = ({
                   isCurrent
                     ? 'bg-[#F7F7F7] text-[#AAAAAA] border border-[#EBEBEB] cursor-not-allowed'
                     : isPopular
-                      ? 'bg-[#E51D53] text-white hover:bg-[#D70466] shadow-md shadow-rose-500/20'
+                      ? 'bg-[#155dfc] text-white hover:bg-[#1447e6] shadow-md shadow-blue-600/20'
                       : isFree
                         ? 'bg-[#222222] text-white hover:bg-black'
                         : 'bg-white text-[#222222] border-[1.5px] border-[#222222] hover:bg-[#F7F7F7]',

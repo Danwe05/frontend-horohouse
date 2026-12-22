@@ -157,7 +157,7 @@ function getRoleCfg(role: string) {
 }
 
 const chartConfig = {
-  active: { label: "Active",    color: "#FF5A5F" },
+  active: { label: "Active",    color: "#155dfc" },
   closed: { label: "Completed", color: "#00A699" },
 } satisfies ChartConfig
 
@@ -305,11 +305,11 @@ export function PropertySaleChart() {
               type="monotone"
               dataKey="active"
               name="active"
-              fill="#FF5A5F18"
-              stroke="#FF5A5F"
+              fill="#155dfc18"
+              stroke="#155dfc"
               strokeWidth={2}
               dot={false}
-              activeDot={{ r: 4, strokeWidth: 0, fill: "#FF5A5F" }}
+              activeDot={{ r: 4, strokeWidth: 0, fill: "#155dfc" }}
             />
             <Bar dataKey="closed" name="closed" fill="#00A699" radius={[4, 4, 0, 0]} barSize={20} maxBarSize={28}>
               {rows.map((_, idx) => (
@@ -323,7 +323,7 @@ export function PropertySaleChart() {
       {/* Legend micro row */}
       <div className="flex items-center gap-4 px-6 pb-5">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-0.5 rounded-full bg-[#FF5A5F] inline-block" />
+          <span className="w-2.5 h-0.5 rounded-full bg-[#155dfc] inline-block" />
           <span className="text-[11px] text-gray-400 font-medium">{cfg.activeLabel}</span>
         </div>
         <div className="flex items-center gap-1.5">

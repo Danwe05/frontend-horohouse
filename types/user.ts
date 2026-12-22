@@ -7,6 +7,12 @@ export type UserRole =
   | 'guest'
   | 'student';
 
+export type OnboardingStatus =
+  | 'not_started'
+  | 'role_selected'
+  | 'phone_provided'
+  | 'completed';
+
 export type StudentVerificationStatus =
   | 'unverified'
   | 'pending'
@@ -43,5 +49,7 @@ export interface User {
   emailVerified: boolean;
   phoneVerified: boolean;
   onboardingCompleted?: boolean;
+  onboardingStatus?: OnboardingStatus;
+  googleId?: string;
   studentProfile?: StudentProfile | null;
 }

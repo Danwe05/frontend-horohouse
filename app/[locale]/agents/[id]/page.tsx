@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { apiClient } from '@/lib/api';
 import { useParams } from 'next/navigation';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // Types
 interface FormData {
@@ -96,6 +97,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({
   formatPrice,
   formatDate
 }) => {
+  const { t } = useLanguage();
   const uniqueKey = `${property.id}-${listCategory}`;
 
   return (
@@ -108,7 +110,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({
         />
         {property.images.length > 1 && (
           <>
-            <button
+            <button aria-label={t('a11y.previous')}
               onClick={(e) => {
                 e.stopPropagation();
                 onPrevImage(uniqueKey, property.images.length);
@@ -117,7 +119,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({
             >
               <ChevronLeft className="w-5 h-5 text-gray-700" />
             </button>
-            <button
+            <button aria-label={t('a11y.next')}
               onClick={(e) => {
                 e.stopPropagation();
                 onNextImage(uniqueKey, property.images.length);
@@ -137,7 +139,7 @@ const PropertyCard: React.FC<PropertyCardProps> = ({
             </div>
           </>
         )}
-        <button className="absolute top-2 right-2 bg-white/90 hover:bg-white rounded-full p-2">
+        <button aria-label={t('a11y.save')} className="absolute top-2 right-2 bg-white/90 hover:bg-white rounded-full p-2">
           <Heart className="w-4 h-4 text-gray-700" />
         </button>
         <Badge
@@ -1135,16 +1137,6 @@ export default function AgentDetailPage() {
                   Schedule Tour
                 </Button>
 
-                <div className="mt-4 pt-4 border-t border-gray-200 space-y-2 text-sm text-gray-600">
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-4 h-4" />
-                    <span>{agent.phoneNumber}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Mail className="w-4 h-4" />
-                    <span className="truncate">{agent.email}</span>
-                  </div>
-                </div>
               </CardContent>
             </Card>
 

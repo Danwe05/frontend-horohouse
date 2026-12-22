@@ -124,6 +124,8 @@ interface PropertyFormProps {
   initialData?: PropertyFormData | null;
   propertyId?: string;
   isEditMode?: boolean;
+  /** Editing: the home's saved student housing details (enabled when it's offered to students) */
+  initialStudent?: (StudentEnrollmentData & Record<string, any>) | null;
 }
 
 // ─── Draft helpers ────────────────────────────────────────────────────────────
@@ -352,6 +354,35 @@ const SHORT_TERM_AMENITIES = [
   { name: 'partiesAllowed', label: 'Parties OK', icon: PartyPopper },
 ];
 
+// ─── Student housing helpers ──────────────────────────────────────────────────
+
+const STUDENT_FIELDS = [
+  'campusProximityMeters', 'nearestCampus', 'walkingMinutes', 'taxiMinutes', 'waterSource', 'electricityBackup',
+  'furnishingStatus', 'genderRestriction', 'curfewTime', 'visitorsAllowed', 'cookingAllowed', 'hasGatedCompound',
+  'hasNightWatchman', 'hasFence', 'maxAdvanceMonths', 'acceptsRentAdvanceScheme', 'availableBeds', 'totalBeds',
+  'pricePerPersonMonthly',
+] as const;
+
+/** Only the fields the server takes (the saved details also carry isStudentApproved, which it refuses) */
+function pickStudentFields(d?: Record<string, any> | null): StudentEnrollmentData | null {
+  if (!d) return null;
+  const out: any = { enabled: !!d.enabled };
+  for (const k of STUDENT_FIELDS) if (d[k] !== undefined && d[k] !== null) out[k] = d[k];
+  return out;
+}
+
+/** Drop empty values and numbers that aren't numbers, so the server's checks pass */
+function cleanStudentDetails(d: Record<string, any>) {
+  const out: Record<string, any> = {};
+  for (const k of STUDENT_FIELDS) {
+    const v = d[k];
+    if (v === undefined || v === null || v === '') continue;
+    if (typeof v === 'number' && !Number.isFinite(v)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 const PropertyForm: React.FC<PropertyFormProps> = ({
@@ -359,6 +390,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({
   initialData = null,
   propertyId = null,
   isEditMode = false,
+  initialStudent = null,
 }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [stepDirection, setStepDirection] = useState(1);
@@ -389,7 +421,7 @@ const PropertyForm: React.FC<PropertyFormProps> = ({
   const [successModalOpen, setSuccessModalOpen] = useState(false);
   const [errorModalOpen, setErrorModalOpen] = useState(false);
   const [createdPropertyId, setCreatedPropertyId] = useState<string | null>(null);
-  const [studentEnrollment, setStudentEnrollment] = useState<StudentEnrollmentData>({ enabled: false });
+  const [studentEnrollment, setStudentEnrollment] = useState<StudentEnrollmentData>(() => pickStudentFields(initialStudent) ?? { enabled: false });
   const [selectedMapLocation, setSelectedMapLocation] = useState<{ lng: number; lat: number } | null>(null);
   const [cityTouched, setCityTouched] = useState(false);
 
@@ -785,6 +817,21 @@ const PropertyForm: React.FC<PropertyFormProps> = ({
             // Room creation failure is non-blocking — host can add rooms later via dashboard
             console.warn('[PropertyForm] Failed to create pending room:', pr.name);
           }
+        }
+      }
+
+      // ── Student housing (non-blocking: the home is saved either way) ───────
+      // Without this, the Students step was filled in and then thrown away.
+      if (createdId && formData.listingType === 'rent') {
+        try {
+          const { enabled, ...details } = studentEnrollment;
+          if (enabled) {
+            await apiClient.enrollPropertyInStudentProgramme(String(createdId), cleanStudentDetails(details));
+          } else if (initialStudent?.enabled) {
+            await apiClient.removeStudentPropertyEnrollment(String(createdId));
+          }
+        } catch (e) {
+          console.warn('[PropertyForm] Student housing details were not saved:', e);
         }
       }
 
@@ -1277,7 +1324,13 @@ const PropertyForm: React.FC<PropertyFormProps> = ({
                     <p className="text-xs font-bold text-[#B0B0B0] uppercase tracking-widest mb-2">Step 7 — Students</p>
                     <h1 className="text-[28px] sm:text-[32px] leading-tight font-semibold">Is this suitable for students?</h1>
                   </div>
-                  <StudentEnrollmentStep data={studentEnrollment} onChange={setStudentEnrollment} />
+                  <StudentEnrollmentStep
+                    data={studentEnrollment}
+                    onChange={setStudentEnrollment}
+                    home={Number.isFinite(parseFloat(formData.latitude)) && Number.isFinite(parseFloat(formData.longitude))
+                      ? { lat: parseFloat(formData.latitude), lng: parseFloat(formData.longitude) }
+                      : null}
+                  />
                 </div>
               )}
 

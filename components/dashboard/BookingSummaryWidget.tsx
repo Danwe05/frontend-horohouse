@@ -73,7 +73,7 @@ function safeDate(iso: string | undefined | null, fmt: string): string {
 function BookingBadge({ status }: { status: string }) {
   const map: Record<string, { label: string; color: string; dot: string }> = {
     confirmed: { label: "Confirmed", color: "text-[#222222] bg-[#F7F7F7] border-[#DDDDDD]", dot: "bg-emerald-500" },
-    pending:   { label: "Pending",   color: "text-[#222222] bg-white border-[#222222]", dot: "bg-[#FF385C]" }, // Airbnb Brand Red
+    pending:   { label: "Pending",   color: "text-[#222222] bg-white border-[#222222]", dot: "bg-[#155dfc]" }, // Airbnb Brand Red
     rejected:  { label: "Rejected",  color: "text-[#717171] bg-[#F7F7F7] border-transparent", dot: "bg-[#B0B0B0]" },
     cancelled: { label: "Cancelled", color: "text-[#717171] bg-[#F7F7F7] border-transparent", dot: "bg-[#B0B0B0]" },
     completed: { label: "Completed", color: "text-[#717171] bg-white border-[#DDDDDD]", dot: "bg-[#717171]" },

@@ -49,6 +49,7 @@ const PropertyCardSkeleton = () => (
 );
 
 export default function RecentlyAddedProperties() {
+  const { t } = useLanguage();
   const { language } = useLanguage();
   const { formatMoney } = useCurrency();
   const isRtl = language === 'ar';
@@ -159,14 +160,14 @@ export default function RecentlyAddedProperties() {
 
               {!loading && showPeek && (
                 <div className="hidden md:flex items-center gap-2 pl-4 border-l border-[#EBEBEB]">
-                  <button
+                  <button aria-label={t('a11y.previous')}
                     onClick={handleLeftClick}
                     disabled={leftDisabled}
                     className={`w-8 h-8 rounded-full border border-[#DDDDDD] flex items-center justify-center transition-all bg-white hover:border-[#222222] hover:shadow-md disabled:opacity-30 disabled:hover:shadow-none disabled:hover:border-[#DDDDDD] disabled:cursor-not-allowed`}
                   >
                     <ChevronLeft className={`w-4 h-4 text-[#222222] ${isRtl ? 'rotate-180' : ''}`} />
                   </button>
-                  <button
+                  <button aria-label={t('a11y.next')}
                     onClick={handleRightClick}
                     disabled={rightDisabled}
                     className={`w-8 h-8 rounded-full border border-[#DDDDDD] flex items-center justify-center transition-all bg-white hover:border-[#222222] hover:shadow-md disabled:opacity-30 disabled:hover:shadow-none disabled:hover:border-[#DDDDDD] disabled:cursor-not-allowed`}

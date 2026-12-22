@@ -2536,5 +2536,41 @@
         "verifiedListings": "Verified Listings"
       }
     }
+  },
+  "a11y": {
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close",
+    "clear": "Clear",
+    "back": "Back",
+    "share": "Share",
+    "save": "Save to favorites",
+    "delete": "Delete",
+    "remove": "Remove",
+    "search": "Search",
+    "menu": "Menu",
+    "more": "More options",
+    "edit": "Edit",
+    "send": "Send",
+    "add": "Add",
+    "increase": "Increase",
+    "decrease": "Decrease",
+    "call": "Call",
+    "video_call": "Video call",
+    "attach": "Attach a file",
+    "emoji": "Emoji",
+    "notifications": "Notifications",
+    "accept": "Accept",
+    "decline": "Decline",
+    "end_call": "End call",
+    "mute": "Microphone",
+    "camera": "Camera",
+    "upload": "Upload",
+    "view": "View",
+    "copy": "Copy",
+    "download": "Download",
+    "location": "Use my location",
+    "filters": "Filters",
+    "confirm": "Confirm"
   }
-}
+}

@@ -157,6 +157,7 @@ function DropZone({
   onClear: () => void;
   s: any;
 }) {
+  const { t } = useLanguage();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
 
@@ -184,7 +185,7 @@ function DropZone({
           alt="ID preview"
           className="w-full h-[280px] object-cover object-center"
         />
-        <button
+        <button aria-label={t('a11y.close')}
           onClick={onClear}
           className="absolute top-4 right-4 w-8 h-8 rounded-full bg-white hover:bg-[#F7F7F7] shadow-md flex items-center justify-center transition-colors focus:outline-none"
         >

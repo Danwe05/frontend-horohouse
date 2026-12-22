@@ -296,7 +296,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
                   <span key={loc} className="flex items-center gap-2 bg-[#F7F7F7] border border-[#DDDDDD] text-[#222222] px-4 py-2 rounded-full text-[14px] font-medium">
                     <MapPin className="w-3.5 h-3.5" />
                     {loc}
-                    <button onClick={() => removeLocation(loc)} className="ml-1 text-[#717171] hover:text-[#222222] focus:outline-none">
+                    <button aria-label={t('a11y.close')} onClick={() => removeLocation(loc)} className="ml-1 text-[#717171] hover:text-[#222222] focus:outline-none">
                       <X className="h-4 w-4" />
                     </button>
                   </span>

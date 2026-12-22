@@ -1,4 +1,5 @@
 // lib/apiProperty.ts
+import { COOKIE_AUTH } from '@/lib/authMode';
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
 import { authService } from './auth';
 
@@ -11,6 +12,8 @@ export enum PropertyType {
   HOUSE = 'house',
   VILLA = 'villa',
   STUDIO = 'studio',
+  /** A room / bedroom (chambre) in a shared home */
+  ROOM = 'room',
   DUPLEX = 'duplex',
   OFFICE = 'office',
   SHOP = 'shop',
@@ -215,8 +218,11 @@ export class PropertyApiClient {
     this.api = axios.create({
       baseURL,
       timeout: 10000,
+      // Cookie sessions (when NEXT_PUBLIC_AUTH_COOKIES is on): send the httpOnly cookies
+      withCredentials: COOKIE_AUTH,
       headers: {
         'Content-Type': 'application/json',
+        ...(COOKIE_AUTH ? { 'X-Auth-Mode': 'cookie' } : {}),
       },
     });
 
@@ -483,7 +489,7 @@ export class PropertyApiClient {
    */
   async addToFavorites(propertyId: string): Promise<{ message: string; propertyId: string }> {
     const response: AxiosResponse<{ message: string; propertyId: string }> = await this.api.post(
-      `/properties/${propertyId}/favorite`
+      `/users/me/favorites/${propertyId}`
     );
     return response.data;
   }
@@ -493,7 +499,7 @@ export class PropertyApiClient {
    */
   async removeFromFavorites(propertyId: string): Promise<{ message: string; propertyId: string }> {
     const response: AxiosResponse<{ message: string; propertyId: string }> = await this.api.delete(
-      `/properties/${propertyId}/favorite`
+      `/users/me/favorites/${propertyId}`
     );
     return response.data;
   }

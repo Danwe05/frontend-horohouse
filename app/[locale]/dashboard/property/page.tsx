@@ -501,7 +501,7 @@ const PropertyPage = () => {
                                       <Edit className="h-4 w-4 stroke-[2]" /> Edit listing
                                     </DropdownMenuItem>
                                     <DropdownMenuSeparator className="bg-[#DDDDDD] my-1 mx-1" />
-                                    <DropdownMenuItem className="cursor-pointer text-[14px] font-semibold p-2.5 rounded-lg text-[#FF385C] hover:bg-rose-50 focus:bg-rose-50 focus:text-[#FF385C] gap-3 transition-colors">
+                                    <DropdownMenuItem className="cursor-pointer text-[14px] font-semibold p-2.5 rounded-lg text-[#155dfc] hover:bg-rose-50 focus:bg-rose-50 focus:text-[#155dfc] gap-3 transition-colors">
                                       <Trash2 className="h-4 w-4 stroke-[2]" /> Delete
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>

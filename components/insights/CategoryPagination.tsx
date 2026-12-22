@@ -5,7 +5,15 @@ interface CategoryPaginationProps {
   currentPage: number;
   totalPages: number;
   basePath: string;
+  /** Page language, for the screen-reader names of the arrows */
+  lang?: string;
 }
+
+const ARROWS: Record<string, [string, string]> = {
+  en: ['Previous page', 'Next page'],
+  fr: ['Page précédente', 'Page suivante'],
+  ar: ['الصفحة السابقة', 'الصفحة التالية'],
+};
 
 function pageUrl(basePath: string, page: number) {
   return page === 1 ? basePath : `${basePath}?page=${page}`;
@@ -15,7 +23,9 @@ export default function CategoryPagination({
   currentPage,
   totalPages,
   basePath,
+  lang = 'en',
 }: CategoryPaginationProps) {
+  const [prevLabel, nextLabel] = ARROWS[lang] ?? ARROWS.en;
   const pages = Array.from({ length: totalPages }, (_, i) => i + 1).reduce<
     (number | 'ellipsis')[]
   >((acc, p, idx, arr) => {
@@ -32,7 +42,7 @@ export default function CategoryPagination({
   return (
     <div className="flex items-center justify-center gap-2">
       {currentPage > 1 ? (
-        <Link
+        <Link aria-label={prevLabel}
           href={pageUrl(basePath, currentPage - 1)}
           className="p-2 rounded-full border border-[#DDDDDD] hover:border-[#B0B0B0] transition-colors"
         >
@@ -65,7 +75,7 @@ export default function CategoryPagination({
       )}
 
       {currentPage < totalPages ? (
-        <Link
+        <Link aria-label={nextLabel}
           href={pageUrl(basePath, currentPage + 1)}
           className="p-2 rounded-full border border-[#DDDDDD] hover:border-[#B0B0B0] transition-colors"
         >

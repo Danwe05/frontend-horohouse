@@ -16,11 +16,13 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic'];
 const MAX_SIZE_MB = 10;
 
 export function StudentIdUploadStep() {
+  const { t } = useLanguage();
   const { state, nextStep, prevStep } = useOnboarding();
 
   const [file, setFile] = useState<File | null>(null);
@@ -192,7 +194,7 @@ export function StudentIdUploadStep() {
                           Uploaded
                         </span>
                       )}
-                      <button
+                      <button aria-label={t('a11y.clear')}
                         onClick={clearFile}
                         className="bg-white hover:bg-[#F7F7F7] shadow-md rounded-full p-2 transition-colors focus:outline-none"
                       >

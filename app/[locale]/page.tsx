@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/jsonLd';
 import HomeWrapper from "@/components/home/HomeWrapper";
 
 export default function Home() {
@@ -30,11 +31,11 @@ export default function Home() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(orgJsonLd) }}
       />
       <HomeWrapper />
     </>

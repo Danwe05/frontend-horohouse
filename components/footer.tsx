@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FaInstagram, FaYoutube, FaLinkedin, FaFacebook } from "react-icons/fa6";
+import { FaInstagram, FaYoutube, FaLinkedin, FaFacebook, FaTiktok } from "react-icons/fa6";
 import { Loader2, CheckCircle2, XCircle, Globe } from 'lucide-react';
 import {
   AlertDialog,
@@ -18,6 +18,7 @@ import apiClient from '@/lib/api';
 
 const socialLinks = [
   { icon: FaFacebook, href: "https://facebook.com/horohouse", label: "Facebook" },
+  { icon: FaTiktok, href: "https://www.tiktok.com/@horohouseofficiel", label: "TikTok" },
   { icon: FaInstagram, href: "https://instagram.com/horohouse", label: "Instagram" },
   { icon: FaYoutube, href: "https://youtube.com/horohouse", label: "YouTube" },
   { icon: FaLinkedin, href: "https://linkedin.com/company/horohouse", label: "LinkedIn" },
@@ -224,6 +225,9 @@ export default function Footer() {
             {/* Left Side: Copyright and Legal Links */}
             <div className="flex flex-wrap justify-center lg:justify-start items-center gap-x-2 gap-y-1 text-sm text-[#222222]">
               <span>© {new Date().getFullYear()} HoroHouse, Inc.</span>
+              <span className="hidden sm:inline">·</span>
+              {/* Brand slogan: the same in every language */}
+              <span className="font-semibold text-[#155dfc]">Votre toit, notre mission.</span>
               <span className="hidden sm:inline">·</span>
               <a href={getLocalizedHref("/terms", language)} className="hover:underline">
                 {_t.footer?.termsOfService || "Terms"}

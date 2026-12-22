@@ -44,7 +44,7 @@ interface CategoryForm {
 }
 
 const EMPTY_CAT: CategoryForm = {
-  name: "", description: "", accentColor: "#2563EB",
+  name: "", description: "", accentColor: "#155dfc",
   icon: "", isActive: true, sortOrder: 0,
 };
 
@@ -97,7 +97,7 @@ function CategoryModal({
   };
 
   const PRESET_COLORS = [
-    "#2563EB", "#7C3AED", "#059669", "#D97706",
+    "#155dfc", "#7C3AED", "#059669", "#D97706",
     "#DC2626", "#0891B2", "#9333EA", "#65A30D",
   ];
 
@@ -423,12 +423,12 @@ export default function CategoriesPage() {
                       <div className="flex items-center gap-3">
                         <div
                           className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
-                          style={{ backgroundColor: `${cat.accentColor ?? "#2563EB"}18` }}
+                          style={{ backgroundColor: `${cat.accentColor ?? "#155dfc"}18` }}
                         >
                           {cat.icon || (
                             <Layers
                               className="w-5 h-5"
-                              style={{ color: cat.accentColor ?? "#2563EB" }}
+                              style={{ color: cat.accentColor ?? "#155dfc" }}
                             />
                           )}
                         </div>
@@ -456,7 +456,7 @@ export default function CategoriesPage() {
                                   initial: {
                                     name: cat.name,
                                     description: cat.description ?? "",
-                                    accentColor: cat.accentColor ?? "#2563EB",
+                                    accentColor: cat.accentColor ?? "#155dfc",
                                     icon: cat.icon ?? "",
                                     isActive: cat.isActive ?? true,
                                     sortOrder: cat.sortOrder ?? 0,
@@ -499,7 +499,7 @@ export default function CategoriesPage() {
                     {/* Color bar */}
                     <div
                       className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl"
-                      style={{ backgroundColor: cat.accentColor ?? "#2563EB" }}
+                      style={{ backgroundColor: cat.accentColor ?? "#155dfc" }}
                     />
                   </div>
                 ))}

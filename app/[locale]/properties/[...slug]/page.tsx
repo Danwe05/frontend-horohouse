@@ -9,6 +9,7 @@
 // OR fall back to GET /properties/:id if _id is passed.
 // Adjust fetchProperty() if your endpoint differs.
 
+import { jsonLdHtml } from '@/lib/jsonLd';
 import { Metadata, ResolvingMetadata } from "next";
 import { notFound } from "next/navigation";
 import PropertyDetailClient from "./PropertyDetailClient";
@@ -346,11 +347,11 @@ export default async function PropertyPage({ params }: Params) {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(propertyLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(propertyLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbLd) }}
       />
       <PropertyDetailClient id={identifier} initialData={property} />
     </>

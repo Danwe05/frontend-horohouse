@@ -1,5 +1,6 @@
 'use client';
 
+import { COOKIE_AUTH, COOKIE_MARKER } from '@/lib/authMode';
 import React, { useEffect, useState, Suspense, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -41,22 +42,16 @@ const AuthCallbackContent = () => {
   const { login } = useAuth();
 
   // Memoize search params to avoid unnecessary re-renders
+  // Only a one-time code arrives here; tokens in the URL are ignored (a crafted link
+  // could otherwise sign a visitor into someone else's account)
   const authParams = useMemo(() => ({
-    token: searchParams.get('token'),
-    refreshToken: searchParams.get('refresh'),
-    error: searchParams.get('error')
+    code: searchParams.get('code'),
+    error: searchParams.get('error'),
   }), [searchParams]);
 
   useEffect(() => {
     const handleCallback = async () => {
-      const { token, refreshToken, error } = authParams;
-
-      console.log('🔐 Auth Callback - Starting authentication process...');
-      console.log('📦 Received params:', {
-        hasToken: !!token,
-        hasRefresh: !!refreshToken,
-        error
-      });
+      const { code, error } = authParams;
 
       // Early returns for error cases
       if (error) {
@@ -67,10 +62,40 @@ const AuthCallbackContent = () => {
         return;
       }
 
-      if (!token || !refreshToken) {
-        console.error('❌ Missing tokens:', { token: !!token, refreshToken: !!refreshToken });
+      // Swap the code (with the verifier this tab kept) for tokens
+      const verifier = typeof window !== 'undefined' ? sessionStorage.getItem('hh_oauth_verifier') : null;
+      if (typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname);
+      if (!code || !verifier) {
         setStatus('error');
-        setMessage('Missing authentication tokens');
+        setMessage('This sign-in link is not valid here. Please start again from the login page.');
+        setTimeout(() => router.push('/auth/login'), 4000);
+        return;
+      }
+      let token: string, refreshToken: string, isNewUser: string | null, onboardingStatus: string | null;
+      let exchangedUser: any = null;
+      try {
+        const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+        const res = await fetch(`${apiBase}/auth/google/exchange`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ code, codeVerifier: verifier }),
+        });
+        sessionStorage.removeItem('hh_oauth_verifier');
+        const data = await res.json().catch(() => ({}));
+        const cookieSession = COOKIE_AUTH && data?.cookieSession;
+        if (!res.ok || (!cookieSession && (!data?.accessToken || !data?.refreshToken))) throw new Error(data?.message || 'exchange failed');
+        // Cookie mode: the session is in httpOnly cookies; only the marker is kept here
+        token = cookieSession ? COOKIE_MARKER : data.accessToken;
+        refreshToken = cookieSession ? '' : data.refreshToken;
+        exchangedUser = data.user ?? null;
+        isNewUser = data.isNewUser ? 'true' : null;
+        onboardingStatus = data.onboardingStatus ?? null;
+      } catch (exchangeError: any) {
+        setStatus('error');
+        setMessage(exchangeError?.message && exchangeError.message !== 'exchange failed'
+          ? exchangeError.message
+          : 'Sign-in could not be completed. Please try again.');
         setTimeout(() => router.push('/auth/login'), 4000);
         return;
       }
@@ -78,7 +103,9 @@ const AuthCallbackContent = () => {
       try {
         console.log('🔍 Decoding JWT token...');
         // Decode token
-        const payload = decodeJWT(token);
+        const payload = token === COOKIE_MARKER
+          ? { ...(exchangedUser ?? {}), sub: exchangedUser?._id ?? exchangedUser?.id }
+          : decodeJWT(token);
         console.log('✅ Token decoded successfully:', {
           sub: payload.sub,
           email: payload.email,
@@ -86,6 +113,10 @@ const AuthCallbackContent = () => {
           exp: payload.exp,
           expiresIn: payload.exp ? `${Math.floor((payload.exp * 1000 - Date.now()) / 1000)}s` : 'unknown'
         });
+
+        // Determine onboarding status
+        const resolvedOnboardingStatus =
+          onboardingStatus || payload.onboardingStatus || (isNewUser === 'true' ? 'not_started' : 'completed');
 
         // Create user object - streamlined
         const userFromToken = {
@@ -96,8 +127,10 @@ const AuthCallbackContent = () => {
           name: payload.name || payload.email?.split('@')[0] || 'User',
           emailVerified: payload.emailVerified ?? false,
           phoneVerified: payload.phoneVerified ?? false,
-          onboardingCompleted: payload.onboardingCompleted ?? false,
+          onboardingCompleted: payload.onboardingCompleted ?? (resolvedOnboardingStatus === 'completed'),
+          onboardingStatus: resolvedOnboardingStatus,
           profilePicture: payload.profilePicture || payload.picture,
+          googleId: payload.googleId,
         };
 
         console.log('👤 User object created:', userFromToken);
@@ -113,6 +146,8 @@ const AuthCallbackContent = () => {
         login({
           accessToken: token,
           refreshToken: refreshToken,
+          isNewUser: isNewUser === 'true',
+          onboardingStatus: resolvedOnboardingStatus,
           user: userFromToken
         });
         console.log('✅ Login function called');
@@ -120,15 +155,29 @@ const AuthCallbackContent = () => {
         setStatus('success');
         setMessage('Authentication successful! Redirecting...');
 
-        console.log('🚀 Redirecting to dashboard...');
+        // Determine target route based on onboarding completion
+        const isPlaceholderPhone =
+          !userFromToken.phoneNumber ||
+          userFromToken.phoneNumber.startsWith('google_') ||
+          userFromToken.phoneNumber.startsWith('temp_');
 
-        // Use window.location.href for immediate redirect
-        // This bypasses Next.js router and ensures clean navigation
-        const needsPhone = !userFromToken.phoneNumber ||
-          userFromToken.phoneNumber.startsWith('google_');
+        const needsOnboarding =
+          isNewUser === 'true' ||
+          (resolvedOnboardingStatus && resolvedOnboardingStatus !== 'completed') ||
+          !userFromToken.onboardingCompleted ||
+          isPlaceholderPhone;
+
+        const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
+        const match = currentPath.match(/^\/([a-z]{2})(\/|$)/);
+        const localePrefix = match ? `/${match[1]}` : '';
+        const targetDestination = needsOnboarding
+          ? `${localePrefix}/onboarding/google`
+          : `${localePrefix}/dashboard`;
+
+        console.log(`🚀 Redirecting to ${targetDestination}... (needsOnboarding: ${needsOnboarding})`);
 
         setTimeout(() => {
-          window.location.href = needsPhone ? '/auth/add-phone' : '/dashboard';
+          window.location.href = targetDestination;
         }, 500);
 
       } catch (decodeError) {

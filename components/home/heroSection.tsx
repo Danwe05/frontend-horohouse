@@ -272,6 +272,7 @@ export default function HeroSection() {
             className="lg:block hidden space-y-3"
             style={{ opacity: visible ? 1 : 0, transform: visible ? 'translateY(0)' : 'translateY(8px)', transition: 'opacity 0.2s ease, transform 0.2s ease' }}
           >
+            <p className="text-sm font-semibold tracking-wide text-[#155dfc]">Votre toit, notre mission.</p>
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 leading-tight">
               {content.heading}
             </h1>
@@ -364,7 +365,7 @@ export default function HeroSection() {
                         <Home size={14} />
                         <span>{t.hero?.search?.propertyType || 'Property Type'}</span>
                       </label>
-                      <select
+                      <select aria-label={t.hero?.search?.propertyType || 'Property Type'}
                         className="w-full p-2 border border-gray-200 text-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white/70"
                         value={searchData.propertyType}
                         onChange={(e) => setSearchData({ ...searchData, propertyType: e.target.value })}
@@ -380,7 +381,7 @@ export default function HeroSection() {
                         <DollarSign size={14} />
                         <span>{t.hero?.search?.maxPrice || 'Max Price'}</span>
                       </label>
-                      <select
+                      <select aria-label={t.hero?.search?.maxPrice || 'Max Price'}
                         className="w-full p-2 border border-gray-200 text-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white/70"
                         value={searchData.maxPrice}
                         onChange={(e) => setSearchData({ ...searchData, maxPrice: e.target.value })}
@@ -401,7 +402,7 @@ export default function HeroSection() {
                         <DollarSign size={14} />
                         <span>{t.hero?.search?.checkIn || 'Check-in'}</span>
                       </label>
-                      <input
+                      <input aria-label={t.hero?.search?.checkIn || 'Check-in'}
                         type="date"
                         className="w-full p-2 border border-gray-200 text-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white/70"
                         value={searchData.checkIn}
@@ -415,7 +416,7 @@ export default function HeroSection() {
                         <DollarSign size={14} />
                         <span>{t.hero?.search?.checkOut || 'Check-out'}</span>
                       </label>
-                      <input
+                      <input aria-label={t.hero?.search?.checkOut || 'Check-out'}
                         type="date"
                         className="w-full p-2 border border-gray-200 text-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all bg-white/70"
                         value={searchData.checkOut}
@@ -461,6 +462,7 @@ export default function HeroSection() {
                 <p className="text-sm sm:text-base md:text-lg text-white/90 leading-relaxed max-w-xs sm:max-w-sm">
                   {content.desc}
                 </p>
+                <p className="text-xs sm:text-sm font-semibold tracking-wide text-white/80">Votre toit, notre mission.</p>
               </div>
             </div>
 
@@ -527,7 +529,7 @@ export default function HeroSection() {
                         <Home size={12} />
                         <span>{t.hero?.search?.propertyType || 'Type'}</span>
                       </label>
-                      <select
+                      <select aria-label={t.hero?.search?.propertyType || 'Type'}
                         className="w-full p-2.5 sm:p-3 text-sm border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 text-gray-600"
                         value={searchData.propertyType}
                         onChange={(e) => setSearchData({ ...searchData, propertyType: e.target.value })}
@@ -542,7 +544,7 @@ export default function HeroSection() {
                         <DollarSign size={12} />
                         <span>{t.hero?.search?.maxPrice || 'Max Price'}</span>
                       </label>
-                      <select
+                      <select aria-label={t.hero?.search?.maxPrice || 'Max Price'}
                         className="w-full p-2.5 sm:p-3 text-sm border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 text-gray-600"
                         value={searchData.maxPrice}
                         onChange={(e) => setSearchData({ ...searchData, maxPrice: e.target.value })}
@@ -563,7 +565,7 @@ export default function HeroSection() {
                         <DollarSign size={12} />
                         <span>{t.hero?.search?.checkIn || 'Check-in'}</span>
                       </label>
-                      <input
+                      <input aria-label={t.hero?.search?.checkIn || 'Check-in'}
                         type="date"
                         className="w-full p-2.5 sm:p-3 text-sm border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 text-gray-600"
                         value={searchData.checkIn}
@@ -576,7 +578,7 @@ export default function HeroSection() {
                         <DollarSign size={12} />
                         <span>{t.hero?.search?.checkOut || 'Check-out'}</span>
                       </label>
-                      <input
+                      <input aria-label={t.hero?.search?.checkOut || 'Check-out'}
                         type="date"
                         className="w-full p-2.5 sm:p-3 text-sm border border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 text-gray-600"
                         value={searchData.checkOut}

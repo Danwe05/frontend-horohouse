@@ -65,14 +65,16 @@ const PillSelector = ({ value, onChange, label }: { value: string; onChange: (v:
 };
 
 // Helper for Stepper (Guests)
-const Stepper = ({ value, onChange, label, sublabel }: { value: number; onChange: (v: number) => void; label: string; sublabel?: string }) => (
+const Stepper = ({ value, onChange, label, sublabel }: { value: number; onChange: (v: number) => void; label: string; sublabel?: string }) => {
+  const { t } = useLanguage();
+  return (
   <div className="flex items-center justify-between py-2">
     <div className="flex flex-col">
       <span className="text-[16px] text-[#222222]">{label}</span>
       {sublabel && <span className="text-[14px] text-[#717171]">{sublabel}</span>}
     </div>
     <div className="flex items-center gap-4">
-      <button
+      <button aria-label={t('a11y.decrease')}
         onClick={() => onChange(Math.max(0, value - 1))}
         disabled={value <= 0}
         className="w-8 h-8 rounded-full border border-[#DDDDDD] flex items-center justify-center text-[#717171] hover:text-[#222222] hover:boder-blue-600 disabled:opacity-30 disabled:hover:border-[#DDDDDD] disabled:hover:text-[#717171] transition-colors"
@@ -80,7 +82,7 @@ const Stepper = ({ value, onChange, label, sublabel }: { value: number; onChange
         <Minus className="w-4 h-4" />
       </button>
       <span className="text-[16px] text-[#222222] w-4 text-center">{value}{value >= 16 ? '+' : ''}</span>
-      <button
+      <button aria-label={t('a11y.increase')}
         onClick={() => onChange(value + 1)}
         className="w-8 h-8 rounded-full border border-[#DDDDDD] flex items-center justify-center text-[#717171] hover:text-[#222222] hover:boder-blue-600 transition-colors"
       >
@@ -88,7 +90,8 @@ const Stepper = ({ value, onChange, label, sublabel }: { value: number; onChange
       </button>
     </div>
   </div>
-);
+  );
+};
 
 const FilterSidebar = ({
   open,
@@ -190,7 +193,7 @@ const FilterSidebar = ({
           
           {/* Sticky Header */}
           <div className="flex items-center justify-between px-6 py-4 border-b border-[#EBEBEB] bg-white sticky top-0 z-10">
-            <button 
+            <button aria-label={t('a11y.close')} 
               onClick={() => onOpenChange(false)}
               className="p-2 -ml-2 rounded-full hover:bg-[#F7F7F7] transition-colors"
             >
@@ -255,7 +258,7 @@ const FilterSidebar = ({
                   <label className="block text-[12px] text-[#717171] mb-0.5">Minimum</label>
                   <div className="flex items-center">
                     <span className="text-[#222222] mr-1">XAF</span>
-                    <input
+                    <input aria-label="Minimum"
                       type="number"
                       value={minPrice || ""}
                       onChange={(e) => setMinPrice(e.target.value ? parseFloat(e.target.value) : undefined)}
@@ -268,7 +271,7 @@ const FilterSidebar = ({
                   <label className="block text-[12px] text-[#717171] mb-0.5">Maximum</label>
                   <div className="flex items-center">
                     <span className="text-[#222222] mr-1">XAF</span>
-                    <input
+                    <input aria-label="Maximum"
                       type="number"
                       value={maxPrice || ""}
                       onChange={(e) => setMaxPrice(e.target.value ? parseFloat(e.target.value) : undefined)}

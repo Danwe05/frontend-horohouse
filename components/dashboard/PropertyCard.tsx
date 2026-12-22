@@ -251,7 +251,7 @@ export const PropertyCard = ({
                   </DropdownMenuItem>
                   {user?.role === 'admin' && (
                     <DropdownMenuItem onClick={(e) => handleAction(e, handleToggleFeatured)} className="rounded-lg cursor-pointer font-medium text-[#222222]">
-                      <Star className={cn("w-4 h-4 mr-2", isFeatured && "fill-[#FF385C] text-[#FF385C]")} />
+                      <Star className={cn("w-4 h-4 mr-2", isFeatured && "fill-[#155dfc] text-[#155dfc]")} />
                       {isFeatured ? 'Unfeature' : 'Feature'}
                     </DropdownMenuItem>
                   )}

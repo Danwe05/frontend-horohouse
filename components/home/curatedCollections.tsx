@@ -7,6 +7,7 @@ import { getLocalizedHref } from '@/lib/i18n';
 import Link from 'next/link';
 
 export default function CuratedCollections() {
+  const { t } = useLanguage();
   const { language } = useLanguage();
   const isRtl = language === 'ar';
   
@@ -58,7 +59,7 @@ export default function CuratedCollections() {
         
         {canScrollLeft && (
           <div className="absolute left-0 top-1/2 -translate-y-1/2 z-10 bg-gradient-to-r from-white via-white to-transparent pr-8 py-2">
-            <button 
+            <button aria-label={t('a11y.previous')} 
               onClick={() => scroll(isRtl ? 'right' : 'left')}
               className="w-8 h-8 rounded-full border border-[#DDDDDD] bg-white flex items-center justify-center hover:scale-105 hover:shadow-md transition-all duration-200 shadow-sm"
             >
@@ -91,7 +92,7 @@ export default function CuratedCollections() {
 
         {canScrollRight && (
           <div className="absolute right-0 top-1/2 -translate-y-1/2 z-10 bg-gradient-to-l from-white via-white to-transparent pl-8 py-2">
-            <button 
+            <button aria-label={t('a11y.next')} 
               onClick={() => scroll(isRtl ? 'left' : 'right')}
               className="w-8 h-8 rounded-full border border-[#DDDDDD] bg-white flex items-center justify-center hover:scale-105 hover:shadow-md transition-all duration-200 shadow-sm"
             >

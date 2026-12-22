@@ -33,6 +33,7 @@ import {
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import apiClient from "@/lib/api";
 import { toast } from "sonner";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ViewedProperty {
   _id: string;
@@ -59,6 +60,7 @@ interface DateRange {
 }
 
 export default function ViewedPropertiesPage() {
+  const { t } = useLanguage();
   const router = useRouter();
   const [properties, setProperties] = useState<ViewedProperty[]>([]);
   const [loading, setLoading] = useState(true);
@@ -360,7 +362,7 @@ export default function ViewedPropertiesPage() {
                 <Badge variant="secondary" className="gap-2">
                   <Filter className="h-3 w-3" />
                   Date filtered
-                  <button
+                  <button aria-label={t('a11y.clear')}
                     onClick={clearDateFilter}
                     className="hover:bg-muted rounded-full p-0.5"
                   >

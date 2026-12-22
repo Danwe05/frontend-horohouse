@@ -217,7 +217,7 @@ function TerminateModal({
         </div>
         <div className="flex gap-4 px-8 pb-8 pt-2">
           <Button variant="outline" onClick={onClose} className="flex-1 h-12 rounded-lg border-[#DDDDDD] text-[#222222] font-semibold hover:bg-[#F7F7F7]" disabled={loading}>Cancel</Button>
-          <Button onClick={handleTerminate} className="flex-1 h-12 rounded-lg bg-[#D90B38] hover:bg-[#B0092D] text-white font-semibold" disabled={loading}>
+          <Button onClick={handleTerminate} className="flex-1 h-12 rounded-lg bg-[#1447e6] hover:bg-[#B0092D] text-white font-semibold" disabled={loading}>
             {loading ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Trash2 className="w-4 h-4 mr-2" />}
             Submit request
           </Button>
@@ -620,7 +620,7 @@ function CreateLeaseModal({ onClose, onCreated }: { onClose: () => void; onCreat
           ) : (
             <>
               <Button variant="outline" onClick={() => setStep(1)} className="flex-1 h-14 rounded-lg border-[#DDDDDD] text-[#222222] font-semibold hover:bg-[#F7F7F7]">Back</Button>
-              <Button onClick={handleCreate} disabled={saving || !sharesValid} className="flex-1 h-14 rounded-lg bg-[#FF385C] hover:bg-[#D90B38] text-white font-semibold disabled:opacity-50">
+              <Button onClick={handleCreate} disabled={saving || !sharesValid} className="flex-1 h-14 rounded-lg bg-[#155dfc] hover:bg-[#1447e6] text-white font-semibold disabled:opacity-50">
                 {saving ? <><Loader2 className="w-5 h-5 mr-2 animate-spin" />Creating...</> : "Create lease"}
               </Button>
             </>
@@ -953,7 +953,7 @@ export default function LeasesPage() {
                 </p>
               </div>
               {isLandlord && activeTab === 'landlord' && (
-                <Button onClick={() => setShowCreate(true)} className="h-12 px-6 bg-[#FF385C] hover:bg-[#D90B38] text-white rounded-lg font-semibold text-[15px] gap-2 active:scale-[0.98]">
+                <Button onClick={() => setShowCreate(true)} className="h-12 px-6 bg-[#155dfc] hover:bg-[#1447e6] text-white rounded-lg font-semibold text-[15px] gap-2 active:scale-[0.98]">
                   <Plus className="w-5 h-5 stroke-[2]" /> New lease
                 </Button>
               )}
@@ -980,7 +980,7 @@ export default function LeasesPage() {
                 >
                   <GraduationCap className="w-4 h-4" /> As Tenant
                   {pendingMySignature > 0 && (
-                    <span className="w-2 h-2 rounded-full bg-[#D90B38] ml-1" />
+                    <span className="w-2 h-2 rounded-full bg-[#1447e6] ml-1" />
                   )}
                 </button>
               </div>

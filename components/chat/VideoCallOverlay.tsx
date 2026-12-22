@@ -5,6 +5,7 @@ import { Mic, MicOff, Video, VideoOff, PhoneOff, Maximize2, Minimize2, Loader2 }
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface VideoCallOverlayProps {
   onClose?: () => void;
@@ -29,6 +30,7 @@ export function VideoCallOverlay({
   toggleCamera,
   endCall,
 }: VideoCallOverlayProps) {
+  const { t } = useLanguage();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isMicEnabled, setIsMicEnabled] = useState(true);
   const [isCameraEnabled, setIsCameraEnabled] = useState(true);
@@ -173,7 +175,7 @@ export function VideoCallOverlay({
         </button>
 
         {/* End Call (Airbnb Red: #C2293F) */}
-        <button
+        <button aria-label={t('a11y.end_call')}
           onClick={handleEndCall}
           className="w-16 h-16 rounded-full bg-[#C2293F] text-white flex items-center justify-center hover:bg-[#A31F33] transition-all hover:scale-105 active:scale-95 focus:outline-none shadow-lg"
         >

@@ -1,3 +1,4 @@
+import { buildCsp } from './lib/csp';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { match as matchLocale } from '@formatjs/intl-localematcher';
@@ -68,11 +69,20 @@ export function middleware(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set('x-pathname', normalizedPath);
 
-  return NextResponse.next({
+  // A fresh nonce per page view. Next reads the CSP from the request headers and puts the
+  // nonce on its own scripts; the layout passes it to the Analytics script.
+  const nonce = btoa(crypto.randomUUID());
+  const csp = buildCsp(nonce);
+  requestHeaders.set('x-nonce', nonce);
+  requestHeaders.set('Content-Security-Policy', csp);
+
+  const response = NextResponse.next({
     request: {
       headers: requestHeaders,
     },
   });
+  response.headers.set('Content-Security-Policy', csp);
+  return response;
 }
 
 export const config = {

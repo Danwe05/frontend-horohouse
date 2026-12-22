@@ -160,8 +160,8 @@ const EarningsPage = () => {
                                                 <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                                                     <defs>
                                                         <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                                                            <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                                            <stop offset="5%" stopColor="#155dfc" stopOpacity={0.3} />
+                                                            <stop offset="95%" stopColor="#155dfc" stopOpacity={0} />
                                                         </linearGradient>
                                                     </defs>
                                                     <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dy={10} />
@@ -170,7 +170,7 @@ const EarningsPage = () => {
                                                         contentStyle={{ borderRadius: '16px', border: 'none', padding: '12px' }}
                                                         formatter={(value: number) => [`${value.toLocaleString()} FCFA`, 'Revenue']}
                                                     />
-                                                    <Area type="monotone" dataKey="amount" stroke="#3b82f6" strokeWidth={3} fillOpacity={1} fill="url(#colorAmount)" />
+                                                    <Area type="monotone" dataKey="amount" stroke="#155dfc" strokeWidth={3} fillOpacity={1} fill="url(#colorAmount)" />
                                                 </AreaChart>
                                             </ResponsiveContainer>
                                         </div>

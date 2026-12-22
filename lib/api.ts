@@ -1,7 +1,8 @@
+import { COOKIE_AUTH } from '@/lib/authMode';
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 import { authService } from './auth';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'https://backend-hh-production.up.railway.app/api/v1';
 
 class ApiClient {
   private client: AxiosInstance;
@@ -11,7 +12,9 @@ class ApiClient {
   constructor() {
     this.client = axios.create({
       baseURL: API_BASE_URL,
-      headers: { 'Content-Type': 'application/json' },
+      // Cookie sessions (when NEXT_PUBLIC_AUTH_COOKIES is on): send the httpOnly cookies
+      withCredentials: COOKIE_AUTH,
+      headers: { 'Content-Type': 'application/json', ...(COOKIE_AUTH ? { 'X-Auth-Mode': 'cookie' } : {}) },
     });
     this.setupInterceptors();
   }
@@ -134,9 +137,6 @@ class ApiClient {
   async adminGetAllProperties(params?: any) { return (await this.client.get('/properties/admin/all', { params })).data; }
   async approveProperty(id: string) { return (await this.client.patch(`/properties/${id}/approve`)).data; }
   async rejectProperty(id: string, reason?: string) { return (await this.client.patch(`/properties/${id}/reject`, { reason })).data; }
-  async compareProperties(propertyIds: string[]) { return (await this.client.post('/properties/compare', { propertyIds })).data; }
-  async getComparisonHistory() { return (await this.client.get('/properties/compare/history')).data; }
-  async saveComparison(propertyIds: string[], name?: string) { return (await this.client.post('/properties/compare/save', { propertyIds, name })).data; }
 
   // ─── Virtual Tour ─────────────────────────────────────────────────────────
   async trackTourView(propertyId: string): Promise<void> {
@@ -163,7 +163,6 @@ class ApiClient {
   }
   // ─── Short-term ───────────────────────────────────────────────────────────
   async getShortTermListings(params?: any) { return (await this.client.get('/properties/short-term', { params, skipAuth: true } as any)).data; }
-  async getShortTermById(id: string) { return (await this.client.get(`/properties/short-term/${id}`, { skipAuth: true } as any)).data; }
   async getBlockedDates(propertyId: string) { return (await this.client.get(`/properties/${propertyId}/blocked-dates`)).data; }
   async blockDates(propertyId: string, ranges: { from: string; to: string; reason?: string }[]) { return (await this.client.post(`/properties/${propertyId}/block-dates`, { ranges })).data; }
   async unblockDates(propertyId: string, fromDates: string[]) { return (await this.client.delete(`/properties/${propertyId}/block-dates`, { data: { fromDates } })).data; }
@@ -305,7 +304,7 @@ class ApiClient {
   async deleteReview(id: string) { return (await this.client.delete(`/reviews/${id}`)).data; }
   async createBookingReview(data: any) { return (await this.client.post('/reviews', data)).data; }
   async getBookingReviews(bookingId: string) { return (await this.client.get(`/reviews/booking/${bookingId}`)).data; }
-  async getGuestReviews(userId: string, params?: any) { return (await this.client.get(`/reviews/guest/${userId}`, { params })).data; }
+  async getGuestReviews(userId: string, params?: any) { return (await this.client.get(`/reviews/user/${userId}/as-guest`, { params, skipAuth: true } as any)).data; }
 
   // ─── Bookings ─────────────────────────────────────────────────────────────
   async createBooking(data: {
@@ -379,12 +378,10 @@ class ApiClient {
   // ─── AI Chat ──────────────────────────────────────────────────────────────
   async processAiChat(data: any) { return (await this.client.post('/ai-chat/chat', data)).data; }
   async processAiChatGuest(data: any) { return (await this.client.post('/ai-chat/chat/guest', data, { skipAuth: true } as any)).data; }
-  async refineAiSearch(data: any) { return (await this.client.post('/ai-chat/refine-search', data)).data; }
-  async getAiSuggestions(query: string) { return (await this.client.post('/ai-chat/suggestions', { query }, { skipAuth: true } as any)).data; }
+  async refineAiSearch(data: any) { return (await this.client.post('/ai-chat/refine', data)).data; }
   async getAiRecommendations(limit = 6) { return (await this.client.get('/ai-chat/recommendations', { params: { limit } })).data; }
   async getAiChatSession(sessionId: string) { return (await this.client.get(`/ai-chat/session/${sessionId}`)).data; }
   async getAiChatStats() { return (await this.client.get('/ai-chat/stats')).data; }
-  async checkAiChatHealth() { return (await this.client.post('/ai-chat/health', {}, { skipAuth: true } as any)).data; }
   async getHealthStatus() { return (await this.client.get('/health', { skipAuth: true } as any)).data; }
 
   // ─── Chat / Conversations ─────────────────────────────────────────────────
@@ -818,7 +815,7 @@ class ApiClient {
   async uploadHostGovernmentId(id: string, file: File) {
     const formData = new FormData();
     formData.append('file', file);
-    return (await this.client.post(`/users/hosts/${id}/government-id`, formData, {
+    return (await this.client.post(`/users/me/host/government-id`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
     })).data;
   }

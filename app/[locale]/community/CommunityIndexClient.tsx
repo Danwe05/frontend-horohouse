@@ -13,6 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import apiClient from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // ─── Static UI data ───────────────────────────────────────────────────────────
 
@@ -83,6 +84,7 @@ function PostSkeleton() {
 // ─── PostCard ─────────────────────────────────────────────────────────────────
 
 function PostCard({ post, onTagClick }: { post: Post; onTagClick: (tag: string) => void }) {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const [liked,      setLiked]      = useState(false);
   const [likeCount,  setLikeCount]  = useState(post.likes);
@@ -201,7 +203,7 @@ function PostCard({ post, onTagClick }: { post: Post; onTagClick: (tag: string) 
               {post.views.toLocaleString()}
             </span>
 
-            <button className="ml-auto hover:bg-[#EBF2FF] p-1.5 md:p-2 rounded-full transition-colors group">
+            <button aria-label={t('a11y.more')} className="ml-auto hover:bg-[#EBF2FF] p-1.5 md:p-2 rounded-full transition-colors group">
               <MoreHorizontal className="w-4 h-4 md:w-5 md:h-5 text-[#717171] group-hover:text-[#1A6EF5]" />
             </button>
           </div>
@@ -214,6 +216,7 @@ function PostCard({ post, onTagClick }: { post: Post; onTagClick: (tag: string) 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function CommunityIndexClient() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const router   = useRouter();
   const params   = useSearchParams();
@@ -361,7 +364,7 @@ export default function CommunityIndexClient() {
                 className="w-full text-[14px] md:text-[15px] font-medium text-[#222222] placeholder:text-[#717171] bg-transparent focus:outline-none"
               />
             </div>
-            <button
+            <button aria-label={t('a11y.search')}
               onClick={() => updateUrl({ search: search || null })}
               className="bg-[#1A6EF5] hover:bg-[#1459C5] active:bg-[#1047A0] transition-colors p-3 md:p-3.5 rounded-full text-white flex items-center justify-center shrink-0"
             >

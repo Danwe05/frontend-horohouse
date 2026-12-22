@@ -24,7 +24,7 @@ export function Sidebar({ onNavigate }: SidebarProps = {}) {
       {/* Logo */}
       <div className="p-6 pb-8">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-gradient-to-br from-primary to-pink-400 rounded-lg flex items-center justify-center">
+          <div className="w-8 h-8 bg-gradient-to-br from-primary to-blue-400 rounded-lg flex items-center justify-center">
             <Home className="w-5 h-5 text-white" />
           </div>
           <span className="text-sidebarText font-semibold text-lg">StayWise</span>

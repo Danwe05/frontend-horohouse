@@ -324,20 +324,20 @@ export default function AboutPage() {
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                     <div className="space-y-2">
                                         <label className="text-[14px] font-semibold text-[#222222]">First name</label>
-                                        <input type="text" className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors text-[15px]" />
+                                        <input aria-label="First name" type="text" className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors text-[15px]" />
                                     </div>
                                     <div className="space-y-2">
                                         <label className="text-[14px] font-semibold text-[#222222]">Last name</label>
-                                        <input type="text" className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors text-[15px]" />
+                                        <input aria-label="Last name" type="text" className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors text-[15px]" />
                                     </div>
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-[14px] font-semibold text-[#222222]">Email address</label>
-                                    <input type="email" className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors text-[15px]" />
+                                    <input aria-label="Email address" type="email" className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors text-[15px]" />
                                 </div>
                                 <div className="space-y-2">
                                     <label className="text-[14px] font-semibold text-[#222222]">Message</label>
-                                    <textarea rows={4} className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors resize-none text-[15px]"></textarea>
+                                    <textarea aria-label="Message" rows={4} className="w-full px-4 py-3.5 rounded-lg border border-[#DDDDDD] focus:outline-none focus:ring-1 focus:ring-[#222222] focus:border-blue-600 transition-colors resize-none text-[15px]"></textarea>
                                 </div>
                                 <button className="w-full py-4 bg-blue-600 text-white rounded-lg font-semibold text-[16px] hover:bg-blue-700 transition-colors mt-2">
                                     Send message

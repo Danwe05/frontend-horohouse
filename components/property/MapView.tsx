@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import maplibregl from "maplibre-gl";
+import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Supercluster from "supercluster";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import PropertyCard from "@/components/property/PropertyCard";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -188,6 +189,7 @@ const MapView = ({
   searchVersion,
 }: MapViewProps) => {
 
+  const { t } = useLanguage();
   // ── Refs (never trigger re-renders) ───────────────────────────────────────
   const mapContainer              = useRef<HTMLDivElement>(null);
   const map                       = useRef<maplibregl.Map | null>(null);
@@ -1140,7 +1142,7 @@ const MapView = ({
             <button onClick={finishDrawing} className="flex items-center gap-2 bg-[#222222] text-white text-[14px] font-semibold px-4 py-2 rounded-full hover:bg-[#333] transition-colors">
               Apply
             </button>
-            <button onClick={clearDrawing} className="flex items-center justify-center w-9 h-9 bg-[#F7F7F7] text-[#222222] rounded-full hover:bg-[#DDDDDD] transition-colors">
+            <button aria-label={t('a11y.clear')} onClick={clearDrawing} className="flex items-center justify-center w-9 h-9 bg-[#F7F7F7] text-[#222222] rounded-full hover:bg-[#DDDDDD] transition-colors">
               <X className="w-4 h-4 stroke-[2]" />
             </button>
           </div>

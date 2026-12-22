@@ -23,7 +23,7 @@ interface SliceRow {
 
 // ─── Colors — Airbnb-inspired palette ─────────────────────────────────────────
 const COLORS = [
-  "#FF5A5F", "#00A699", "#FC642D", "#484848",
+  "#155dfc", "#00A699", "#FC642D", "#484848",
   "#767676", "#FF7B72", "#3BAFDA", "#E8E8E8",
   "#8B5CF6", "#F59E0B",
 ]
@@ -275,7 +275,7 @@ export function PropertyRentChart() {
                       <text x={viewBox.cx} y={(viewBox.cy ?? 0) + 34} textAnchor="middle">
                         <tspan
                           x={viewBox.cx}
-                          style={{ fontSize: 11, fontWeight: 700, fill: "#FF5A5F" }}
+                          style={{ fontSize: 11, fontWeight: 700, fill: "#155dfc" }}
                         >
                           {activeSlice ? capitalize(activeSlice.type) : ""}
                         </tspan>

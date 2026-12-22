@@ -60,7 +60,7 @@ const formatPrice = (price?: number) => {
 };
 
 const FREQ_CONFIG = {
-  instant: { label: 'Instant', cls: 'bg-rose-50 text-[#FF385C]', icon: Bell },
+  instant: { label: 'Instant', cls: 'bg-rose-50 text-[#155dfc]', icon: Bell },
   daily: { label: 'Daily', cls: 'bg-[#F7F7F7] text-[#222222]', icon: Clock },
   weekly: { label: 'Weekly', cls: 'bg-[#F7F7F7] text-[#717171]', icon: Clock },
   never: { label: 'Off', cls: 'bg-[#F7F7F7] text-[#717171]', icon: BellOff },
@@ -219,7 +219,7 @@ function SearchCard({
               <DropdownMenuItem onClick={onToggleActive} className="cursor-pointer text-[15px] p-3 rounded-lg hover:bg-[#F7F7F7] focus:bg-[#F7F7F7]">
                 {search.isActive
                   ? <><BellOff className="h-4 w-4 mr-3 text-[#222222] stroke-[1.5]" /> Pause Alerts</>
-                  : <><Bell className="h-4 w-4 mr-3 text-[#FF385C] stroke-[1.5]" /> Activate Alerts</>}
+                  : <><Bell className="h-4 w-4 mr-3 text-[#155dfc] stroke-[1.5]" /> Activate Alerts</>}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={onEdit} className="cursor-pointer text-[15px] p-3 rounded-lg hover:bg-[#F7F7F7] focus:bg-[#F7F7F7]">
                 <Edit className="h-4 w-4 mr-3 text-[#222222] stroke-[1.5]" /> Edit Search
@@ -246,7 +246,7 @@ function SearchCard({
             <div>
               <p className="text-[12px] font-medium text-[#717171] mb-1">New</p>
               <div className="flex items-center gap-1.5">
-                <span className={cn("text-[16px] font-semibold", hasNew ? "text-[#FF385C]" : "text-[#222222]")}>
+                <span className={cn("text-[16px] font-semibold", hasNew ? "text-[#155dfc]" : "text-[#222222]")}>
                   {search.newMatchingProperties.length}
                 </span>
                 {hasNew && <span className="flex h-2 w-2 rounded-full blue-blue-600" />}

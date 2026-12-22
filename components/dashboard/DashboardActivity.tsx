@@ -43,7 +43,7 @@ const SingleBarChart = () => {
       value,
       itemStyle: {
         borderRadius: [100, 100, 100, 100],
-        color: value === maxValue ? '#3B82F6' : '#DBEAFE'
+        color: value === maxValue ? '#155dfc' : '#DBEAFE'
       }
     }));
 

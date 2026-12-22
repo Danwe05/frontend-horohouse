@@ -9,8 +9,10 @@ import { Label } from '@/components/ui/label';
 import { onboardingApi } from '@/lib/onboarding-api';
 import { Loader2, Plus, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export function LocationStep() {
+  const { t } = useLanguage();
   const { user } = useAuth();
   const { state, nextStep, prevStep, dispatch } = useOnboarding();
   const [isLoading, setIsLoading] = useState(false);
@@ -175,7 +177,7 @@ export function LocationStep() {
                         className="inline-flex items-center px-4 py-2 rounded-full bg-white border border-[#222222] text-[#222222] text-[15px] font-medium shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
                       >
                         {loc}
-                        <button
+                        <button aria-label={t('a11y.close')}
                           type="button"
                           onClick={() => handleRemoveLocation(loc)}
                           className="ml-2 w-5 h-5 rounded-full bg-[#EBEBEB] hover:bg-[#DDDDDD] flex items-center justify-center transition-colors focus:outline-none"

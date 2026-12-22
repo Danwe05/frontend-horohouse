@@ -13,8 +13,10 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { useState, useEffect } from 'react';
 import apiClient from '@/lib/api';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 const Navigation = () => {
+  const { t } = useLanguage();
   const pathname = usePathname();
   const { isAuthenticated, user } = useAuth();
   const [newMatchesCount, setNewMatchesCount] = useState(0);
@@ -127,7 +129,7 @@ const Navigation = () => {
             >
               <div className="flex items-center justify-between mb-8">
                 <h3 className="text-lg font-bold text-gray-900">Menu</h3>
-                <button
+                <button aria-label={t('a11y.close')}
                   onClick={() => setMobileMenuOpen(false)}
                   className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                 >

@@ -35,7 +35,7 @@ const PropertyCard: React.FC<TopRealEstateItem> = ({
 }) => {
   return (
     <div className="bg-white rounded-xl -xl overflow-hidden w-[280px]">
-      <img src={image} className="w-full h-40 object-cover" />
+      <img src={image} alt="" className="w-full h-40 object-cover" />
       <div className="p-4">
         <div className="flex justify-between items-center mb-2">
           <h3 className="font-semibold text-gray-800 text-sm md:text-base">

@@ -1,5 +1,6 @@
 'use client';
 
+import { COOKIE_AUTH } from '@/lib/authMode';
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 import { apiClient } from '@/lib/api';
@@ -223,6 +224,8 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children, token, api
 
         const newSocket = io(`${socketUrl}/chat`, {
             auth: { token },
+            // Cookie sessions: the handshake carries the httpOnly cookie
+            withCredentials: COOKIE_AUTH,
             transports: ['websocket', 'polling'],
             reconnection: true,
             reconnectionDelay: 1000,

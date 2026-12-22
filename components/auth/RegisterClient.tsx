@@ -1,5 +1,6 @@
 'use client';
 
+import { safeRedirect } from '@/lib/safeRedirect';
 import React, { useState, useEffect, useRef, Suspense, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { FaFacebook, FaApple } from "react-icons/fa";
@@ -180,7 +181,7 @@ function RegisterContent() {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) { router.push(searchParams?.get('redirect') || `/${language}`); return; }
+    if (isAuthenticated) { router.push(safeRedirect(searchParams?.get('redirect'), `/${language}`)); return; }
     firstNameInputRef.current?.focus();
   }, [isAuthenticated, router, searchParams, language]);
 

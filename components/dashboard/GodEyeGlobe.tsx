@@ -45,7 +45,7 @@ const UserMarker = ({ user, radius }: { user: UserNode; radius: number }) => {
   const colorMap = {
     active: "#22c55e", // Green
     idle: "#f59e0b",   // Amber
-    connecting: "#3b82f6" // Blue
+    connecting: "#155dfc" // Blue
   };
 
   return (
@@ -187,7 +187,7 @@ export default function GodEyeGlobe() {
       <Canvas camera={{ position: [0, 0, 6], fov: 45 }}>
         <ambientLight intensity={0.5} />
         <directionalLight position={[10, 10, 5]} intensity={1.5} color="#ffffff" />
-        <directionalLight position={[-10, -10, -5]} intensity={0.5} color="#3b82f6" />
+        <directionalLight position={[-10, -10, -5]} intensity={0.5} color="#155dfc" />
         
         <Stars radius={100} depth={50} count={3000} factor={4} saturation={0} fade speed={1} />
         

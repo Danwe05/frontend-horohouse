@@ -28,7 +28,7 @@ export function ChatThreadHeader({
     <div className="px-6 py-4 bg-white border-b border-[#EBEBEB] flex items-center justify-between shrink-0">
       <div className="flex items-center gap-4">
         {onBack && (
-          <button 
+          <button aria-label={t('a11y.back')} 
             className="md:hidden p-2 -ml-2 rounded-full hover:bg-[#F7F7F7] text-[#222222] transition-colors focus:outline-none" 
             onClick={onBack}
           >
@@ -77,7 +77,7 @@ export function ChatThreadHeader({
         >
           <Video className="w-5 h-5 stroke-[2]" />
         </button>
-        <button className="w-10 h-10 rounded-full flex items-center justify-center text-[#222222] hover:bg-[#F7F7F7] transition-colors focus:outline-none">
+        <button aria-label={t('a11y.more')} className="w-10 h-10 rounded-full flex items-center justify-center text-[#222222] hover:bg-[#F7F7F7] transition-colors focus:outline-none">
           <MoreVertical className="w-5 h-5 stroke-[2]" />
         </button>
       </div>

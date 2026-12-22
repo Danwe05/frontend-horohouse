@@ -33,7 +33,7 @@ const WhyHoroHouseCinematic = () => {
       
       {/* Background Blueprint/Grid Effect */}
       <div className="absolute inset-0 z-0 opacity-10" 
-           style={{ backgroundImage: `linear-gradient(#2563EB 0.5px, transparent 0.5px), linear-gradient(90deg, #2563EB 0.5px, transparent 0.5px)`, 
+           style={{ backgroundImage: `linear-gradient(#155dfc 0.5px, transparent 0.5px), linear-gradient(90deg, #155dfc 0.5px, transparent 0.5px)`, 
            backgroundSize: '80px 80px' }} />
       
       {/* Central Blue-600 Light Source */}

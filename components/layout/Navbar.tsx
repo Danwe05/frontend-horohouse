@@ -404,7 +404,7 @@ export default function Navbar({ showOnlyWhenAuthenticated = false }: NavbarProp
 
                 {/* Search Header */}
                 <div className="flex items-center gap-3 px-6 py-4 border-b border-[#DDDDDD]">
-                  <button onClick={() => setIsSearchOpen(false)} className="md:hidden p-2 -ml-2 rounded-full hover:bg-[#F7F7F7]">
+                  <button aria-label={t('a11y.close')} onClick={() => setIsSearchOpen(false)} className="md:hidden p-2 -ml-2 rounded-full hover:bg-[#F7F7F7]">
                     <X className="w-5 h-5 text-[#222222]" />
                   </button>
                   <form onSubmit={handleSearch} className="flex-1 flex items-center">
@@ -418,7 +418,7 @@ export default function Navbar({ showOnlyWhenAuthenticated = false }: NavbarProp
                     />
                   </form>
                   {searchQuery && (
-                    <button onClick={() => setSearchQuery('')} className="p-1.5 rounded-full bg-[#EBEBEB] hover:bg-[#DDDDDD]">
+                    <button aria-label={t('a11y.clear')} onClick={() => setSearchQuery('')} className="p-1.5 rounded-full bg-[#EBEBEB] hover:bg-[#DDDDDD]">
                       <X className="w-3 h-3 text-[#222222]" />
                     </button>
                   )}
@@ -485,7 +485,7 @@ export default function Navbar({ showOnlyWhenAuthenticated = false }: NavbarProp
                 {/* Header */}
                 <div className="flex items-center justify-between mb-8">
                   <span className="font-bold text-blue-600 text-xl">HoroHouse</span>
-                  <button
+                  <button aria-label={t('a11y.close')}
                     onClick={() => setIsMobileMenuOpen(false)}
                     className="p-2 -mr-2 rounded-full hover:bg-[#F7F7F7] transition-colors"
                   >

@@ -844,7 +844,7 @@ const QuickSearch = ({ onSearch, isSearching = false, initialFilters }: QuickSea
 
                     <div className="bg-slate-50 rounded-2xl p-3 col-span-2 hover:bg-slate-100/50 transition-colors">
                       <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1">{t.quickSearchExtras.guests}</label>
-                      <select value={guests} onChange={(e) => setGuests(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
+                      <select aria-label={t.quickSearchExtras.guests} value={guests} onChange={(e) => setGuests(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
                         <option value="any">{t.quickSearchExtras.anyNumberOfGuests}</option>
                         {[1, 2, 3, 4, 5, 6, 8, 10].map((n) => <option key={n} value={String(n)}>{n}+ {t.quickSearchExtras.guests}</option>)}
                       </select>
@@ -854,14 +854,14 @@ const QuickSearch = ({ onSearch, isSearching = false, initialFilters }: QuickSea
                   <div className="grid grid-cols-2 gap-3">
                     <div className="bg-slate-50 rounded-2xl p-3 hover:bg-slate-100/50 transition-colors">
                       <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1">{t.quickSearchExtras.beds}</label>
-                      <select value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
+                      <select aria-label={t.quickSearchExtras.beds} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
                         <option value="any">{t.quickSearchExtras.anyBeds}</option>
                         {["1", "2", "3", "4"].map((n) => <option key={n} value={n}>{n}+ {t.quickSearchExtras.beds}</option>)}
                       </select>
                     </div>
                     <div className="bg-slate-50 rounded-2xl p-3 hover:bg-slate-100/50 transition-colors">
                       <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1">{t.quickSearchExtras.baths}</label>
-                      <select value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
+                      <select aria-label={t.quickSearchExtras.baths} value={bathrooms} onChange={(e) => setBathrooms(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
                         <option value="any">{t.quickSearchExtras.anyBaths}</option>
                         {["1", "2", "3"].map((n) => <option key={n} value={n}>{n}+ {t.quickSearchExtras.baths}</option>)}
                       </select>
@@ -873,7 +873,7 @@ const QuickSearch = ({ onSearch, isSearching = false, initialFilters }: QuickSea
                 <div className="grid grid-cols-2 gap-3">
                   <div className="bg-slate-50 rounded-2xl p-3 hover:bg-slate-100/50 transition-colors">
                     <label className="text-[10px] font-extrabold text-slate-500 uppercase tracking-widest block mb-1">{t.quickSearchExtras.maxPrice}</label>
-                    <select value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
+                    <select aria-label={t.quickSearchExtras.maxPrice} value={maxBudget} onChange={(e) => setMaxBudget(e.target.value)} className="w-full bg-transparent text-[15px] font-bold text-slate-800 focus:outline-none appearance-none">
                       {priceOptions.map((o) => <option key={o.value} value={o.value}>{o.value === "any" ? t.quickSearchExtras.noMaxLimit : o.shortLabel}</option>)}
                     </select>
                   </div>

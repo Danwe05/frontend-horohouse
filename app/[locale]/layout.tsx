@@ -26,7 +26,7 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://www.horohouse.com";
 
 const TITLE = "HoroHouse — Find Your Perfect Home in Africa";
 const DESCRIPTION =
-  "HoroHouse is Africa's leading real estate platform — starting in Cameroon and expanding across the continent. Browse thousands of verified homes, apartments, land, and student housing to buy or rent. Get AI-powered recommendations, connect directly with trusted agents, and find your perfect place from Douala to Lagos, Nairobi to Johannesburg.";
+  "Votre toit, notre mission. HoroHouse is Africa's leading real estate platform — starting in Cameroon and expanding across the continent. Browse thousands of verified homes, apartments, land, and student housing to buy or rent. Get AI-powered recommendations, connect directly with trusted agents, and find your perfect place from Douala to Lagos, Nairobi to Johannesburg.";
 
 import { headers } from 'next/headers';
 
@@ -184,6 +184,13 @@ import { Language, getLanguageDirection } from '@/lib/i18n';
 
 const fontClassNames = `${montserrat.variable} ${geistMono.variable} antialiased`;
 
+
+const SKIP_LABEL: Record<string, string> = {
+  en: 'Skip to content',
+  fr: 'Aller au contenu',
+  ar: 'تخطي إلى المحتوى',
+};
+
 export default async function RootLayout({
   children,
   params,
@@ -192,6 +199,8 @@ export default async function RootLayout({
   params: Promise<{ locale: string }>;
 }>) {
   const { locale } = await params;
+  // Per-request CSP nonce from the middleware, for the Analytics inline script
+  const nonce = (await headers()).get('x-nonce') ?? undefined;
   const lang = (locale as Language) || 'en';
   const direction = getLanguageDirection(lang);
 
@@ -203,8 +212,16 @@ export default async function RootLayout({
           <AuthProvider>
             <StudentModeProvider>
               <ChatProviderWrapper>
+                {/* First thing a keyboard or screen-reader user reaches: jump past the menu */}
+                <a
+                  href="#main-content"
+                  className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[9999] focus:rounded-full focus:bg-[#155dfc] focus:px-5 focus:py-2.5 focus:text-white focus:text-sm focus:font-semibold"
+                >
+                  {SKIP_LABEL[lang] ?? SKIP_LABEL.en}
+                </a>
                 <ConditionalNavbar />
-                <GoogleAnalytics />
+                <GoogleAnalytics nonce={nonce} />
+                <span id="main-content" tabIndex={-1} className="sr-only" />
                 {children}
                 <Toaster
                   position="top-right"

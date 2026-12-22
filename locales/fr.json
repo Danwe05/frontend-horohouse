@@ -2536,5 +2536,41 @@
         "verifiedListings": "Annonces vérifiées"
       }
     }
+  },
+  "a11y": {
+    "previous": "Précédent",
+    "next": "Suivant",
+    "close": "Fermer",
+    "clear": "Effacer",
+    "back": "Retour",
+    "share": "Partager",
+    "save": "Ajouter aux favoris",
+    "delete": "Supprimer",
+    "remove": "Retirer",
+    "search": "Rechercher",
+    "menu": "Menu",
+    "more": "Plus d'options",
+    "edit": "Modifier",
+    "send": "Envoyer",
+    "add": "Ajouter",
+    "increase": "Augmenter",
+    "decrease": "Diminuer",
+    "call": "Appeler",
+    "video_call": "Appel vidéo",
+    "attach": "Joindre un fichier",
+    "emoji": "Émoji",
+    "notifications": "Notifications",
+    "accept": "Accepter",
+    "decline": "Refuser",
+    "end_call": "Raccrocher",
+    "mute": "Micro",
+    "camera": "Caméra",
+    "upload": "Téléverser",
+    "view": "Voir",
+    "copy": "Copier",
+    "download": "Télécharger",
+    "location": "Utiliser ma position",
+    "filters": "Filtres",
+    "confirm": "Confirmer"
   }
-}
+}

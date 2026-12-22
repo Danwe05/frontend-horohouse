@@ -34,7 +34,7 @@ const PropertyCard: React.FC<ViewAllDashboardItem> = ({
 }) => {
   return (
     <div className="bg-white rounded-lg -xl overflow-hidden">
-      <img src={image} className="w-full h-26 object-cover" />
+      <img src={image} alt="" className="w-full h-26 object-cover" />
       <div className="px-2 py-4">
         <div className="flex justify-between items-center mb-2">
           <h3 className="font-semibold text-gray-800 text-sm md:text-[10px]">

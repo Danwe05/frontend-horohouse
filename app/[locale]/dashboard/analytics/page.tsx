@@ -30,7 +30,7 @@ import { cn } from '@/lib/utils';
 
 // ─── Palette ───────────────────────────────────────────────────────────────────
 
-const PIE_COLORS = ['#222222', '#FF385C', '#3B82F6', '#10B981', '#F59E0B'];
+const PIE_COLORS = ['#222222', '#155dfc', '#8B5CF6', '#10B981', '#F59E0B'];
 
 // ─── Tiny sparkline inside KPI card ───────────────────────────────────────────
 
@@ -172,11 +172,11 @@ const RegularUserDashboard = ({ data, dateRange, setDateRange, onExport, s, refr
     />
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
       <KPICard title={s?.savedItems || 'Saved'} value={data?.kpis?.savedProperties || '0'} icon={Heart}
-        sparkData={data?.engagementOverTime} sparkKey="saves" sparkColor="#FF385C" />
+        sparkData={data?.engagementOverTime} sparkKey="saves" sparkColor="#155dfc" />
       <KPICard title={s?.propertiesViewed || 'Viewed'} value={data?.kpis?.recentlyViewed || '0'} icon={Eye}
         sparkData={data?.engagementOverTime} sparkKey="views" sparkColor="#222222" />
       <KPICard title={s?.inquiriesSent || 'Inquiries'} value={data?.kpis?.contactedAgents || '0'} icon={MessageSquare}
-        sparkData={data?.engagementOverTime} sparkKey="searches" sparkColor="#3B82F6" />
+        sparkData={data?.engagementOverTime} sparkKey="searches" sparkColor="#155dfc" />
       <KPICard title={s?.transactions || 'Stays'} value={data?.kpis?.completedTransactions || '0'} icon={Home} />
     </div>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -191,7 +191,7 @@ const RegularUserDashboard = ({ data, dateRange, setDateRange, onExport, s, refr
                 <Tooltip {...chartTooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
                 <Area type="monotone" dataKey="views" name="Views" stroke="#222222" strokeWidth={2} fill="#222222" fillOpacity={0.05} activeDot={{ r: 4 }} />
-                <Area type="monotone" dataKey="saves" name="Saves" stroke="#FF385C" strokeWidth={2} fill="#FF385C" fillOpacity={0.06} activeDot={{ r: 4 }} />
+                <Area type="monotone" dataKey="saves" name="Saves" stroke="#155dfc" strokeWidth={2} fill="#155dfc" fillOpacity={0.06} activeDot={{ r: 4 }} />
               </AreaChart>
             </ResponsiveContainer>
           ) : <EmptyState message={s?.noActivityData || 'No data available.'} />}
@@ -232,9 +232,9 @@ const AgentDashboard = ({ data, dateRange, setDateRange, onExport, s, refreshing
       <KPICard title={s?.totalViews || 'Views'} value={analyticsService.formatNumber(data?.kpis?.totalViews || 0)} icon={Eye}
         sparkData={data?.engagementOverTime} sparkKey="views" sparkColor="#222222" />
       <KPICard title={s?.inquiries || 'Inquiries'} value={data?.kpis?.inquiriesReceived || '0'} icon={MessageSquare}
-        sparkData={data?.engagementOverTime} sparkKey="inquiries" sparkColor="#3B82F6" />
+        sparkData={data?.engagementOverTime} sparkKey="inquiries" sparkColor="#155dfc" />
       <KPICard title={s?.saved || 'Saved'} value={data?.kpis?.savedProperties || '0'} icon={Heart}
-        sparkData={data?.engagementOverTime} sparkKey="saves" sparkColor="#FF385C" />
+        sparkData={data?.engagementOverTime} sparkKey="saves" sparkColor="#155dfc" />
       <KPICard title={s?.activeListings || 'Listings'} value={data?.kpis?.activeListings || '0'} icon={Home} />
       <KPICard title={s?.estRevenue || 'Revenue'} value={analyticsService.formatCurrency(data?.kpis?.estimatedRevenue || 0)} icon={DollarSign} />
     </div>
@@ -251,7 +251,7 @@ const AgentDashboard = ({ data, dateRange, setDateRange, onExport, s, refreshing
                 <Tooltip {...chartTooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
                 <Area type="monotone" name="Views" dataKey="views" stroke="#222222" strokeWidth={2} fill="#222222" fillOpacity={0.05} activeDot={{ r: 4 }} />
-                <Area type="monotone" name="Inquiries" dataKey="inquiries" stroke="#3B82F6" strokeWidth={2} fill="#3B82F6" fillOpacity={0.06} activeDot={{ r: 4 }} />
+                <Area type="monotone" name="Inquiries" dataKey="inquiries" stroke="#155dfc" strokeWidth={2} fill="#155dfc" fillOpacity={0.06} activeDot={{ r: 4 }} />
               </AreaChart>
             </ResponsiveContainer>
           ) : <EmptyState message={s?.noEngagementData || 'No data available.'} />}

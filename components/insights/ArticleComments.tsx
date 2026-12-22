@@ -18,12 +18,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { useLanguage } from '@/contexts/LanguageContext';
 
 interface ArticleCommentsProps {
   insightId: string;
 }
 
 export default function ArticleComments({ insightId }: ArticleCommentsProps) {
+  const { t } = useLanguage();
   const [page, setPage] = useState(1);
   const [commentText, setCommentText] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -186,14 +188,14 @@ export default function ArticleComments({ insightId }: ArticleCommentsProps) {
             Page {page} of {totalPages}
           </span>
           <div className="flex gap-2">
-            <button
+            <button aria-label={t('a11y.previous')}
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1 || loading}
               className="w-9 h-9 rounded-full border border-[#DDDDDD] flex items-center justify-center text-[#222222] hover:border-[#222222] transition-colors disabled:opacity-30"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <button
+            <button aria-label={t('a11y.next')}
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages || loading}
               className="w-9 h-9 rounded-full border border-[#DDDDDD] flex items-center justify-center text-[#222222] hover:border-[#222222] transition-colors disabled:opacity-30"
