@@ -84,33 +84,8 @@ export function formatPrice(price: string, currency = "XAF"): string {
 }
 
 /**
- * Converts a string into a URL-safe slug.
- * Handles accented characters, strips punctuation, collapses spaces to hyphens.
- * Example: "Bastos, Yaoundé – 3 Bed" → "bastos-yaounde-3-bed"
+ * A listing's one address: its own slug, then the id that finds it. The same everywhere (cards, site map,
+ * the page's canonical link), so search engines never see two addresses for one home. Listings brought in
+ * from other sites carry a whole web address as their slug: those go by their id alone.
  */
-export function toSlug(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")                  // decompose accented chars (é → e + ́)
-    .replace(/[\u0300-\u036f]/g, "")  // strip combining diacritics
-    .replace(/[^a-z0-9\s-]/g, "")    // strip everything else non-alphanumeric
-    .trim()
-    .replace(/\s+/g, "-")            // spaces → hyphens
-    .replace(/-+/g, "-");            // collapse repeated hyphens
-}
-
-/**
- * Builds a SEO-friendly property path from address, optional title, and id.
- * The id is always the last segment so the backend can resolve by id alone.
- * Example: "/properties/bastos-yaounde/3-bedroom-apartment/abc123"
- */
-export function buildPropertyPath(
-  id: string,
-  address: string,
-  title?: string
-): string {
-  const parts: string[] = ["/properties", toSlug(address)];
-  if (title?.trim()) parts.push(toSlug(title));
-  parts.push(id);
-  return parts.join("/");
-}
+export const buildPropertyPath = (id: string, slug?: string | null): string => `/properties/${slug && /^[a-z0-9-]+$/i.test(slug) ? `${slug}/` : ''}${id}`;

@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -8,12 +9,8 @@ import { useStudentMode } from '@/contexts/StudentModeContext';
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api';
 import {
-  Loader2,
-  GraduationCap,
-  CheckCircle2,
-  Clock,
-  ShieldCheck,
-} from 'lucide-react';
+  GraduationCap, CheckCircle2, Clock, ShieldCheck,
+} from '@/components/icons';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
 
@@ -112,14 +109,14 @@ export function StudentCompletionStep() {
           className="w-full max-w-[500px] flex flex-col items-center text-center"
         >
           <div className="mb-8">
-            <GraduationCap className="h-12 w-12 text-[#222222] stroke-[1.5]" />
+            <GraduationCap className="h-12 w-12 text-ink stroke-[1.5]" />
           </div>
 
-          <h2 className="text-[32px] sm:text-[40px] font-semibold text-[#222222] tracking-tight leading-[1.1] mb-4">
+          <h2 className="text-[32px] sm:text-[40px] font-semibold text-ink tracking-tight leading-[1.1] mb-4">
             {isCreated ? "You're in Campus Hub!" : "Almost there!"}
           </h2>
 
-          <p className="text-[16px] text-[#717171] mb-8 px-4">
+          <p className="text-[16px] text-ink-muted mb-8 px-4">
             {isCreated
               ? "Your student profile is live. Start exploring housing built for students."
               : `Ready to create your student profile, ${user?.name?.split(' ')[0]}?`}
@@ -129,7 +126,7 @@ export function StudentCompletionStep() {
           {!isCreated && (
             <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-[14px] font-medium mb-12 ${idUploaded
               ? 'bg-[#EBFBF0] text-[#008A05] border border-[#008A05]/20'
-              : 'bg-[#F7F7F7] text-[#717171] border border-[#DDDDDD]'
+              : 'bg-surface-alt text-ink-muted border border-line'
               }`}
             >
               {idUploaded ? (
@@ -147,8 +144,8 @@ export function StudentCompletionStep() {
           )}
 
           <div className="w-full text-left space-y-6">
-            <h3 className="text-[18px] font-semibold text-[#222222] mb-6 flex items-center border-b border-[#EBEBEB] pb-4">
-              <CheckCircle2 className="w-6 h-6 mr-3 text-[#222222] stroke-[2]" />
+            <h3 className="text-[18px] font-semibold text-ink mb-6 flex items-center border-b border-line pb-4">
+              <CheckCircle2 className="w-6 h-6 mr-3 text-ink stroke-[2]" />
               Recommended next steps
             </h3>
 
@@ -159,9 +156,9 @@ export function StudentCompletionStep() {
                   initial={{ opacity: 0, x: -10 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ delay: 0.2 + (idx * 0.1) }}
-                  className="flex items-start text-[#222222]"
+                  className="flex items-start text-ink"
                 >
-                  <div className="w-6 h-6 rounded-full bg-[#F7F7F7] border border-[#EBEBEB] flex items-center justify-center text-[12px] font-bold mr-4 shrink-0 mt-0.5 text-[#222222]">
+                  <div className="w-6 h-6 rounded-full bg-surface-alt border border-line flex items-center justify-center text-[13px] font-bold mr-4 shrink-0 mt-0.5 text-ink">
                     {idx + 1}
                   </div>
                   <span className="text-[16px]">{task}</span>
@@ -173,16 +170,16 @@ export function StudentCompletionStep() {
       </div>
 
       {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#DDDDDD] p-4 sm:p-6 z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4 sm:p-6 z-50">
         <div className="max-w-[850px] mx-auto flex items-center justify-end">
           {!isCreated ? (
             <Button
               onClick={handleComplete}
               disabled={isLoading}
-              className="h-14 px-10 rounded-lg blue-blue-600 blue-blue-700 text-white font-semibold text-[16px] transition-colors disabled:opacity-50 w-full sm:w-auto active:scale-[0.98]"
+              className="h-14 px-10 rounded-full bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50 w-full sm:w-auto active:scale-[0.98]"
             >
               {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Loader className="text-current" />
               ) : (
                 "Create my student profile"
               )}
@@ -192,13 +189,13 @@ export function StudentCompletionStep() {
               <Button
                 onClick={goToDashboard}
                 variant="outline"
-                className="h-14 px-8 rounded-lg border-[#222222] text-[#222222] hover:bg-[#F7F7F7] font-semibold text-[16px] transition-colors w-full sm:w-auto"
+                className="h-14 px-8 rounded-lg border-ink text-ink hover:bg-surface-alt font-semibold text-[16px] transition-colors w-full sm:w-auto"
               >
                 Go to dashboard
               </Button>
               <Button
                 onClick={goToStudentSearch}
-                className="h-14 px-8 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[16px] transition-colors w-full sm:w-auto active:scale-[0.98]"
+                className="h-14 px-8 rounded-lg bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors w-full sm:w-auto active:scale-[0.98]"
               >
                 Browse housing
               </Button>

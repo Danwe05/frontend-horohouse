@@ -1,5 +1,7 @@
 'use client';
 
+import { Select as Pick } from '@/components/ui/controls';
+import { Loader } from '@/components/brand/Loader';
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,21 +10,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Slider } from '@/components/ui/slider';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Palette,
-  Home,
-  DollarSign,
-  MapPin,
-  Bed,
-  Bath,
-  Check,
-  AlertCircle,
-  Plus,
-  X,
-  Briefcase,
-  Award,
-  Building2,
-  ShieldCheck
-} from 'lucide-react';
+  Palette, Home, DollarSign, MapPin, Bed, Bath, Check, AlertCircle, Plus, X,
+  Briefcase, Award, Building2, ShieldCheck,
+} from '@/components/icons';
 import apiClient from '@/lib/api';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
@@ -240,11 +230,11 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
   // Airbnb Styling Constants
   const chipBase = "px-5 py-2.5 rounded-full border text-[14px] font-medium transition-all cursor-pointer whitespace-nowrap";
-  const chipOn = "border-[#222222] bg-[#F7F7F7] text-[#222222] ring-1 ring-[#222222]";
-  const chipOff = "border-[#DDDDDD] bg-white text-[#222222] hover:border-[#222222]";
+  const chipOn = "border-ink bg-surface-alt text-ink ring-1 ring-ink";
+  const chipOff = "border-line bg-white text-ink hover:border-ink";
 
-  const inputClasses = "flex h-14 w-full rounded-xl border border-[#B0B0B0] bg-white px-4 py-2 text-[16px] text-[#222222] placeholder:text-[#717171] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#222222] focus-visible:border-transparent transition-all";
-  const selectClasses = "h-14 px-4 pr-10 rounded-xl border border-[#B0B0B0] bg-white text-[16px] text-[#222222] focus:outline-none focus:ring-2 focus:ring-[#222222] focus:border-transparent transition-all cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%207.5L10%2012.5L15%207.5%22%20stroke%3D%22%23222222%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E')] bg-[position:right_16px_center] bg-no-repeat";
+  const inputClasses = "flex h-14 w-full rounded-2xl border border-field bg-white px-4 py-2 text-[16px] text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:border-transparent transition-all";
+  const selectClasses = "h-14 px-4 pr-10 rounded-2xl border border-field bg-white text-[16px] text-ink focus:outline-none focus:ring-2 focus:ring-ink focus:border-transparent transition-all cursor-pointer";
   
   const priceCurrency = prefs.currency ?? 'XAF';
   const agentCurrency = agentPrefs.propertyPriceRange?.currency ?? 'XAF';
@@ -254,10 +244,10 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
       {/* ── Page Header ── */}
       <div className="mb-10">
-        <h2 className="text-[32px] font-semibold text-[#222222] tracking-tight">
+        <h2 className="text-[32px] font-semibold text-ink tracking-tight">
           {safeTitle(s?.preferences, "Preferences")}
         </h2>
-        <p className="text-[16px] text-[#717171] mt-2">
+        <p className="text-[16px] text-ink-muted mt-2">
           {safeDesc(s?.preferences, s?.preferencesDesc, "Tell us what you're looking for to get personalized property recommendations.")}
         </p>
       </div>
@@ -265,8 +255,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
       <div className="space-y-0">
 
         {/* ── Location ── */}
-        <section className="py-8 border-t border-[#DDDDDD] space-y-6">
-          <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3">
+        <section className="py-8 border-t border-line space-y-6">
+          <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3">
             <MapPin className="h-5 w-5 stroke-[1.5]" />
             {safeTitle(s?.preferredLocations, 'Preferred locations')}
           </h3>
@@ -284,7 +274,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
                 type="button"
                 onClick={addLocation}
                 disabled={!newLocation.trim()}
-                className="h-14 px-6 rounded-xl bg-[#222222] hover:bg-black text-white shrink-0 disabled:opacity-50 transition-colors"
+                className="h-14 px-6 rounded-2xl bg-ink hover:bg-black text-white shrink-0 disabled:opacity-50 transition-colors"
               >
                 <Plus className="w-5 h-5 stroke-[2]" />
               </Button>
@@ -293,10 +283,10 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
             {(prefs.cities?.length ?? 0) > 0 && (
               <div className="flex flex-wrap gap-2">
                 {prefs.cities!.map(loc => (
-                  <span key={loc} className="flex items-center gap-2 bg-[#F7F7F7] border border-[#DDDDDD] text-[#222222] px-4 py-2 rounded-full text-[14px] font-medium">
+                  <span key={loc} className="flex items-center gap-2 bg-surface-alt border border-line text-ink px-4 py-2 rounded-full text-[14px] font-medium">
                     <MapPin className="w-3.5 h-3.5" />
                     {loc}
-                    <button aria-label={t('a11y.close')} onClick={() => removeLocation(loc)} className="ml-1 text-[#717171] hover:text-[#222222] focus:outline-none">
+                    <button aria-label={t('a11y.close')} onClick={() => removeLocation(loc)} className="ml-1 text-ink-muted hover:text-ink focus:outline-none">
                       <X className="h-4 w-4" />
                     </button>
                   </span>
@@ -306,16 +296,11 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
             <div className="pt-2">
               <div className="flex justify-between items-end mb-4">
-                <Label className="text-[15px] font-medium text-[#222222]">{safeTitle(s?.searchRadius, 'Search radius')}</Label>
-                <span className="text-[15px] font-semibold text-[#222222]">{prefs.maxRadius} km</span>
+                <Label className="text-[15px] font-medium text-ink">{safeTitle(s?.searchRadius, 'Search radius')}</Label>
+                <span className="text-[15px] font-semibold text-ink">{prefs.maxRadius} km</span>
               </div>
-              <input
-                type="range" min="5" max="100" step="5"
-                value={prefs.maxRadius}
-                onChange={e => setPrefs(p => ({ ...p, maxRadius: parseInt(e.target.value) }))}
-                className="w-full h-1.5 bg-[#DDDDDD] rounded-lg appearance-none cursor-pointer accent-[#222222]"
-              />
-              <div className="flex justify-between text-[13px] text-[#717171] mt-2 font-medium">
+              <Slider min={5} max={100} step={5} value={[prefs.maxRadius ?? 5]} onValueChange={([v]) => setPrefs(p => ({ ...p, maxRadius: v }))} aria-label={safeTitle(s?.searchRadius, 'Search radius')} />
+              <div className="flex justify-between text-[13px] text-ink-muted mt-2 font-medium">
                 <span>5 km</span><span>100 km</span>
               </div>
             </div>
@@ -323,8 +308,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
         </section>
 
         {/* ── Property Types ── */}
-        <section className="py-8 border-t border-[#DDDDDD] space-y-6">
-          <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3">
+        <section className="py-8 border-t border-line space-y-6">
+          <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3">
             <Home className="h-5 w-5 stroke-[1.5]" />
             {safeTitle(s?.propertyTypes, 'Property types')}
           </h3>
@@ -347,10 +332,10 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
         </section>
 
         {/* ── Rooms ── */}
-        <section className="py-8 border-t border-[#DDDDDD] space-y-6">
+        <section className="py-8 border-t border-line space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
             <div>
-              <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3 mb-6">
+              <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3 mb-6">
                 <Bed className="h-5 w-5 stroke-[1.5]" />
                 {safeTitle(s?.bedrooms, 'Bedrooms')}
               </h3>
@@ -374,7 +359,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
             </div>
 
             <div>
-              <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3 mb-6">
+              <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3 mb-6">
                 <Bath className="h-5 w-5 stroke-[1.5]" />
                 {safeTitle(s?.bathrooms, 'Bathrooms')}
               </h3>
@@ -400,8 +385,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
         </section>
 
         {/* ── Features ── */}
-        <section className="py-8 border-t border-[#DDDDDD] space-y-6">
-          <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3">
+        <section className="py-8 border-t border-line space-y-6">
+          <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3">
             <Palette className="h-5 w-5 stroke-[1.5]" />
             {safeTitle(s?.preferredFeatures, 'Amenities & Features')}
           </h3>
@@ -425,26 +410,26 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
         {/* ── Budget (Buyer) ── */}
         {!isAgent && (
-          <section className="py-8 border-t border-[#DDDDDD] space-y-6">
-            <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3">
+          <section className="py-8 border-t border-line space-y-6">
+            <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3">
               <DollarSign className="h-5 w-5 stroke-[1.5]" />
               {safeTitle(s?.budgetRange, 'Budget range')}
             </h3>
             
             <div className="space-y-8">
               <div>
-                <Label className="text-[15px] font-medium text-[#222222] mb-2 block">{safeTitle(s?.currency, 'Currency')}</Label>
-                <select
+                <Label className="text-[15px] font-medium text-ink mb-2 block">{safeTitle(s?.currency, 'Currency')}</Label>
+                <Pick
                   value={priceCurrency}
                   onChange={e => setPrefs(p => ({ ...p, currency: e.target.value }))}
                   className={cn(selectClasses, "max-w-[300px]")}
                 >
                   {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
+                </Pick>
               </div>
 
               <div>
-                <Label className="text-[15px] font-medium text-[#222222] mb-3 block">{safeTitle(s?.quickSelect, 'Quick select')}</Label>
+                <Label className="text-[15px] font-medium text-ink mb-3 block">{safeTitle(s?.quickSelect, 'Quick select')}</Label>
                 <div className="flex flex-wrap gap-3">
                   {BUDGET_PRESETS_BUYER.map(preset => {
                     const on = prefs.minPrice === preset.min && prefs.maxPrice === preset.max;
@@ -464,8 +449,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
               <div>
                 <div className="flex justify-between items-end mb-4">
-                  <Label className="text-[15px] font-medium text-[#222222]">{safeTitle(s?.customRange, 'Custom range')}</Label>
-                  <span className="text-[15px] font-semibold text-[#222222]">
+                  <Label className="text-[15px] font-medium text-ink">{safeTitle(s?.customRange, 'Custom range')}</Label>
+                  <span className="text-[15px] font-semibold text-ink">
                     {formatCurrency(prefs.minPrice ?? 0, priceCurrency)} – {formatCurrency(prefs.maxPrice ?? 1_000_000, priceCurrency)}
                   </span>
                 </div>
@@ -483,7 +468,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
               <div className="grid grid-cols-2 gap-6 pt-4">
                 <div>
-                  <Label htmlFor="minArea" className="text-[15px] font-medium text-[#222222] mb-2 block">{safeTitle(s?.minArea, 'Min area (m²)')}</Label>
+                  <Label htmlFor="minArea" className="text-[15px] font-medium text-ink mb-2 block">{safeTitle(s?.minArea, 'Min area (m²)')}</Label>
                   <Input
                     id="minArea"
                     type="number"
@@ -493,7 +478,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
                   />
                 </div>
                 <div>
-                  <Label htmlFor="maxArea" className="text-[15px] font-medium text-[#222222] mb-2 block">{safeTitle(s?.maxArea, 'Max area (m²)')}</Label>
+                  <Label htmlFor="maxArea" className="text-[15px] font-medium text-ink mb-2 block">{safeTitle(s?.maxArea, 'Max area (m²)')}</Label>
                   <Input
                     id="maxArea"
                     type="number"
@@ -509,16 +494,16 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
         {/* ── Agent: Professional Preferences ── */}
         {isAgent && (
-          <section className="py-8 border-t border-[#DDDDDD] space-y-8">
-            <h3 className="text-[18px] font-semibold text-[#222222] flex items-center gap-3">
+          <section className="py-8 border-t border-line space-y-8">
+            <h3 className="text-[18px] font-semibold text-ink flex items-center gap-3">
               <Briefcase className="h-5 w-5 stroke-[1.5]" />
               {safeTitle(s?.professionalPreferences, 'Professional preferences')}
             </h3>
             
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <Label htmlFor="licenseNumber" className="text-[15px] font-medium text-[#222222] mb-2 flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-[#717171]" /> {safeTitle(s?.licenseNumber, 'License number')}
+                <Label htmlFor="licenseNumber" className="text-[15px] font-medium text-ink mb-2 flex items-center gap-1.5">
+                  <Award className="w-4 h-4 text-ink-muted" /> {safeTitle(s?.licenseNumber, 'License number')}
                 </Label>
                 <Input
                   id="licenseNumber"
@@ -529,8 +514,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
                 />
               </div>
               <div>
-                <Label htmlFor="agency" className="text-[15px] font-medium text-[#222222] mb-2 flex items-center gap-1.5">
-                  <Building2 className="w-4 h-4 text-[#717171]" /> {safeTitle(s?.agencyBrokerage, 'Agency / Brokerage')}
+                <Label htmlFor="agency" className="text-[15px] font-medium text-ink mb-2 flex items-center gap-1.5">
+                  <Building2 className="w-4 h-4 text-ink-muted" /> {safeTitle(s?.agencyBrokerage, 'Agency / Brokerage')}
                 </Label>
                 <Input
                   id="agency"
@@ -543,18 +528,18 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
             </div>
 
             <div>
-              <Label className="text-[15px] font-medium text-[#222222] mb-2 block">{safeTitle(s?.yearsOfExperience, 'Years of experience')}</Label>
-              <select
+              <Label className="text-[15px] font-medium text-ink mb-2 block">{safeTitle(s?.yearsOfExperience, 'Years of experience')}</Label>
+              <Pick
                 value={agentPrefs.experience?.toString() ?? '0'}
                 onChange={e => setAgentPrefs(p => ({ ...p, experience: parseInt(e.target.value) }))}
                 className={cn(selectClasses, "max-w-[300px]")}
               >
                 {EXPERIENCE_RANGES.map(r => <option key={r.value} value={r.value.toString()}>{r.label}</option>)}
-              </select>
+              </Pick>
             </div>
 
             <div>
-              <Label className="text-[15px] font-medium text-[#222222] mb-3 block">{safeTitle(s?.specializations, 'Specializations')}</Label>
+              <Label className="text-[15px] font-medium text-ink mb-3 block">{safeTitle(s?.specializations, 'Specializations')}</Label>
               <div className="flex flex-wrap gap-3">
                 {SPECIALIZATIONS.map(spec => {
                   const on = agentPrefs.specializations?.includes(spec);
@@ -573,7 +558,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
             </div>
 
             <div>
-              <Label className="text-[15px] font-medium text-[#222222] mb-3 block">{safeTitle(s?.commissionRate, 'Commission rate')}</Label>
+              <Label className="text-[15px] font-medium text-ink mb-3 block">{safeTitle(s?.commissionRate, 'Commission rate')}</Label>
               <div className="flex flex-wrap gap-3 mb-4">
                 {COMMISSION_RANGES.map(range => {
                   const cr = agentPrefs.commissionRate ?? 3.0;
@@ -591,7 +576,7 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
                 })}
               </div>
               <div className="flex items-center gap-3">
-                <Label htmlFor="commissionInput" className="text-[15px] font-medium text-[#222222]">{safeTitle(s?.customPercent, 'Custom %:')}</Label>
+                <Label htmlFor="commissionInput" className="text-[15px] font-medium text-ink">{safeTitle(s?.customPercent, 'Custom %:')}</Label>
                 <Input
                   id="commissionInput"
                   type="number"
@@ -603,12 +588,12 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
               </div>
             </div>
 
-            <div className="pt-4 border-t border-[#DDDDDD] space-y-6">
-              <h4 className="text-[16px] font-semibold text-[#222222]">{safeTitle(s?.propertyPriceRangeAgent, 'Property price range you work with')}</h4>
+            <div className="pt-4 border-t border-line space-y-6">
+              <h4 className="text-[16px] font-semibold text-ink">{safeTitle(s?.propertyPriceRangeAgent, 'Property price range you work with')}</h4>
               
               <div>
-                <Label className="text-[15px] font-medium text-[#222222] mb-2 block">{safeTitle(s?.currency, 'Currency')}</Label>
-                <select
+                <Label className="text-[15px] font-medium text-ink mb-2 block">{safeTitle(s?.currency, 'Currency')}</Label>
+                <Pick
                   value={agentCurrency}
                   onChange={e => setAgentPrefs(p => ({
                     ...p,
@@ -617,11 +602,11 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
                   className={cn(selectClasses, "max-w-[300px]")}
                 >
                   {CURRENCIES.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-                </select>
+                </Pick>
               </div>
 
               <div>
-                <Label className="text-[15px] font-medium text-[#222222] mb-3 block">{safeTitle(s?.quickSelect, 'Quick select')}</Label>
+                <Label className="text-[15px] font-medium text-ink mb-3 block">{safeTitle(s?.quickSelect, 'Quick select')}</Label>
                 <div className="flex flex-wrap gap-3">
                   {BUDGET_PRESETS_AGENT.map(preset => {
                     const ppr = agentPrefs.propertyPriceRange;
@@ -642,8 +627,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
 
               <div>
                 <div className="flex justify-between items-end mb-4">
-                  <Label className="text-[15px] font-medium text-[#222222]">{safeTitle(s?.customRange, 'Custom range')}</Label>
-                  <span className="text-[15px] font-semibold text-[#222222]">
+                  <Label className="text-[15px] font-medium text-ink">{safeTitle(s?.customRange, 'Custom range')}</Label>
+                  <span className="text-[15px] font-semibold text-ink">
                     {formatCurrency(agentPrefs.propertyPriceRange?.min ?? 0, agentCurrency)} – {formatCurrency(agentPrefs.propertyPriceRange?.max ?? 2_000_000, agentCurrency)}
                   </span>
                 </div>
@@ -675,8 +660,8 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             className={cn(
-              "fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-4 rounded-xl shadow-xl flex items-center gap-3 z-50 min-w-[300px]",
-              message.type === 'success' ? "bg-[#222222] text-white" : "bg-[#C2410C] text-white"
+              "fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-4 rounded-2xl shadow-xl flex items-center gap-3 z-50 min-w-[300px]",
+              message.type === 'success' ? "bg-ink text-white" : "bg-[#C2410C] text-white"
             )}
           >
             {message.type === 'success' ? (
@@ -690,17 +675,17 @@ export const PreferencesSettings: React.FC<PreferencesSettingsProps> = ({ user }
       </AnimatePresence>
 
       {/* ── Floating Save Bar ── */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#DDDDDD] p-4 sm:p-5 z-40">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4 sm:p-5 z-40">
         <div className="max-w-[800px] mx-auto flex justify-between items-center px-4 sm:px-6 lg:px-8">
-          <p className="hidden sm:block text-[15px] text-[#717171]">
+          <p className="hidden sm:block text-[15px] text-ink-muted">
             Remember to save any changes you've made.
           </p>
           <Button
             onClick={handleSave}
             disabled={isLoading}
-            className="w-full sm:w-auto h-12 px-8 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[15px] transition-colors disabled:opacity-50"
+            className="w-full sm:w-auto h-12 px-8 rounded-full bg-ink hover:bg-black text-white font-semibold text-[15px] transition-colors disabled:opacity-50"
           >
-            {isLoading && <div className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent mr-2" />}
+            {isLoading && <Loader className="text-current mr-2" />}
             {isLoading ? safeTitle(s?.saving, 'Saving...') : safeTitle(s?.savePreferences, 'Save')}
           </Button>
         </div>

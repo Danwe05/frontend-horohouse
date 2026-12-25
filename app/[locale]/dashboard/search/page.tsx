@@ -1,440 +1,104 @@
-"use client";
+'use client';
 
-import { useState, useEffect, Suspense } from "react";
-import { useSearchParams } from "next/navigation";
-import { AppSidebar } from "@/components/dashboard/Sidebar";
-import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
-import { NavDash } from "@/components/dashboard/NavDash";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Building2, MessageSquare, FileText, Users, Search, Filter } from "lucide-react";
-import { useRouter } from "next/navigation";
+// Finds your listings, reservations, trips, conversations and dashboard pages, then public listings.
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Search } from '@/components/icons';
+import { Empty, LinkItem, List, LoginFirst, Skeleton, useSignedIn } from '@/components/account/ui';
+import type { ArtName } from '@/components/brand/Art';
+import { useTeamAccess } from '@/components/admin/AdminShell';
+import { DashPage } from '@/components/dashboard/DashPage';
+import { MENU_BOTTOM, MENU_TEXT, menuFor } from '@/components/dashboard/menu';
+import { useMenuRole } from '@/components/dashboard/Sidebar';
+import apiClient from '@/lib/api';
+import { useAppText } from '@/lib/app-text';
+import { stayRange } from '@/lib/trips';
+import { listingHref } from '@/lib/wishlists';
 
-interface SearchResult {
-  id: string;
-  type: "property" | "message" | "transaction" | "agent" | "document";
-  title: string;
-  description: string;
-  url: string;
-  icon: React.ComponentType<{ className?: string }>;
-  metadata?: {
-    price?: string;
-    location?: string;
-    status?: string;
-    date?: string;
-    unread?: number;
-  };
-}
+const TEXT = {
+  en: { title: 'Search', hint: 'A listing, a guest, a page…', start: 'What are you looking for?', startSub: 'Search your listings, reservations, trips and messages.', none: 'Nothing found', noneSub: 'Check the spelling or try another word.', pages: 'Pages', mine: 'Your listings', stays: 'Reservations', trips: 'Trips', chats: 'Messages', homes: 'On HoroHouse' },
+  fr: { title: 'Recherche', hint: 'Une annonce, un voyageur, une page…', start: 'Que cherchez-vous ?', startSub: 'Cherchez dans vos annonces, réservations, voyages et messages.', none: 'Aucun résultat', noneSub: 'Vérifiez l’orthographe ou essayez un autre mot.', pages: 'Pages', mine: 'Vos annonces', stays: 'Réservations', trips: 'Voyages', chats: 'Messages', homes: 'Sur HoroHouse' },
+};
+type Row = { id: string; art: ArtName; title: string; sub?: string; href: string };
+type Own = { mine: Row[]; stays: Row[]; trips: Row[]; chats: Row[] };
+const plain = (s?: string) => (s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const rowsOf = (r: any, ...keys: string[]): any[] => { for (const x of [...keys.map((k) => r?.[k]), r?.data, r]) if (Array.isArray(x)) return x.filter((y) => y?._id); return []; };
 
-function SearchResults() {
-  const searchParams = useSearchParams();
+function Results() {
+  const { ready, user } = useSignedIn();
+  const { lang, locale } = useAppText();
+  const path = (usePathname() ?? '/').split('/')[1] || 'en';
+  const T = TEXT[lang];
+  const M = MENU_TEXT[lang] as Record<string, string>;
   const router = useRouter();
-  const [query, setQuery] = useState(searchParams?.get("q") || "");
-  const [results, setResults] = useState<SearchResult[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [activeFilter, setActiveFilter] = useState<string>("all");
-
-  // Mock data - replace with actual API calls
-  const mockProperties = [
-    {
-      id: "1",
-      title: "Modern Downtown Apartment",
-      description: "3 bedroom apartment in city center with modern amenities",
-      location: "New York, Manhattan",
-      price: "$450,000",
-      status: "For Sale"
-    },
-    {
-      id: "2",
-      title: "Suburban Family House",
-      description: "5 bedroom house with garden and pool",
-      location: "California, Beverly Hills",
-      price: "$750,000",
-      status: "For Rent"
-    },
-    {
-      id: "3",
-      title: "Luxury Penthouse",
-      description: "Penthouse with panoramic city views",
-      location: "New York, Upper East Side",
-      price: "$2,500,000",
-      status: "For Sale"
-    }
-  ];
-
-  const mockMessages = [
-    {
-      id: "1",
-      title: "David Johnson",
-      description: "Check the photos I sent to you regarding the property viewing",
-      unread: 3,
-      date: "2 hours ago"
-    },
-    {
-      id: "2",
-      title: "Sarah Williams",
-      description: "Great, thank so much for the quick response!",
-      unread: 0,
-      date: "1 day ago"
-    }
-  ];
-
-  const mockTransactions = [
-    {
-      id: "1",
-      title: "Property Purchase #1234",
-      description: "Modern Downtown Apartment - Sale completed successfully",
-      amount: "$450,000",
-      status: "Completed",
-      date: "2024-01-15"
-    },
-    {
-      id: "2",
-      title: "Rental Agreement #5678",
-      description: "Suburban Family House - Monthly rent payment",
-      amount: "$3,500",
-      status: "Pending",
-      date: "2024-01-20"
-    }
-  ];
-
-  const mockAgents = [
-    {
-      id: "1",
-      title: "John Smith",
-      description: "Senior Real Estate Agent with 10+ years experience",
-      properties: 25,
-      rating: 4.8
-    },
-    {
-      id: "2",
-      title: "Emily Davis",
-      description: "Luxury Property Specialist",
-      properties: 18,
-      rating: 4.9
-    }
-  ];
-
-  const performSearch = async (searchQuery: string) => {
-    if (!searchQuery.trim()) {
-      setResults([]);
-      return;
-    }
-
-    setIsLoading(true);
-
-    // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-
-    const searchResults: SearchResult[] = [];
-    const queryLower = searchQuery.toLowerCase();
-
-    // Search properties
-    mockProperties.forEach(property => {
-      if (
-        property.title.toLowerCase().includes(queryLower) ||
-        property.description.toLowerCase().includes(queryLower) ||
-        property.location.toLowerCase().includes(queryLower)
-      ) {
-        searchResults.push({
-          id: `property-${property.id}`,
-          type: "property",
-          title: property.title,
-          description: property.description,
-          url: `/dashboard/property/${property.id}`,
-          icon: Building2,
-          metadata: {
-            price: property.price,
-            location: property.location,
-            status: property.status
-          }
-        });
-      }
-    });
-
-    // Search messages
-    mockMessages.forEach(message => {
-      if (
-        message.title.toLowerCase().includes(queryLower) ||
-        message.description.toLowerCase().includes(queryLower)
-      ) {
-        searchResults.push({
-          id: `message-${message.id}`,
-          type: "message",
-          title: message.title,
-          description: message.description,
-          url: `/dashboard/message/${message.id}`,
-          icon: MessageSquare,
-          metadata: {
-            unread: message.unread,
-            date: message.date
-          }
-        });
-      }
-    });
-
-    // Search transactions
-    mockTransactions.forEach(transaction => {
-      if (
-        transaction.title.toLowerCase().includes(queryLower) ||
-        transaction.description.toLowerCase().includes(queryLower)
-      ) {
-        searchResults.push({
-          id: `transaction-${transaction.id}`,
-          type: "transaction",
-          title: transaction.title,
-          description: transaction.description,
-          url: `/dashboard/transactions/${transaction.id}`,
-          icon: FileText,
-          metadata: {
-            price: transaction.amount,
-            status: transaction.status,
-            date: transaction.date
-          }
-        });
-      }
-    });
-
-    // Search agents
-    mockAgents.forEach(agent => {
-      if (
-        agent.title.toLowerCase().includes(queryLower) ||
-        agent.description.toLowerCase().includes(queryLower)
-      ) {
-        searchResults.push({
-          id: `agent-${agent.id}`,
-          type: "agent",
-          title: agent.title,
-          description: agent.description,
-          url: `/dashboard/agents/${agent.id}`,
-          icon: Users,
-          metadata: {
-            status: `${agent.properties} properties • ${agent.rating}★`
-          }
-        });
-      }
-    });
-
-    setResults(searchResults);
-    setIsLoading(false);
-  };
+  const role = useMenuRole();
+  const { can, isOwner } = useTeamAccess();
+  const q = useSearchParams()?.get('q')?.trim() ?? '';
+  const [text, setText] = useState(q);
+  const [own, setOwn] = useState<Own | null>(null);
+  const [homes, setHomes] = useState<Row[] | null>(null);
+  const uid = user?.id ?? user?._id;
+  const earns = role === 'host' || role === 'landlord' || role === 'agent' || role === 'admin';
+  useEffect(() => setText(q), [q]);
 
   useEffect(() => {
-    if (query) {
-      performSearch(query);
-    }
-  }, [query]);
+    if (!uid) return;
+    let live = true;
+    const safe = (p: Promise<any>) => p.catch(() => null);
+    void Promise.all([
+      earns ? safe(apiClient.getMyProperties({ limit: 100 })) : null, earns ? safe(apiClient.getHostingBookings({ limit: 100 })) : null,
+      safe(apiClient.getMyBookings({ limit: 100 })), safe(apiClient.getConversations({ limit: 100 })),
+    ]).then(([a, b, c, d]) => {
+      if (!live) return;
+      const stay = (x: any, href: string, who?: string): Row => ({ id: x._id, art: who === undefined ? 'suitcase' : 'calendar', title: who || x.propertyId?.title || '—', sub: [who ? x.propertyId?.title : '', stayRange(x.checkIn, x.checkOut, locale)].filter(Boolean).join(' · '), href });
+      setOwn({
+        mine: rowsOf(a, 'properties').map((x) => ({ id: x._id, art: 'house', title: x.title, sub: [x.neighborhood, x.city].filter(Boolean).join(', '), href: listingHref(path, x) })),
+        stays: rowsOf(b, 'bookings').map((x) => stay(x, `/dashboard/host/bookings/${x._id}`, x.guestId?.name ?? '')),
+        trips: rowsOf(c, 'bookings').map((x) => stay(x, `/trips/${x._id}`)),
+        chats: rowsOf(d, 'conversations').map((x) => {
+          const other = x.otherUser ?? x.participants?.map((p: any) => p.userId ?? p).find((p: any) => p?._id && p._id !== uid);
+          return { id: x._id, art: 'chat', title: other?.name ?? '—', sub: x.propertyId?.title ?? x.lastMessage?.content, href: `/dashboard/message?conversation=${x._id}` };
+        }),
+      });
+    });
+    return () => { live = false; };
+  }, [uid, earns, locale, path]);
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const searchQuery = (e.target as HTMLFormElement).search.value;
-    setQuery(searchQuery);
-    router.push(`/dashboard/search?q=${encodeURIComponent(searchQuery)}`);
-  };
+  useEffect(() => {
+    if (!q) { setHomes(null); return; }
+    let live = true;
+    setHomes(null);
+    apiClient.request({ method: 'GET', url: '/properties/search', params: { q, limit: 8 } })
+      .then((r: any) => { if (live) setHomes(rowsOf(r, 'properties').map((x) => ({ id: x._id, art: 'house', title: x.title, sub: [x.neighborhood, x.city].filter(Boolean).join(', '), href: listingHref(path, x) }))); })
+      .catch(() => { if (live) setHomes([]); });
+    return () => { live = false; };
+  }, [q, path]);
 
-  const filteredResults = activeFilter === "all"
-    ? results
-    : results.filter(result => result.type === activeFilter);
+  const groups = useMemo(() => {
+    const words = plain(q).split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const hit = (l: Row[] = []) => l.filter((x) => { const s = plain(`${x.title} ${x.sub ?? ''}`); return words.every((w) => s.includes(w)); }).slice(0, 6);
+    const seen = new Set<string>();
+    const pages: Row[] = [...menuFor(role, { can, isOwner }).flatMap((g) => g.items), ...MENU_BOTTOM].filter((x) => !seen.has(x.path) && seen.add(x.path)).map((x) => ({ id: x.path, art: 'grid', title: M[x.key] ?? x.key, href: x.path }));
+    const mine = hit(own?.mine);
+    return ([[T.pages, hit(pages)], [T.mine, mine], [T.stays, hit(own?.stays)], [T.trips, hit(own?.trips)], [T.chats, hit(own?.chats)], [T.homes, (homes ?? []).filter((x) => !mine.some((m) => m.id === x.id))]] as [string, Row[]][]).filter(([, l]) => l.length);
+  }, [q, role, can, isOwner, own, homes, M, T]);
 
-  const getTypeColor = (type: SearchResult["type"]) => {
-    switch (type) {
-      case "property": return "bg-blue-100 text-blue-800";
-      case "message": return "bg-green-100 text-green-800";
-      case "transaction": return "bg-purple-100 text-purple-800";
-      case "agent": return "bg-orange-100 text-orange-800";
-      default: return "bg-gray-100 text-gray-800";
-    }
-  };
-
-  const filters = [
-    { id: "all", label: "All Results", count: results.length },
-    { id: "property", label: "Properties", count: results.filter(r => r.type === "property").length },
-    { id: "message", label: "Messages", count: results.filter(r => r.type === "message").length },
-    { id: "transaction", label: "Transactions", count: results.filter(r => r.type === "transaction").length },
-    { id: "agent", label: "Agents", count: results.filter(r => r.type === "agent").length },
-  ];
-
+  if (ready && !user) return <LoginFirst art="search" title={T.title} />;
+  const loading = !!q && (!own || !homes);
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="max-w-6xl mx-auto p-6">
-        {/* Search Header */}
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Search Results</h1>
-          <p className="text-gray-600">
-            {query && `Showing results for "${query}"`}
-            {!query && "Enter a search term to find properties, messages, transactions, and more"}
-          </p>
-        </div>
-
-        {/* Search Bar */}
-        <Card className="mb-6">
-          <CardContent className="p-4">
-            <form onSubmit={handleSearch} className="flex gap-4">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                <Input
-                  name="search"
-                  type="text"
-                  placeholder="Search properties, messages, transactions..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="pl-10"
-                />
-              </div>
-              <Button type="submit" disabled={isLoading}>
-                {isLoading ? "Searching..." : "Search"}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-
-        {/* Filters */}
-        {results.length > 0 && (
-          <Card className="mb-6">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Filter className="w-4 h-4" />
-                <span className="font-medium">Filter by type:</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {filters.map((filter) => (
-                  <Button
-                    key={filter.id}
-                    variant={activeFilter === filter.id ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setActiveFilter(filter.id)}
-                    className="gap-2"
-                  >
-                    {filter.label}
-                    <Badge variant="secondary" className="text-xs">
-                      {filter.count}
-                    </Badge>
-                  </Button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Results */}
-        {isLoading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600">Searching...</p>
-          </div>
-        ) : filteredResults.length > 0 ? (
-          <div className="space-y-4">
-            <p className="text-sm text-gray-600 mb-4">
-              Found {filteredResults.length} result{filteredResults.length !== 1 ? "s" : ""}
-            </p>
-            {filteredResults.map((result) => {
-              const Icon = result.icon;
-              return (
-                <Card key={result.id} className="hover:-md transition- cursor-pointer">
-                  <CardContent className="p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-6 h-6 text-gray-600" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-start justify-between gap-4">
-                          <div className="flex-1 min-w-0">
-                            <h3 className="font-semibold text-lg text-gray-900 mb-1">
-                              {result.title}
-                            </h3>
-                            <p className="text-gray-600 mb-2">{result.description}</p>
-                            {result.metadata && (
-                              <div className="flex items-center gap-4 text-sm text-gray-500">
-                                {result.metadata.price && (
-                                  <span className="font-medium text-blue-600">
-                                    {result.metadata.price}
-                                  </span>
-                                )}
-                                {result.metadata.location && (
-                                  <span>{result.metadata.location}</span>
-                                )}
-                                {result.metadata.date && (
-                                  <span>{result.metadata.date}</span>
-                                )}
-                                {result.metadata.status && (
-                                  <span>{result.metadata.status}</span>
-                                )}
-                                {result.metadata.unread && result.metadata.unread > 0 && (
-                                  <Badge variant="destructive" className="text-xs">
-                                    {result.metadata.unread} unread
-                                  </Badge>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex flex-col items-end gap-2">
-                            <Badge className={getTypeColor(result.type)}>
-                              {result.type}
-                            </Badge>
-                            <Button variant="outline" size="sm">
-                              View Details
-                            </Button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        ) : query ? (
-          <Card>
-            <CardContent className="text-center py-12">
-              <Search className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">No results found</h3>
-              <p className="text-gray-600 mb-6">
-                We couldn't find anything matching "{query}"
-              </p>
-              <div className="space-y-2">
-                <p className="text-sm text-gray-500">Try:</p>
-                <ul className="text-sm text-gray-500 space-y-1">
-                  <li>• Checking your spelling</li>
-                  <li>• Using more general keywords</li>
-                  <li>• Searching for different terms</li>
-                </ul>
-              </div>
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardContent className="text-center py-12">
-              <Search className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold text-gray-900 mb-2">Start searching</h3>
-              <p className="text-gray-600">
-                Enter a search term above to find properties, messages, transactions, and more
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </div>
+    <>
+      <form role="search" onSubmit={(e) => { e.preventDefault(); router.replace(`/dashboard/search?q=${encodeURIComponent(text.trim())}`); }} className="mb-8 flex h-14 items-center gap-3 rounded-full border border-line px-5 shadow-soft focus-within:border-ink">
+        <Search className="h-5 w-5 shrink-0" />
+        <input autoFocus type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder={T.hint} aria-label={T.title} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-muted" />
+      </form>
+      {!q ? <Empty art="search" title={T.start} sub={T.startSub} /> : groups.map(([title, l]) => <List key={title} title={title}>{l.map((x) => <LinkItem key={x.id} art={x.art} title={x.title} sub={x.sub} href={x.href} />)}</List>)}
+      {loading ? <div className="mt-8"><Skeleton rows={2} /></div> : !!q && !groups.length && <Empty art="search" title={T.none} sub={T.noneSub} />}
+    </>
   );
 }
 
 export default function SearchPage() {
-  return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <AppSidebar />
-        <SidebarInset>
-          <NavDash />
-          <Suspense fallback={
-            <div className="flex-1 flex items-center justify-center">
-              <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
-            </div>
-          }>
-            <SearchResults />
-          </Suspense>
-        </SidebarInset>
-      </div>
-    </SidebarProvider>
-  );
+  const { lang } = useAppText();
+  return <DashPage narrow title={TEXT[lang].title}><Suspense fallback={<Skeleton />}><Results /></Suspense></DashPage>;
 }

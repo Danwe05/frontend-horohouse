@@ -1,5 +1,7 @@
 'use client';
 
+import { Select as Pick } from '@/components/ui/controls';
+import { Loader } from '@/components/brand/Loader';
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboarding, AgentPreferences, PropertyPreferences } from '@/contexts/OnboardingContext';
@@ -9,7 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Slider } from '@/components/ui/slider';
 import { onboardingApi } from '@/lib/onboarding-api';
-import { Loader2 } from 'lucide-react';
+
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
@@ -150,8 +152,8 @@ export function BudgetStep() {
   };
 
   // Airbnb input styling
-  const inputClasses = "flex h-14 w-full rounded-xl border border-[#B0B0B0] bg-white px-4 py-2 text-[16px] text-[#222222] placeholder:text-[#717171] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#222222] focus-visible:border-transparent transition-all";
-  const selectClasses = "flex h-14 w-full rounded-xl border border-[#B0B0B0] bg-white px-4 py-2 text-[16px] text-[#222222] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#222222] focus-visible:border-transparent transition-all cursor-pointer appearance-none bg-[url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2020%2020%22%20fill%3D%22none%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cpath%20d%3D%22M5%207.5L10%2012.5L15%207.5%22%20stroke%3D%22%23222222%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E')] bg-[position:right_16px_center] bg-no-repeat";
+  const inputClasses = "flex h-14 w-full rounded-2xl border border-field bg-white px-4 py-2 text-[16px] text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:border-transparent transition-all";
+  const selectClasses = "flex h-14 w-full rounded-2xl border border-field bg-white px-4 py-2 text-[16px] text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:border-transparent transition-all cursor-pointer";
 
   return (
     <div className="flex flex-col h-full">
@@ -164,10 +166,10 @@ export function BudgetStep() {
           transition={{ duration: 0.4 }}
         >
           <div className="mb-10">
-            <h2 className="text-[32px] sm:text-[36px] font-semibold text-[#222222] tracking-tight mb-2">
+            <h2 className="text-[32px] sm:text-[36px] font-semibold text-ink tracking-tight mb-2">
               {stepData.title}
             </h2>
-            <p className="text-[16px] text-[#717171]">
+            <p className="text-[16px] text-ink-muted">
               {stepData.description}
             </p>
           </div>
@@ -176,10 +178,10 @@ export function BudgetStep() {
 
             {/* Currency */}
             <div className="max-w-[300px]">
-              <Label className="text-[16px] font-semibold text-[#222222] mb-3 block">
+              <Label className="text-[16px] font-semibold text-ink mb-3 block">
                 Currency
               </Label>
-              <select
+              <Pick
                 value={budget.currency}
                 onChange={(e) => setBudget(prev => ({ ...prev, currency: e.target.value }))}
                 className={selectClasses}
@@ -189,13 +191,13 @@ export function BudgetStep() {
                     {currency.label}
                   </option>
                 ))}
-              </select>
+              </Pick>
             </div>
 
             {/* Agent Commission Rate */}
             {isAgent && (
-              <div className="pt-4 border-t border-[#DDDDDD]">
-                <Label className="text-[16px] font-semibold text-[#222222] mb-4 block">
+              <div className="pt-4 border-t border-line">
+                <Label className="text-[16px] font-semibold text-ink mb-4 block">
                   Commission rate base
                 </Label>
                 <div className="flex flex-wrap gap-3 mb-6">
@@ -209,8 +211,8 @@ export function BudgetStep() {
                         className={cn(
                           "px-5 py-2.5 rounded-full border text-[15px] font-medium transition-all cursor-pointer whitespace-nowrap",
                           isActive
-                            ? "bg-[#F7F7F7] border-[#222222] text-[#222222] ring-1 ring-[#222222]"
-                            : "bg-white border-[#DDDDDD] text-[#222222] hover:border-[#222222]"
+                            ? "bg-surface-alt border-ink text-ink ring-1 ring-ink"
+                            : "bg-white border-line text-ink hover:border-ink"
                         )}
                       >
                         {range.label}
@@ -220,7 +222,7 @@ export function BudgetStep() {
                 </div>
                 
                 <div className="flex items-center gap-3">
-                  <Label htmlFor="commission-input" className="text-[15px] font-semibold text-[#222222]">
+                  <Label htmlFor="commission-input" className="text-[15px] font-semibold text-ink">
                     Custom %
                   </Label>
                   <Input
@@ -238,8 +240,8 @@ export function BudgetStep() {
             )}
 
             {/* Presets */}
-            <div className="pt-4 border-t border-[#DDDDDD]">
-              <Label className="text-[16px] font-semibold text-[#222222] mb-4 block">
+            <div className="pt-4 border-t border-line">
+              <Label className="text-[16px] font-semibold text-ink mb-4 block">
                 {stepData.budgetLabel}
               </Label>
               <div className="flex flex-wrap gap-3 mb-8">
@@ -253,8 +255,8 @@ export function BudgetStep() {
                       className={cn(
                         "px-5 py-2.5 rounded-full border text-[15px] font-medium transition-all cursor-pointer whitespace-nowrap",
                         isActive
-                          ? "bg-[#F7F7F7] border-[#222222] text-[#222222] ring-1 ring-[#222222]"
-                          : "bg-white border-[#DDDDDD] text-[#222222] hover:border-[#222222]"
+                          ? "bg-surface-alt border-ink text-ink ring-1 ring-ink"
+                          : "bg-white border-line text-ink hover:border-ink"
                       )}
                     >
                       {preset.label}
@@ -264,12 +266,12 @@ export function BudgetStep() {
               </div>
 
               {/* Slider */}
-              <div className="bg-[#F7F7F7] border border-[#DDDDDD] rounded-2xl p-6">
+              <div className="bg-surface-alt border border-line rounded-2xl p-6">
                 <div className="flex items-center justify-between mb-6">
-                  <Label className="text-[16px] font-semibold text-[#222222]">
+                  <Label className="text-[16px] font-semibold text-ink">
                     Custom range
                   </Label>
-                  <span className="text-[16px] font-bold text-[#222222]">
+                  <span className="text-[16px] font-bold text-ink">
                     {formatCurrency(budget.min)} - {formatCurrency(budget.max)}
                   </span>
                 </div>
@@ -292,20 +294,20 @@ export function BudgetStep() {
       </div>
 
       {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#DDDDDD] p-4 sm:p-6 z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4 sm:p-6 z-50">
         <div className="max-w-[850px] mx-auto flex items-center justify-between">
           <button
             onClick={prevStep}
-            className="text-[16px] font-semibold text-[#222222] underline hover:text-[#717171] transition-colors focus:outline-none"
+            className="text-[16px] font-semibold text-ink underline hover:text-ink-muted transition-colors focus:outline-none"
           >
             Back
           </button>
           <Button
             onClick={handleNext}
             disabled={isLoading || !isFormValid()}
-            className="h-12 px-8 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
+            className="h-12 px-8 rounded-full bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
           >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Next"}
+            {isLoading ? <Loader className="text-current" /> : "Next"}
           </Button>
         </div>
       </div>

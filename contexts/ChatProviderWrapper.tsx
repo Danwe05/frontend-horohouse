@@ -1,13 +1,15 @@
 // contexts/ChatProviderWrapper.tsx
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
+import { COOKIE_AUTH } from '@/lib/authMode';
 import { ChatProvider } from '@/contexts/ChatContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 
 export function ChatProviderWrapper({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth() as any;
   const [token, setToken] = useState<string | null>(null);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
@@ -37,9 +39,9 @@ export function ChatProviderWrapper({ children }: { children: React.ReactNode })
   }
 
   // If authenticated and has token, wrap with ChatProvider
-  if (isAuthenticated && token) {
+  if (isAuthenticated && (token || COOKIE_AUTH)) {
     return (
-      <ChatProvider token={token} apiUrl={apiUrl}>
+      <ChatProvider token={token ?? ''} apiUrl={apiUrl} currentUser={user}>
         {children}
       </ChatProvider>
     );
@@ -49,7 +51,7 @@ export function ChatProviderWrapper({ children }: { children: React.ReactNode })
   if (isChatPage && (!isAuthenticated || !token)) {
     return (
       <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+        <Loader size="large" />
       </div>
     );
   }

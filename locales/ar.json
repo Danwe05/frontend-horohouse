@@ -1089,7 +1089,22 @@
       "leaseDetails": "تفاصيل عقد الإيجار",
       "globalBookings": "الحجوزات العالمية",
       "manageBookings": "إدارة الحجوزات",
-      "myBookings": "حجوزاتي"
+      "myBookings": "حجوزاتي",
+      "boosts": "Boost a listing",
+      "hostTools": "Host tools",
+      "scholarships": "المنح الدراسية",
+      "essentials": "المستلزمات",
+      "languages": "اللغات",
+      "stayProblems": "Stay problems",
+      "supportInbox": "Support inbox",
+      "publishForHost": "Publish for a host",
+      "team": "Team",
+      "paymentsReview": "Payments & cautions",
+      "withdrawals": "Withdrawals",
+      "adminScholarships": "Scholarships",
+      "adminLanguages": "Language courses",
+      "adminEssentials": "Essentials shops",
+      "sendNotification": "Send a notification"
     },
     "badges": {
       "new": "جديد",

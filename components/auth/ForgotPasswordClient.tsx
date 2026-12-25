@@ -1,202 +1,65 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import ForgotPasswordPromoSection from '@/components/auth/RightSideForgotPassword';
-import { authService } from '@/lib/auth';
-import { Loader2, Mail, ArrowLeft, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Check } from '@/components/icons';
+import { AuthShell, BlackButton, ErrorLine, OutlineButton, PillInput, SwitchLine } from '@/components/auth/AuthShell';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { languages } from '@/lib/i18n';
-import LanguageCurrencyModal from '@/components/layout/LanguageCurrencyModal';
-
-function LangButton({ onClick, lang }: { onClick: () => void; lang: { flag: string; name: string } }) {
-  return (
-    <button
-      onClick={onClick}
-      className="flex items-center gap-2 bg-white text-gray-700 font-semibold rounded-xl px-3 py-2 text-xs border border-gray-200 hover:border-blue-300 transition-all duration-200 shadow-sm"
-      aria-label="Select language"
-    >
-      <img src={lang.flag} alt="" className="w-5 h-5 rounded-full object-cover" loading="lazy" />
-      <span>{lang.name}</span>
-      <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
-    </button>
-  );
-}
+import { keepEmail, takeEmail } from '@/lib/after-auth';
+import { useAppText } from '@/lib/app-text';
+import { AuthError, authService } from '@/lib/auth';
 
 export default function ForgotPasswordClient() {
   const router = useRouter();
-  const emailInputRef = useRef<HTMLInputElement>(null);
-  const { t, language } = useLanguage();
-
-  const [showLangModal, setShowLangModal] = useState(false);
+  const { t } = useAppText();
+  const { language } = useLanguage();
   const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState(false);
-  const [touched, setTouched] = useState(false);
+  const [bad, setBad] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [wait, setWait] = useState(0);
+  const loginHref = `/${language}/auth/login`;
 
-  const currentLang = languages[language] ?? languages['en'];
+  useEffect(() => { const typed = takeEmail(); if (typed) setEmail(typed); }, []);
+  useEffect(() => { if (wait <= 0) return; const id = setTimeout(() => setWait(wait - 1), 1000); return () => clearTimeout(id); }, [wait]);
 
-  useEffect(() => {
-    emailInputRef.current?.focus();
-  }, []);
-
-  const validateEmail = (value: string) => {
-    if (!value.trim()) return t('auth.login.requiredEmail');
-    if (!authService.isValidEmail(value)) return t('auth.login.invalidEmail');
-    return '';
-  };
-
-  const handleEmailChange = (value: string) => {
-    setEmail(value);
-    if (touched) setError(validateEmail(value));
-  };
-
-  const handleBlur = () => {
-    setTouched(true);
-    setError(validateEmail(email));
-  };
-
-  const handleSubmit = async () => {
-    setTouched(true);
-    const validationError = validateEmail(email);
-    if (validationError) { setError(validationError); return; }
-    setIsLoading(true);
-    setError('');
+  const send = async () => {
+    const mail = email.trim().toLowerCase();
+    if (!mail || !authService.isValidEmail(mail)) { setBad(t(mail ? 'auth.invalid_email' : 'auth.email_required')); return; }
+    setBusy(true); setError(null);
     try {
-      await authService.requestPasswordReset(email);
-      setSuccess(true);
-    } catch (err: any) {
-      setError(err.message || t('auth.forgotPassword.requestFailed'));
-    } finally {
-      setIsLoading(false);
-    }
+      await authService.requestPasswordReset(mail);
+      setSent(true); setWait(60);
+    } catch (err) {
+      // Never say whether the email has an account: only limits and network problems are reported
+      if (!(err instanceof AuthError)) setError(t('auth.network_error'));
+      else if (err.status === 429) setError(t('auth.too_many_attempts'));
+      else { setSent(true); setWait(60); }
+    } finally { setBusy(false); }
   };
 
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !isLoading) handleSubmit();
-  };
-
-  if (success) {
+  if (sent) {
     return (
-      <div className="min-h-screen flex pt-11 relative">
-        <div className="fixed top-4 right-4 z-50 md:hidden">
-          <LangButton onClick={() => setShowLangModal(true)} lang={currentLang} />
+      <AuthShell art="mail" title={t('auth.email_sent_title')} subtitle={t('auth.email_sent_subtitle_safe')} onBack={() => setSent(false)}>
+        <p className="mx-auto mb-4 flex w-fit max-w-full items-center gap-2 rounded-full bg-surface-hover px-5 py-2.5 text-[14px] font-bold text-ink"><Check className="h-4 w-4 shrink-0 text-emerald-600" /><span className="truncate">{email.trim()}</span></p>
+        <p className="mb-6 text-center text-[14px] leading-relaxed text-ink-muted">{t('auth.email_sent_hint')}</p>
+        <div className="space-y-3">
+          <ErrorLine text={error} />
+          <BlackButton type="button" onClick={() => { keepEmail(email); router.push(loginHref); }}>{t('auth.back_to_login2')}</BlackButton>
+          <OutlineButton onClick={send} loading={busy} disabled={wait > 0}>{wait > 0 ? t('auth.resend_in', { seconds: wait }) : t('auth.resend_email2')}</OutlineButton>
         </div>
-
-        <div className="w-full md:w-1/2 md:mr-[50%] flex flex-col justify-center items-center px-6 md:px-16 bg-white mb-10">
-          <div className="w-full max-w-md">
-            <div className="hidden md:flex justify-end mb-6">
-              <LangButton onClick={() => setShowLangModal(true)} lang={currentLang} />
-            </div>
-
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center w-16 h-16 bg-green-100 rounded-full mb-6">
-                <CheckCircle2 className="w-8 h-8 text-green-600" aria-hidden="true" />
-              </div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-3">{t('auth.forgotPassword.emailSent')}</h1>
-              <p className="text-gray-600 text-sm mb-2">We've sent a password reset link to:</p>
-              <p className="text-blue-600 font-semibold mb-6">{email}</p>
-              <div className="space-y-3">
-                <button
-                  onClick={() => router.push(`/${language}/auth/login`)}
-                  className="w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 shadow-sm bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
-                >
-                  {t('auth.forgotPassword.backToLogin')}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <ForgotPasswordPromoSection />
-        <LanguageCurrencyModal isOpen={showLangModal} onClose={() => setShowLangModal(false)} />
-      </div>
+      </AuthShell>
     );
   }
-
   return (
-    <div className="min-h-screen flex pt-11 relative">
-      <div className="fixed top-4 right-4 z-50 md:hidden">
-        <LangButton onClick={() => setShowLangModal(true)} lang={currentLang} />
-      </div>
-
-      <div className="w-full md:w-1/2 md:mr-[50%] flex flex-col justify-center items-center px-6 md:px-16 bg-white mb-10">
-        <div className="w-full max-w-md">
-          <div className="hidden md:flex justify-end mb-4">
-            <LangButton onClick={() => setShowLangModal(true)} lang={currentLang} />
-          </div>
-
-          <button
-            onClick={() => router.push(`/${language}/auth/login`)}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900 font-medium text-sm mb-8 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 rounded px-1 -ml-1"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t('auth.forgotPassword.backToLogin')}
-          </button>
-
-          <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 md:text-left text-center mb-2">{t('auth.forgotPassword.title')}</h1>
-            <p className="text-gray-600 md:text-left text-center text-sm">
-              {t('auth.forgotPassword.desc')}
-            </p>
-          </div>
-
-          {error && (
-            <div className="mb-6 p-4 bg-red-50 border-l-4 border-red-500 text-red-700 rounded-r-lg text-sm flex items-start gap-3" role="alert">
-              <span className="flex-1">{error}</span>
-            </div>
-          )}
-
-          <div className="space-y-5">
-            <div>
-              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 mb-2">{t('auth.login.email')}</label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 pointer-events-none" />
-                <input
-                  ref={emailInputRef}
-                  id="email" type="email" autoComplete="email"
-                  value={email}
-                  onChange={e => handleEmailChange(e.target.value)}
-                  onBlur={handleBlur}
-                  onKeyDown={handleKeyPress}
-                  placeholder="you@example.com"
-                  disabled={isLoading}
-                  className={`w-full pl-10 pr-4 py-3 border rounded-xl focus:outline-none focus:ring-2 text-gray-800 font-medium text-sm transition-all duration-200 placeholder:text-gray-400
-                    ${touched && error
-                      ? 'border-red-300 focus:border-red-500 focus:ring-red-200 bg-red-50'
-                      : 'border-gray-200 focus:border-blue-500 focus:ring-blue-200 bg-white hover:border-gray-300'}`}
-                />
-              </div>
-              {touched && error && (
-                <p className="text-red-500 text-xs mt-1.5 ml-1 flex items-center gap-1" role="alert">
-                  <span>•</span> {error}
-                </p>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isLoading}
-              className={`w-full py-3.5 rounded-xl font-semibold text-sm transition-all duration-200 shadow-sm mt-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2
-                ${!isLoading
-                  ? 'bg-gradient-to-r from-blue-600 to-blue-500 text-white hover:from-blue-700 hover:to-blue-600 active:scale-[0.98]'
-                  : 'bg-gray-200 text-gray-500 cursor-not-allowed'}`}
-            >
-              {isLoading ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                  {t('auth.forgotPassword.sending')}
-                </span>
-              ) : t('auth.forgotPassword.sendResetLink')}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <ForgotPasswordPromoSection />
-      <LanguageCurrencyModal isOpen={showLangModal} onClose={() => setShowLangModal(false)} />
-    </div>
+    <AuthShell art="lock" title={t('auth.forgot_password_title2')} subtitle={t('auth.forgot_password_subtitle')} onBack={() => router.push(loginHref)}>
+      <form noValidate onSubmit={(e) => { e.preventDefault(); send(); }} className="space-y-4">
+        <PillInput id="email" type="email" autoComplete="email" label={t('auth.email_label')} value={email} error={bad} onChange={(e) => { setEmail(e.target.value); setBad(''); }} />
+        <ErrorLine text={error} />
+        <BlackButton loading={busy}>{t('auth.send_reset_link2')}</BlackButton>
+      </form>
+      <SwitchLine text={t('auth.remember_password')} link={t('auth.log_in_here')} href={loginHref} />
+    </AuthShell>
   );
 }

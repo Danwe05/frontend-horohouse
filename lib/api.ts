@@ -67,6 +67,9 @@ class ApiClient {
               originalRequest.headers.Authorization = `Bearer ${refreshedTokens.accessToken}`;
               return this.client(originalRequest);
             }
+            // No new session: let the requests that were waiting fail too, instead of hanging
+            this.isRefreshing = false;
+            this.processQueue(error, null);
           } catch (refreshError) {
             this.isRefreshing = false;
             this.processQueue(refreshError, null);
@@ -252,7 +255,8 @@ class ApiClient {
   // ─── Admin ────────────────────────────────────────────────────────────────
   async getAllUsers(params?: any) { return (await this.client.get('/users', { params })).data; }
   async getAgents(params?: { page?: number; limit?: number }) { return (await this.client.get('/users/agents', { params: { page: params?.page || 1, limit: params?.limit || 12 } })).data; }
-  async getUserById(id: string) { return (await this.client.get(`/users/${id}`)).data; }
+  /** The full account, for the admin side (the plain address only gives the public profile) */
+  async getUserById(id: string) { const { data } = await this.client.get(`/users/${id}/full`); return { ...data, id: data.id ?? data._id }; }
   async updateUser(id: string, data: any) { return (await this.client.patch(`/users/${id}`, data)).data; }
   async deleteUser(id: string) { return (await this.client.delete(`/users/${id}`)).data; }
   /** Explicitly set the caller's role. Body: { role: UserRole } */
@@ -311,7 +315,7 @@ class ApiClient {
     propertyId: string; checkIn: string; checkOut: string;
     guests: { adults: number; children?: number; infants?: number };
     currency?: string; guestNote?: string;
-    roomId?: string;
+    roomId?: string; promoCode?: string; withBreakfast?: boolean;
   }) { return (await this.client.post('/bookings', data)).data; }
   async getMyBookings(params?: any) { return (await this.client.get('/bookings/my', { params })).data; }
   async cancelBooking(id: string, data: { reason?: string }) { return (await this.client.patch(`/bookings/${id}/cancel`, data)).data; }
@@ -321,13 +325,10 @@ class ApiClient {
   async completeBooking(id: string) { return (await this.client.patch(`/bookings/${id}/complete`)).data; }
   async getPropertyAvailability(propertyId: string, from: string, to: string, roomId?: string) { return (await this.client.get(`/bookings/availability/${propertyId}`, { params: { from, to, ...(roomId ? { roomId } : {}) }, skipAuth: true } as any)).data; }
   async getBookingById(id: string) { return (await this.client.get(`/bookings/${id}`)).data; }
-  async getBookingStats() { return (await this.client.get('/bookings/stats')).data; }
   async getAdminBookings(params?: any) { return (await this.client.get('/bookings/admin/all', { params })).data; }
 
   // ─── Payments ─────────────────────────────────────────────────────────────
-  async initiateBookingPayment(bookingId: string): Promise<{ transaction: any; paymentLink: string; txRef: string }> {
-    return (await this.client.post(`/payments/bookings/${bookingId}/initiate`)).data;
-  }
+
   async verifyPayment(transactionId: string, flutterwaveReference?: string): Promise<any> {
     return (await this.client.post('/payments/verify', { transactionId, flutterwaveReference })).data;
   }
@@ -695,10 +696,6 @@ class ApiClient {
     momoTransactionId?: string; momoProvider?: 'mtn' | 'orange';
   }) {
     return (await this.client.patch(`/split-payments/cycles/${cycleId}/payment`, data)).data;
-  }
-
-  async adminMarkCycleDisbursed(cycleId: string, disbursementTransactionId?: string) {
-    return (await this.client.patch(`/split-payments/cycles/${cycleId}/disburse`, { disbursementTransactionId })).data;
   }
 
   // ─── Digital Leases ──────────────────────────────────────────────────────

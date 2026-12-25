@@ -1,0 +1,46 @@
+export const HABITS = {
+  sleepSchedule: ['early_bird', 'flexible', 'night_owl'],
+  cleanlinessLevel: ['very_neat', 'neat', 'relaxed'],
+  socialHabit: ['introverted', 'balanced', 'social'],
+  studyHabit: ['home_studier', 'mixed', 'library_goer'],
+} as const;
+
+const en = {
+  title: 'Find a roommate', sub: 'Meet verified students in your city, matched by budget and way of living. When you both say yes, you can chat.',
+  gateLogin: 'Log in to find a roommate', gateStudent: 'For students', gateStudentSub: 'Add your student profile to meet others looking to share.', gateStudentCta: 'Add my student profile',
+  gateCard: 'Verify your student card first', gateCardSub: 'Everyone here is a checked student. Send a photo of your card to join.', gateCardCta: 'Send my card', gatePending: 'Your student card is being checked', gatePendingSub: 'You’ll be able to meet roommates as soon as it’s approved.',
+  mineNone: 'Add your profile so others can find you', mineNoneSub: 'It takes about two minutes.', create: 'Create my profile', edit: 'Edit', pause: 'Pause', resume: 'Show again',
+  visible: 'Your profile is visible', hidden: 'Your profile is paused', paused: 'Your profile is paused. Nobody sees it now.', resumed: 'Your profile is visible again.', failed: 'That didn’t work. Try again.',
+  browse: 'Browse', matches: 'Matches', all: 'Everyone', need: 'I need a room', have: 'I have a room', needs: 'Needs a room', has: 'Has a room', anyBudget: 'Any budget', upTo: (n: string) => `Up to ${n} FCFA`,
+  none: 'Nobody here yet', noneSub: 'Try fewer filters, or come back soon.', clear: 'Clear filters', loadFailed: 'Couldn’t load roommates', loadFailedSub: 'Check your connection and try again.', retry: 'Try again', more: 'Show more',
+  noMatches: 'No matches yet', noMatchesSub: 'When someone you like says yes, you’ll find them here.', confirmed: 'You matched', waiting: 'Waiting', waitingFor: 'Waiting for an answer', wants: 'Wants to share with you',
+  accept: 'Accept', decline: 'Decline', chat: 'Chat', accepted: 'It’s a match! You can chat now.', declined: 'Declined.', interested: 'I’m interested', sent: 'Sent', sentTo: (n: string) => `${n} will see that you’re interested.`,
+  match: (n: number) => `${n}% match`, perMonth: 'a month', moveIn: 'Moving in', smoker: 'Smokes', pet: 'Has a pet', student: 'Student',
+  editTitle: 'My roommate profile', createTitle: 'Create my roommate profile', looking: 'What are you looking for?', city: 'City', cityPick: 'Choose a city', area: 'Neighbourhood', areaPh: 'e.g. Molyko', optional: 'optional',
+  home: 'Which home is the room in?', homePick: 'Choose the home', homeNone: 'The home has to be listed on HoroHouse, and none is in this city yet. Ask your landlord to list it.',
+  budget: 'Most you can pay a month (FCFA)', date: 'Move-in date', smoke: 'Smoking and pets', gender: 'Who would you live with?', any: 'Anyone', female: 'Women', male: 'Men', bio: 'About you', bioPh: 'Your studies, your habits, what you’re looking for…',
+  save: 'Save', join: 'Create my profile', updated: 'Profile saved.', created: 'Your profile is visible.', saveFailed: 'Couldn’t save your profile. Try again.', required: 'Please fill this in.', missing: 'Something is missing in your profile.',
+  habits: { sleepSchedule: 'Sleep', cleanlinessLevel: 'Tidiness', socialHabit: 'Company', studyHabit: 'Studying' },
+  values: { early_bird: 'Up early', flexible: 'It depends', night_owl: 'Up late', very_neat: 'Always tidy', neat: 'Tidy', relaxed: 'Relaxed', introverted: 'Quiet home', balanced: 'Guests sometimes', social: 'Friends often', home_studier: 'Studies at home', mixed: 'Home and out', library_goer: 'Studies out' } as Record<string, string>,
+  flags: { isSmoker: 'I smoke', acceptsSmoker: 'A smoker is fine', hasPet: 'I have a pet', acceptsPet: 'A pet is fine' },
+};
+const fr: typeof en = {
+  title: 'Trouver un colocataire', sub: 'Rencontrez des étudiants vérifiés de votre ville, selon le budget et le mode de vie. Quand vous dites oui tous les deux, vous pouvez discuter.',
+  gateLogin: 'Connectez-vous pour trouver un colocataire', gateStudent: 'Réservé aux étudiants', gateStudentSub: 'Ajoutez votre profil étudiant pour rencontrer d’autres étudiants qui veulent partager.', gateStudentCta: 'Ajouter mon profil étudiant',
+  gateCard: 'Faites d’abord vérifier votre carte d’étudiant', gateCardSub: 'Ici, tous les étudiants sont vérifiés. Envoyez une photo de votre carte pour participer.', gateCardCta: 'Envoyer ma carte', gatePending: 'Votre carte d’étudiant est en cours de vérification', gatePendingSub: 'Vous pourrez rencontrer des colocataires dès qu’elle sera approuvée.',
+  mineNone: 'Ajoutez votre profil pour qu’on vous trouve', mineNoneSub: 'Cela prend environ deux minutes.', create: 'Créer mon profil', edit: 'Modifier', pause: 'Mettre en pause', resume: 'Afficher à nouveau',
+  visible: 'Votre profil est visible', hidden: 'Votre profil est en pause', paused: 'Votre profil est en pause. Personne ne le voit.', resumed: 'Votre profil est de nouveau visible.', failed: 'Cela n’a pas marché. Réessayez.',
+  browse: 'Parcourir', matches: 'Mes contacts', all: 'Tout le monde', need: 'Je cherche une chambre', have: 'J’ai une chambre', needs: 'Cherche une chambre', has: 'A une chambre', anyBudget: 'Tous les budgets', upTo: (n) => `Jusqu’à ${n} FCFA`,
+  none: 'Personne pour l’instant', noneSub: 'Essayez avec moins de filtres, ou revenez bientôt.', clear: 'Effacer les filtres', loadFailed: 'Impossible de charger les colocataires', loadFailedSub: 'Vérifiez votre connexion et réessayez.', retry: 'Réessayer', more: 'Afficher plus',
+  noMatches: 'Aucun contact pour l’instant', noMatchesSub: 'Quand quelqu’un qui vous plaît dira oui, vous le retrouverez ici.', confirmed: 'Vous êtes d’accord', waiting: 'En attente', waitingFor: 'En attente de réponse', wants: 'Veut partager avec vous',
+  accept: 'Accepter', decline: 'Refuser', chat: 'Discuter', accepted: 'C’est d’accord ! Vous pouvez discuter.', declined: 'Refusé.', interested: 'Ça m’intéresse', sent: 'Envoyé', sentTo: (n) => `${n} verra que cela vous intéresse.`,
+  match: (n) => `${n} % en commun`, perMonth: 'par mois', moveIn: 'Emménagement', smoker: 'Fume', pet: 'A un animal', student: 'Étudiant',
+  editTitle: 'Mon profil de colocataire', createTitle: 'Créer mon profil de colocataire', looking: 'Que cherchez-vous ?', city: 'Ville', cityPick: 'Choisir une ville', area: 'Quartier', areaPh: 'ex. Molyko', optional: 'facultatif',
+  home: 'Dans quel logement est la chambre ?', homePick: 'Choisir le logement', homeNone: 'Le logement doit être publié sur HoroHouse, et il n’y en a pas encore dans cette ville. Demandez à votre bailleur de le publier.',
+  budget: 'Maximum par mois (FCFA)', date: 'Date d’emménagement', smoke: 'Tabac et animaux', gender: 'Avec qui vivriez-vous ?', any: 'Tout le monde', female: 'Des femmes', male: 'Des hommes', bio: 'À propos de vous', bioPh: 'Vos études, vos habitudes, ce que vous cherchez…',
+  save: 'Enregistrer', join: 'Créer mon profil', updated: 'Profil enregistré.', created: 'Votre profil est visible.', saveFailed: 'Impossible d’enregistrer le profil. Réessayez.', required: 'À remplir.', missing: 'Il manque une information dans votre profil.',
+  habits: { sleepSchedule: 'Sommeil', cleanlinessLevel: 'Rangement', socialHabit: 'Visites', studyHabit: 'Études' },
+  values: { early_bird: 'Lève-tôt', flexible: 'Ça dépend', night_owl: 'Couche-tard', very_neat: 'Toujours rangé', neat: 'Rangé', relaxed: 'Décontracté', introverted: 'Maison calme', balanced: 'Quelques visites', social: 'Souvent des amis', home_studier: 'Étudie à la maison', mixed: 'Maison et dehors', library_goer: 'Étudie dehors' },
+  flags: { isSmoker: 'Je fume', acceptsSmoker: 'Un fumeur ne me gêne pas', hasPet: 'J’ai un animal', acceptsPet: 'Un animal ne me gêne pas' },
+};
+export const MATE_TEXT = { en, fr };

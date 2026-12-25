@@ -1,5 +1,6 @@
 import { COOKIE_AUTH, COOKIE_MARKER } from '@/lib/authMode';
 import { UserRole, OnboardingStatus } from '@/types/user';
+import type { Who } from '@/lib/access';
 
 export interface AuthTokens {
   accessToken: string;
@@ -27,7 +28,38 @@ export interface ApiError {
   error?: string;
 }
 
+/** What the server answered, with its code (EMAIL_TAKEN, USE_GOOGLE…) and status, so pages can say it in the visitor's language */
+export class AuthError extends Error {
+  constructor(message: string, public status: number, public code?: string) { super(message); }
+}
+async function authError(response: Response, fallback: string): Promise<AuthError> {
+  const body: any = await response.json().catch(() => ({}));
+  const message = Array.isArray(body?.message) ? body.message[0] : body?.message;
+  return new AuthError(message || fallback, response.status, body?.code);
+}
+
 class AuthService {
+  private confirming: { token: string; who: Promise<Who | null> } | null = null;
+
+  /**
+   * Shows our own server the session (it keeps it in a cookie scripts can't read, to guard the
+   * admin pages) and gets back the role and team access as they are now. null: not confirmed.
+   */
+  confirmAccess(): Promise<Who | null> {
+    const token = this.getAccessToken();
+    if (!token) return Promise.resolve(null);
+    if (this.confirming?.token === token) return this.confirming.who;
+    const who = fetch('/api/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(token === COOKIE_MARKER ? {} : { token }),
+    }).then((r) => (r.ok ? r.json() : null)).catch(() => null) as Promise<Who | null>;
+    const mine = { token, who };
+    this.confirming = mine;
+    who.finally(() => { if (this.confirming === mine) this.confirming = null; });
+    return who;
+  }
+
   private baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
 
   async sendPhoneCode(phoneNumber: string): Promise<{ message: string }> {
@@ -37,8 +69,7 @@ class AuthService {
       body: JSON.stringify({ phoneNumber }),
     });
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || 'Failed to send code');
+      throw await authError(response, 'Failed to send code');
     }
     return response.json();
   }
@@ -50,8 +81,7 @@ class AuthService {
       body: JSON.stringify({ phoneNumber, verificationCode }),
     });
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || 'Invalid code');
+      throw await authError(response, 'Invalid code');
     }
     return response.json();
   }
@@ -67,8 +97,7 @@ class AuthService {
       body: JSON.stringify(data),
     });
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || 'Failed to update profile');
+      throw await authError(response, 'Failed to update profile');
     }
     return response.json();
   }
@@ -86,8 +115,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || "Registration failed");
+      throw await authError(response, "Registration failed");
     }
 
     const tokens: AuthTokens = await response.json();
@@ -109,8 +137,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || "Registration failed");
+      throw await authError(response, "Registration failed");
     }
 
     const tokens: AuthTokens = await response.json();
@@ -130,8 +157,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || "Login failed");
+      throw await authError(response, "Login failed");
     }
 
     const tokens: AuthTokens = await response.json();
@@ -151,8 +177,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || "Login failed");
+      throw await authError(response, "Login failed");
     }
 
     const tokens: AuthTokens = await response.json();
@@ -175,8 +200,25 @@ class AuthService {
     window.location.href = `${this.baseUrl}/auth/google?state=${encodeURIComponent(`web:${challenge}`)}`;
   }
 
-  async loginWithApple(): Promise<void> {
-    window.location.href = `${this.baseUrl}/auth/apple`;
+  /** Is this email taken? Sign-up asks before the last step */
+  async checkEmail(email: string): Promise<{ exists: boolean; hasPassword: boolean; hasGoogle: boolean; hasApple: boolean }> {
+    const response = await fetch(`${this.baseUrl}/auth/check-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
+    if (!response.ok) throw await authError(response, 'Failed to check the email');
+    return response.json();
+  }
+
+  /** The campus ambassador who told them about HoroHouse */
+  async useReferral(code: string): Promise<void> {
+    const response = await fetch(`${this.baseUrl}/student-profiles/referral`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.getAccessToken()}` },
+      body: JSON.stringify({ code }),
+    });
+    if (!response.ok) throw await authError(response, 'Failed to apply the code');
   }
 
   /**
@@ -190,8 +232,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || "Failed to send password reset email");
+      throw await authError(response, "Failed to send password reset email");
     }
 
     return response.json();
@@ -225,8 +266,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || "Failed to reset password");
+      throw await authError(response, "Failed to reset password");
     }
 
     return response.json();
@@ -385,6 +425,7 @@ class AuthService {
     };
 
     localStorage.setItem("user", JSON.stringify(normalisedUser));
+    void this.confirmAccess();
   }
 
   getAccessToken(): string | null {
@@ -408,6 +449,7 @@ class AuthService {
 
   private clearTokens(): void {
     if (typeof window === "undefined") return;
+    void fetch('/api/session', { method: 'DELETE', keepalive: true }).catch(() => undefined);
     localStorage.removeItem("accessToken");
     localStorage.removeItem("refreshToken");
     localStorage.removeItem("user");
@@ -467,8 +509,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || 'Failed to select role');
+      throw await authError(response, 'Failed to select role');
     }
 
     return response.json();
@@ -486,8 +527,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || 'Failed to set phone number');
+      throw await authError(response, 'Failed to set phone number');
     }
 
     return response.json();
@@ -504,8 +544,7 @@ class AuthService {
     });
 
     if (!response.ok) {
-      const error: ApiError = await response.json();
-      throw new Error(error.message || 'Failed to complete onboarding');
+      throw await authError(response, 'Failed to complete onboarding');
     }
 
     const tokens: AuthTokens = await response.json();

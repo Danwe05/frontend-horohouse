@@ -1,488 +1,119 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
+// Listings and people that were reported: warn, hide or suspend, or close the report. Oldest
+// first while they wait for a decision. Everything is on the card, like in the app.
+import Link from 'next/link';
+import { useState } from 'react';
+import { AdminShell, Tabs, useTeamAccess } from '@/components/admin/AdminShell';
+import { Body, Contact, Facts, More, Tag, askForm, black, card, red, soft, usePages, useTx, type Tone } from '@/components/admin/kit';
+import { reasonName, roleName } from '@/components/admin/words';
+import { Art } from '@/components/brand/Art';
+import { Face } from '@/components/dashboard/home/parts';
+import { done } from '@/components/feedback/notify';
 import { apiClient } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
-import {
-    Clock, CheckCircle2, XCircle, Search, Filter,
-    ChevronLeft, ChevronRight, MoreVertical, Trash2,
-    X, AlertTriangle, Loader2, RefreshCw, Eye,
-    Building2, MapPin, User, FileText, Check, LucideIcon
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
+import { sized } from '@/lib/img';
+import { toCard } from '@/lib/listing-card';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type ReportStatus = 'pending' | 'reviewed' | 'resolved' | 'dismissed';
-
-interface Reporter {
-    _id: string;
-    firstName: string;
-    lastName: string;
-    email?: string;
-    profilePicture?: string;
-}
-
-interface ReportedProperty {
-    _id: string;
-    title: string;
-    location: string;
-    currentPrice: number;
-    images: { url: string; isMain?: boolean }[];
-}
-
-interface Report {
-    _id: string;
-    reporter: Reporter;
-    property: ReportedProperty;
-    reason: string;
-    details?: string;
-    status: ReportStatus;
-    adminNotes?: string;
-    createdAt: string;
-}
-
-interface PaginatedReports {
-    data: Report[];
-    total: number;
-    page: number;
-    limit: number;
-}
-
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const STATUS_CONFIG: Record<ReportStatus, { label: string; color: string; bg: string; icon: LucideIcon; dot: string }> = {
-    pending: { label: 'Pending', color: 'text-amber-700', bg: 'bg-amber-50', icon: Clock, dot: 'bg-amber-400' },
-    reviewed: { label: 'Reviewed', color: 'text-blue-700', bg: 'bg-blue-50', icon: Eye, dot: 'bg-blue-500' },
-    resolved: { label: 'Resolved', color: 'text-emerald-700', bg: 'bg-emerald-50', icon: CheckCircle2, dot: 'bg-emerald-500' },
-    dismissed: { label: 'Dismissed', color: 'text-slate-700', bg: 'bg-slate-100', icon: XCircle, dot: 'bg-slate-400' },
-};
-
-function StatusBadge({ status }: { status: ReportStatus }) {
-    const cfg = STATUS_CONFIG[status] || STATUS_CONFIG.pending;
-    const Icon = cfg.icon;
-    return (
-        <span className={cn('inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-semibold', cfg.bg, cfg.color)}>
-            <span className={cn('w-1.5 h-1.5 rounded-full', cfg.dot)} />
-            <Icon className="w-3 h-3" />
-            {cfg.label}
-        </span>
-    );
-}
-
-function StatCard({ label, value, icon: Icon, color, subLabel, highlight }: any) {
-    return (
-        <Card className={cn(
-            'border-none -sm ring-1 ring-slate-200/60 hover:-md transition-all duration-300 group',
-            highlight && 'ring-amber-300/70 bg-amber-50/50'
-        )}>
-            <CardContent className="p-5 flex items-center gap-4">
-                <div className={cn('p-3 rounded-xl transition-transform group-hover:scale-110 duration-300', color)}>
-                    <Icon className="w-5 h-5" />
-                </div>
-                <div>
-                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</p>
-                    <p className={cn('text-2xl font-bold mt-0.5', highlight ? 'text-amber-700' : 'text-slate-900')}>{value}</p>
-                    {subLabel && <p className="text-[10px] text-slate-400 mt-0.5">{subLabel}</p>}
-                </div>
-            </CardContent>
-        </Card>
-    );
-}
-
-function PropertyThumbnail({ property }: { property: ReportedProperty }) {
-    if (!property) return <div className="w-14 h-10 rounded-lg flex-shrink-0 bg-slate-100 flex items-center justify-center"><Building2 className="w-5 h-5 text-slate-400" /></div>;
-    const mainImg = property.images?.find(i => i.isMain) || property.images?.[0];
-    if (mainImg?.url) {
-        return (
-            <div className="w-14 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-slate-100">
-                <img src={mainImg.url} alt={property.title} className="w-full h-full object-cover" />
-            </div>
-        );
-    }
-    return (
-        <div className="w-14 h-10 rounded-lg flex-shrink-0 bg-slate-100 flex items-center justify-center">
-            <Building2 className="w-5 h-5 text-slate-400" />
-        </div>
-    );
-}
-
-function formatLocation(loc: any) {
-    if (!loc) return 'N/A';
-    if (typeof loc === 'string') return loc;
-    // Handle GeoJSON-like objects: { type, coordinates }
-    if (loc.type && Array.isArray(loc.coordinates)) {
-        try {
-            if (loc.type === 'Point') {
-                const [lng, lat] = loc.coordinates;
-                return `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-            }
-            // For other geometry types, return the type name
-            return loc.type;
-        } catch (e) {
-            return 'N/A';
-        }
-    }
-    try { return String(loc); } catch { return 'N/A'; }
-}
-
-// ─── Row Action Menu ──────────────────────────────────────────────────────────
-
-interface ActionMenuProps {
-    report: Report;
-    onUpdateStatus: (status: ReportStatus) => void;
-    onViewDetail: () => void;
-    updating: boolean;
-}
-
-function ActionMenu({ report, onUpdateStatus, onViewDetail, updating }: ActionMenuProps) {
-    const [open, setOpen] = useState(false);
-    const ref = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        const handler = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-        document.addEventListener('mousedown', handler);
-        return () => document.removeEventListener('mousedown', handler);
-    }, []);
-
-    return (
-        <div className="relative flex items-center gap-1.5" ref={ref}>
-            <button
-                onClick={onViewDetail}
-                title="View Details"
-                className="p-1.5 rounded-md bg-blue-50 hover:bg-blue-100 text-blue-600 hover:text-blue-700 transition-colors cursor-pointer text-xs flex items-center gap-1 font-medium px-2.5"
-            >
-                <Eye className="w-3.5 h-3.5" /> View
-            </button>
-
-            {report.status === 'pending' && (
-                <button
-                    onClick={() => onUpdateStatus('resolved')}
-                    disabled={updating}
-                    title="Mark Resolved"
-                    className="p-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-600 hover:text-emerald-700 transition-colors cursor-pointer disabled:opacity-50"
-                >
-                    {updating ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                </button>
-            )}
-
-            <button onClick={() => setOpen(v => !v)} className="p-1.5 rounded-md hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer">
-                <MoreVertical className="w-4 h-4" />
-            </button>
-
-            {open && (
-                <div className="absolute right-0 mt-1 top-full w-48 bg-white rounded-xl -xl border border-slate-100 py-1 z-30 animate-in fade-in slide-in-from-top-2 duration-150">
-                    <div className="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">Change Status</div>
-                    {['pending', 'reviewed', 'resolved', 'dismissed'].map((status) => (
-                        report.status !== status && (
-                            <button
-                                key={status}
-                                onClick={() => { setOpen(false); onUpdateStatus(status as ReportStatus); }}
-                                disabled={updating}
-                                className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer capitalize"
-                            >
-                                <Check className={cn("w-3.5 h-3.5", report.status === status ? "opacity-100" : "opacity-0")} />
-                                Mark as {status}
-                            </button>
-                        )
-                    ))}
-                </div>
-            )}
-        </div>
-    );
-}
-
-// ─── Main Page ────────────────────────────────────────────────────────────────
+const post = (id: string, what: string, data: any) => apiClient.request({ method: 'POST', url: `/reports/${id}/${what}`, data });
 
 export default function AdminReportsPage() {
-    const { user: currentUser } = useAuth();
-    const router = useRouter();
+  const { tx, day, lang } = useTx();
+  const { can } = useTeamAccess();
+  const [state, setState] = useState<'open' | 'closed'>('open');
+  const [waiting, setWaiting] = useState<number>();
+  const list = usePages<any>(async (page) => {
+    const r: any = await apiClient.getAdminReports({ page, limit: 20, state });
+    setWaiting(r?.openCount);
+    return { items: r?.data ?? [], total: r?.total, pages: Math.ceil((r?.total ?? 0) / 20) };
+  }, state);
 
-    useEffect(() => {
-        if (currentUser && currentUser.role !== 'admin') router.push('/dashboard');
-    }, [currentUser, router]);
+  const warn = (r: any) => askForm({
+    title: r.reportedUser ? tx('Warn this person', 'Avertir cette personne') : tx('Warn the owner', 'Avertir le propriétaire'),
+    body: r.reportedUser ? tx('They get this as a notification. The report stays open.', 'La personne le reçoit en notification. Le signalement reste ouvert.') : tx('They get this by notification and email. The report stays open.', 'Le propriétaire le reçoit par notification et e-mail. Le signalement reste ouvert.'),
+    yes: tx('Send', 'Envoyer'),
+    fields: [
+      { key: 'severity', label: tx('How serious?', 'Quelle gravité ?'), kind: 'choice', options: [{ value: 'warning', label: tx('Warning', 'Avertissement') }, { value: 'final_warning', label: tx('Last warning', 'Dernier avertissement') }] },
+      { key: 'message', label: tx('Your message', 'Votre message'), kind: 'area', required: true, min: 3, max: 2000 },
+    ],
+    run: async (v) => { await apiClient.warnPropertyOwner(r._id, { message: v.message, severity: v.severity as 'warning' }); done('Warning sent', 'Avertissement envoyé'); list.reload(); },
+  });
+  const hide = (r: any) => askForm({
+    title: tx('Hide this listing', 'Masquer cette annonce'), yes: tx('Hide', 'Masquer'), danger: true,
+    body: tx('Guests can no longer find or book it, and the owner can’t turn it back on. Existing bookings stay as they are. You can bring it back from Listings.', 'Les voyageurs ne peuvent plus la trouver ni la réserver, et le propriétaire ne peut pas la réactiver. Les réservations existantes ne changent pas. Vous pouvez la rétablir depuis Annonces.'),
+    fields: [{ key: 'reason', label: tx('Reason (the owner will see this)', 'Motif (le propriétaire le verra)'), kind: 'area', required: true, min: 3, max: 500 }],
+    run: async (v) => { await post(r._id, 'hide-listing', { reason: v.reason }); done('Listing hidden. The owner was told.', 'Annonce masquée. Le propriétaire est prévenu.'); list.reload(); },
+  });
+  const suspend = (r: any) => askForm({
+    title: tx('Suspend this account', 'Suspendre ce compte'), yes: tx('Suspend', 'Suspendre'), danger: true,
+    body: tx('They are signed out, can’t sign in again and their listings are hidden. Existing bookings stay as they are. You can open the account again from Users.', 'La personne est déconnectée, ne peut plus se connecter et ses annonces sont masquées. Les réservations existantes ne changent pas. Vous pouvez rouvrir le compte depuis Utilisateurs.'),
+    fields: [{ key: 'reason', label: tx('Reason (for the team)', 'Motif (pour l’équipe)'), kind: 'area', required: true, min: 3, max: 500 }],
+    run: async (v) => { await post(r._id, 'suspend-user', { reason: v.reason }); done('Account suspended', 'Compte suspendu'); list.reload(); },
+  });
+  const close = (r: any) => askForm({
+    title: tx('Close this report', 'Clore ce signalement'), yes: tx('Close', 'Clore'),
+    fields: [
+      { key: 'status', label: tx('What came out of it?', 'Quel est le résultat ?'), kind: 'choice', value: r.status === 'reviewed' ? 'resolved' : 'dismissed', options: [{ value: 'dismissed', label: tx('Nothing wrong', 'Rien à signaler') }, { value: 'resolved', label: tx('Dealt with', 'Réglé') }] },
+      { key: 'note', label: tx('Note for the team (optional)', 'Note pour l’équipe (facultatif)'), kind: 'area', max: 500 },
+    ],
+    run: async (v) => { await apiClient.updateReportStatus(r._id, { status: v.status, adminNotes: v.note || undefined }); done('Report closed', 'Signalement clos'); list.reload(); },
+  });
+  const word: Record<string, [string, Tone]> = { pending: [tx('New', 'Nouveau'), 'wait'], reviewed: [tx('Warned', 'Averti'), 'plain'], resolved: [tx('Dealt with', 'Réglé'), 'good'], dismissed: [tx('Nothing wrong', 'Rien à signaler'), 'plain'] };
 
-    const [stats, setStats] = useState({ total: 0, pending: 0, resolved: 0, dismissed: 0 });
-    const [reports, setReports] = useState<Report[]>([]);
-    const [total, setTotal] = useState(0);
-    const [totalPages, setTotalPages] = useState(1);
-    const [page, setPage] = useState(1);
-    const [limit, setLimit] = useState(15);
-    const [statusFilter, setStatusFilter] = useState<string>('all');
-    const [loading, setLoading] = useState(true);
-    const [updatingId, setUpdatingId] = useState<string | null>(null);
-
-    const fetchReports = useCallback(async (p = page) => {
-        setLoading(true);
-        try {
-            const params: any = { page: p, limit };
-            if (statusFilter !== 'all') params.status = statusFilter;
-
-            const data: PaginatedReports = await apiClient.getAdminReports(params);
-            setReports(data.data ?? []);
-            setTotal(data.total ?? 0);
-            setTotalPages(Math.ceil((data.total || 0) / limit) || 1);
-            setPage(data.page ?? p);
-        } catch (e) { console.error(e); }
-        finally { setLoading(false); }
-    }, [page, limit, statusFilter]);
-
-    const fetchStats = useCallback(async () => {
-        try {
-            const result = await apiClient.getAdminReportStats();
-            setStats(result);
-        } catch (e) { console.error(e); }
-    }, []);
-
-    useEffect(() => { fetchStats(); }, []);
-    useEffect(() => { fetchReports(page); }, [page, limit, statusFilter]);
-
-    const handleUpdateStatus = async (reportId: string, status: ReportStatus) => {
-        setUpdatingId(reportId);
-        try {
-            await apiClient.updateReportStatus(reportId, { status });
-            toast.success(`Report marked as ${status}`);
-            await Promise.all([fetchReports(page), fetchStats()]);
-        } catch (e: any) {
-            toast.error(e?.response?.data?.message || 'Failed to update report');
-        } finally {
-            setUpdatingId(null);
-        }
-    };
-
-    const SkeletonRow = () => (
-        <tr className="animate-pulse">
-            {[...Array(6)].map((_, i) => (
-                <td key={i} className="px-4 py-3.5">
-                    <div className="h-4 bg-slate-200 rounded-md" style={{ width: `${55 + (i * 8) % 40}%` }} />
-                </td>
-            ))}
-        </tr>
-    );
-
-    return (
-        <SidebarProvider>
-            <div className="flex min-h-screen w-full bg-[#f8fafc]">
-                <AppSidebar />
-                <SidebarInset className="bg-transparent">
-                    <NavDash />
-                    <div className="p-4 md:p-6 lg:p-8 space-y-6">
-
-                        {/* ── Header ── */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div>
-                                <div className="flex items-center gap-2.5 mb-1">
-                                    <div className="p-2 bg-red-50 rounded-lg">
-                                        <AlertTriangle className="w-5 h-5 text-red-600" />
-                                    </div>
-                                    <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">Reported Properties</h1>
-                                    <Badge className="bg-red-100 text-red-700 border-none hover:bg-red-100 text-xs">Admin</Badge>
-                                </div>
-                                <p className="text-slate-500 text-sm">Review, investigate, and resolve issues reported by users about properties.</p>
-                            </div>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => { fetchReports(page); fetchStats(); }}
-                                className="gap-2 self-start sm:self-auto"
-                            >
-                                <RefreshCw className="w-4 h-4" /> Refresh
-                            </Button>
-                        </div>
-
-                        {/* ── Stats ── */}
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                            <StatCard label="Total Reports" value={stats.total} icon={FileText} color="bg-blue-50 text-blue-600" />
-                            <StatCard label="Pending Review" value={stats.pending} icon={Clock} color="bg-amber-50 text-amber-600" highlight={stats.pending > 0} subLabel={stats.pending > 0 ? 'Needs attention' : 'All clear'} />
-                            <StatCard label="Resolved" value={stats.resolved} icon={CheckCircle2} color="bg-emerald-50 text-emerald-600" />
-                            <StatCard label="Dismissed" value={stats.dismissed} icon={XCircle} color="bg-slate-100 text-slate-600" />
-                        </div>
-
-                        {/* ── Filters ── */}
-                        <div className="flex flex-col sm:flex-row gap-3 flex-wrap">
-                            <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
-                                <SelectTrigger className="w-full sm:w-[170px] bg-white border-slate-200 -sm">
-                                    <Filter className="w-4 h-4 mr-2 text-slate-400" />
-                                    <SelectValue placeholder="All Status" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Status</SelectItem>
-                                    <SelectItem value="pending">Pending</SelectItem>
-                                    <SelectItem value="reviewed">Reviewed</SelectItem>
-                                    <SelectItem value="resolved">Resolved</SelectItem>
-                                    <SelectItem value="dismissed">Dismissed</SelectItem>
-                                </SelectContent>
-                            </Select>
-
-                            <div className="ml-auto">
-                                <Select value={String(limit)} onValueChange={v => { setLimit(Number(v)); setPage(1); }}>
-                                    <SelectTrigger className="w-full sm:w-[120px] bg-white border-slate-200 -sm">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="15">15 / page</SelectItem>
-                                        <SelectItem value="25">25 / page</SelectItem>
-                                        <SelectItem value="50">50 / page</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        </div>
-
-                        {/* ── Table ── */}
-                        <div className="bg-white rounded-2xl border border-slate-200/80 -sm overflow-hidden">
-                            <div className="overflow-x-auto">
-                                <table className="w-full text-sm">
-                                    <thead>
-                                        <tr className="border-b border-slate-100 bg-slate-50/70">
-                                            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Property</th>
-                                            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Reported By</th>
-                                            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Reason</th>
-                                            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                                            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Date</th>
-                                            <th className="text-left px-4 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider w-32">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-slate-50">
-                                        {loading ? (
-                                            [...Array(Math.min(limit, 8))].map((_, i) => <SkeletonRow key={i} />)
-                                        ) : reports.length === 0 ? (
-                                            <tr>
-                                                <td colSpan={6} className="py-16 text-center">
-                                                    <FileText className="w-12 h-12 mx-auto text-slate-300 mb-3" />
-                                                    <p className="text-slate-500 font-semibold">No reports found</p>
-                                                    <p className="text-slate-400 text-xs mt-1">Try adjusting your filters.</p>
-                                                </td>
-                                            </tr>
-                                        ) : reports.map(report => {
-                                            const isUpdating = updatingId === report._id;
-                                            return (
-                                                <tr
-                                                    key={report._id}
-                                                    className={cn(
-                                                        'hover:bg-slate-50/70 transition-colors duration-150',
-                                                        report.status === 'pending' && 'bg-amber-50/30 hover:bg-amber-50/60',
-                                                    )}
-                                                >
-                                                    {/* Property */}
-                                                    <td className="px-4 py-3.5">
-                                                        <div className="flex items-center gap-3">
-                                                            <PropertyThumbnail property={report.property} />
-                                                            <div className="min-w-0">
-                                                                <p className="font-semibold text-slate-900 truncate max-w-[180px]">
-                                                                    {report.property?.title || 'Unknown Property'}
-                                                                </p>
-                                                                <div className="flex items-center gap-1.5 text-slate-600 text-[10px] mt-0.5">
-                                                                    <MapPin className="w-3 h-3 text-slate-400 flex-shrink-0" />
-                                                                    <span className="truncate max-w-[120px]">{formatLocation(report.property?.location)}</span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                    </td>
-
-                                                    {/* Reporter */}
-                                                    <td className="px-4 py-3.5">
-                                                        {report.reporter ? (
-                                                            <div className="flex items-center gap-2">
-                                                                <div className="w-6 h-6 rounded-full bg-slate-200 overflow-hidden flex-shrink-0">
-                                                                    {report.reporter.profilePicture ? (
-                                                                        <img src={report.reporter.profilePicture} alt={report.reporter.firstName} className="w-full h-full object-cover" />
-                                                                    ) : (
-                                                                        <div className="w-full h-full flex items-center justify-center text-[10px] font-bold text-slate-500">
-                                                                            {report.reporter.firstName?.charAt(0).toUpperCase()}
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <p className="text-xs font-medium text-slate-800 truncate max-w-[120px]">{`${report.reporter.firstName} ${report.reporter.lastName}`}</p>
-                                                                    <p className="text-[10px] text-slate-400 truncate max-w-[120px]">{report.reporter.email}</p>
-                                                                </div>
-                                                            </div>
-                                                        ) : (
-                                                            <span className="text-slate-400 text-xs">Unknown User</span>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Reason */}
-                                                    <td className="px-4 py-3.5">
-                                                        <span className="font-medium text-slate-700 text-xs border border-slate-200 bg-slate-50 px-2 py-0.5 rounded">
-                                                            {report.reason}
-                                                        </span>
-                                                        {report.details && (
-                                                            <p className="text-[10px] text-slate-500 mt-1 max-w-[150px] truncate" title={report.details}>
-                                                                {report.details}
-                                                            </p>
-                                                        )}
-                                                    </td>
-
-                                                    {/* Status */}
-                                                    <td className="px-4 py-3.5">
-                                                        <StatusBadge status={report.status} />
-                                                    </td>
-
-                                                    {/* Date */}
-                                                    <td className="px-4 py-3.5">
-                                                        <p className="text-xs text-slate-500">
-                                                            {new Date(report.createdAt).toLocaleDateString()}
-                                                        </p>
-                                                    </td>
-
-                                                    {/* Actions */}
-                                                    <td className="px-4 py-3.5">
-                                                        <ActionMenu
-                                                            report={report}
-                                                            onUpdateStatus={(status) => handleUpdateStatus(report._id, status)}
-                                                            onViewDetail={() => router.push(`/dashboard/admin/reports/${report._id}`)}
-                                                            updating={isUpdating}
-                                                        />
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            {/* ── Pagination ── */}
-                            {!loading && reports.length > 0 && (
-                                <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50/50">
-                                    <p className="text-xs text-slate-500">
-                                        Showing <span className="font-semibold text-slate-700">{(page - 1) * limit + 1}–{Math.min(page * limit, total)}</span> of <span className="font-semibold text-slate-700">{total}</span> reports
-                                    </p>
-                                    <div className="flex items-center gap-1.5">
-                                        <Button
-                                            variant="outline" size="sm"
-                                            disabled={page === 1}
-                                            onClick={() => setPage(p => Math.max(1, p - 1))}
-                                            className="h-8 w-8 p-0"
-                                        >
-                                            <ChevronLeft className="w-4 h-4" />
-                                        </Button>
-                                        <p className="text-xs font-medium text-slate-600 px-2">Page {page} of {totalPages}</p>
-                                        <Button
-                                            variant="outline" size="sm"
-                                            disabled={page === totalPages}
-                                            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-                                            className="h-8 w-8 p-0"
-                                        >
-                                            <ChevronRight className="w-4 h-4" />
-                                        </Button>
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </SidebarInset>
-            </div>
-        </SidebarProvider>
-    );
+  return (
+    <AdminShell title={tx('Reports', 'Signalements')} sub={tx('Listings and people reported by others.', 'Annonces et personnes signalées par d’autres.')} area="reports">
+      <Tabs value={state} onChange={setState} items={[{ key: 'open', label: tx('To review', 'À examiner'), count: waiting }, { key: 'closed', label: tx('Closed', 'Clos') }]} />
+      <Body of={list} none={!list.items?.length} art="target" empty={state === 'open' ? tx('No report to review', 'Aucun signalement à examiner') : tx('No closed report yet', 'Aucun signalement clos')} height={220}>
+        <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+          {list.items?.map((r) => {
+            const home = r.property; const person = r.reportedUser; const isOpen = r.status === 'pending' || r.status === 'reviewed';
+            const hidden = home?.approvalStatus === 'rejected'; const photo = home && toCard(home).images[0]; const others = (r.openOnListing ?? 1) - 1;
+            const about = (
+              <>
+                {person ? <Face name={person.name ?? '?'} photo={person.profilePicture} size={56} />
+                  : photo ? <img src={sized(photo, 160)} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white"><Art name="house" size={40} /></span>}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold">{person ? person.name ?? person.email ?? '–' : home ? home.title : tx('This listing no longer exists', 'Cette annonce n’existe plus')}</span>
+                  <span className="block truncate text-[14px] text-ink-muted">{person ? roleName(person.role, tx) : [home?.city, hidden && tx('hidden', 'masquée')].filter(Boolean).join(' · ')}{person?.isActive === false && ` · ${tx('suspended', 'suspendu')}`}</span>
+                </span>
+              </>
+            );
+            const href = person ? (can('users') ? `/${lang}/dashboard/admin/users/${person._id}` : null) : home && !hidden ? `/${lang}/properties/${home._id}` : null;
+            const box = 'mt-4 flex items-center gap-4 rounded-[20px] bg-surface-alt p-3';
+            return (
+              <article key={r._id} className={card}>
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="text-[17px] font-bold leading-snug">{reasonName(r.reason, tx)}</h2>
+                  {word[r.status] && <Tag tone={word[r.status][1]}>{word[r.status][0]}</Tag>}
+                </div>
+                {href ? <Link href={href} className={`${box} transition-colors hover:bg-surface-hover`}>{about}</Link> : <div className={box}>{about}</div>}
+                {isOpen && others > 0 && <p className="mt-3 text-[14px] font-semibold text-[#B25E02]">{tx(`${others} other open report${others > 1 ? 's' : ''} on this listing`, `${others} autre${others > 1 ? 's' : ''} signalement${others > 1 ? 's' : ''} ouvert${others > 1 ? 's' : ''} sur cette annonce`)}</p>}
+                {r.details && <p className="mt-4 whitespace-pre-line break-words text-[15px] leading-6">{r.details}</p>}
+                {!!r.evidence?.length && (
+                  <div className="mt-4 rounded-[20px] border border-line p-4">
+                    <p className="mb-2 text-[13px] text-ink-muted">{tx('Last messages', 'Derniers messages')}</p>
+                    <ul className="max-h-[240px] space-y-1.5 overflow-y-auto text-[14px] leading-5">
+                      {r.evidence.map((m: any, i: number) => <li key={i} className={m.reported ? 'text-destructive' : undefined}><b>{(m.byReported ? person?.name : r.reporter?.name) ?? '–'}:</b> <span className="break-words">{m.text}</span></li>)}
+                    </ul>
+                  </div>
+                )}
+                <Facts className="mt-4" items={[
+                  [tx('Owner', 'Propriétaire'), home && <Contact key="o" of={home.ownerId} />], [tx('Contact', 'Contact'), person && <Contact key="p" of={person} />],
+                  [tx('Reported by', 'Signalé par'), <Contact key="r" of={r.reporter} />], [tx('Date', 'Date'), day(r.createdAt)], [tx('Team’s note', 'Note de l’équipe'), r.adminNotes],
+                ]} />
+                {isOpen && (
+                  <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
+                    {(person || home) && <button type="button" onClick={() => warn(r)} className={black}>{person ? tx('Warn', 'Avertir') : tx('Warn the owner', 'Avertir le propriétaire')}</button>}
+                    {home && !hidden && <button type="button" onClick={() => hide(r)} className={red}>{tx('Hide the listing', 'Masquer l’annonce')}</button>}
+                    {person && person.isActive !== false && person.role !== 'admin' && <button type="button" onClick={() => suspend(r)} className={red}>{tx('Suspend', 'Suspendre')}</button>}
+                    <button type="button" onClick={() => close(r)} className={soft}>{tx('Close the report', 'Clore')}</button>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+        <More list={list} />
+      </Body>
+    </AdminShell>
+  );
 }

@@ -1,18 +1,13 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { useState, useRef, useCallback } from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { Button } from '@/components/ui/button';
 import { apiClient } from '@/lib/api';
 import {
-  Loader2,
-  Upload,
-  ShieldCheck,
-  Image as ImageIcon,
-  X,
-  CheckCircle2,
-  AlertCircle,
-} from 'lucide-react';
+  Upload, ShieldCheck, Image as ImageIcon, X, CheckCircle2, AlertCircle,
+} from '@/components/icons';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -116,10 +111,10 @@ export function StudentIdUploadStep() {
           transition={{ duration: 0.4 }}
         >
           <div className="mb-10">
-            <h2 className="text-[32px] sm:text-[36px] font-semibold text-[#222222] tracking-tight mb-2">
+            <h2 className="text-[32px] sm:text-[36px] font-semibold text-ink tracking-tight mb-2">
               Verify your student ID
             </h2>
-            <p className="text-[16px] text-[#717171] leading-relaxed max-w-2xl">
+            <p className="text-[16px] text-ink-muted leading-relaxed max-w-2xl">
               Upload a photo of your university ID card to unlock the roommate pool and student-verified listings. Usually approved within 24 hours.
             </p>
           </div>
@@ -151,21 +146,21 @@ export function StudentIdUploadStep() {
                   className={cn(
                     "relative cursor-pointer rounded-2xl border border-dashed p-10 flex flex-col items-center justify-center gap-4 text-center transition-colors duration-200 min-h-[280px]",
                     isDragging
-                      ? "border-[#222222] bg-[#F7F7F7]"
-                      : "border-[#B0B0B0] bg-white hover:bg-[#F7F7F7]"
+                      ? "border-ink bg-surface-alt"
+                      : "border-field bg-white hover:bg-surface-alt"
                   )}
                 >
-                  <div className="w-16 h-16 rounded-full bg-[#EBEBEB] flex items-center justify-center">
-                    <Upload className="w-7 h-7 text-[#222222] stroke-[1.5]" />
+                  <div className="w-16 h-16 rounded-full bg-line flex items-center justify-center">
+                    <Upload className="w-7 h-7 text-ink stroke-[1.5]" />
                   </div>
                   <div>
-                    <p className="text-[16px] font-semibold text-[#222222]">
+                    <p className="text-[16px] font-semibold text-ink">
                       Drag your ID here, or{' '}
                       <span className="underline underline-offset-2">
                         browse files
                       </span>
                     </p>
-                    <p className="text-[14px] text-[#717171] mt-1">
+                    <p className="text-[14px] text-ink-muted mt-1">
                       JPEG, PNG, WebP, HEIC — max {MAX_SIZE_MB} MB
                     </p>
                   </div>
@@ -177,7 +172,7 @@ export function StudentIdUploadStep() {
                   initial={{ opacity: 0, scale: 0.98 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
-                  className="relative rounded-2xl overflow-hidden border border-[#DDDDDD] bg-[#F7F7F7]"
+                  className="relative rounded-2xl overflow-hidden border border-line bg-surface-alt"
                 >
                   <div className="relative">
                     <img
@@ -189,27 +184,27 @@ export function StudentIdUploadStep() {
                     {/* Overlay badges */}
                     <div className="absolute top-4 right-4 flex gap-2">
                       {uploaded && (
-                        <span className="flex items-center gap-1.5 bg-[#222222] text-white text-[13px] font-semibold px-3 py-1.5 rounded-full shadow-md">
+                        <span className="flex items-center gap-1.5 bg-ink text-white text-[13px] font-semibold px-3 py-1.5 rounded-full shadow-md">
                           <CheckCircle2 className="w-4 h-4" />
                           Uploaded
                         </span>
                       )}
                       <button aria-label={t('a11y.clear')}
                         onClick={clearFile}
-                        className="bg-white hover:bg-[#F7F7F7] shadow-md rounded-full p-2 transition-colors focus:outline-none"
+                        className="bg-white hover:bg-surface-alt shadow-md rounded-full p-2 transition-colors focus:outline-none"
                       >
-                        <X className="w-5 h-5 text-[#222222]" />
+                        <X className="w-5 h-5 text-ink" />
                       </button>
                     </div>
                   </div>
 
                   {/* File name bar */}
-                  <div className="px-5 py-4 flex items-center gap-3 border-t border-[#DDDDDD] bg-white">
-                    <ImageIcon className="w-5 h-5 text-[#717171] shrink-0" />
-                    <span className="text-[15px] font-medium text-[#222222] truncate flex-1">
+                  <div className="px-5 py-4 flex items-center gap-3 border-t border-line bg-white">
+                    <ImageIcon className="w-5 h-5 text-ink-muted shrink-0" />
+                    <span className="text-[15px] font-medium text-ink truncate flex-1">
                       {file?.name}
                     </span>
-                    <span className="text-[14px] text-[#717171] shrink-0">
+                    <span className="text-[14px] text-ink-muted shrink-0">
                       {(file!.size / 1024 / 1024).toFixed(1)} MB
                     </span>
                   </div>
@@ -222,7 +217,7 @@ export function StudentIdUploadStep() {
               <motion.div
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="mt-4 flex items-start gap-2 text-[#C2410C] text-[14px] font-medium bg-[#FFF7ED] border border-[#C2410C]/20 rounded-xl p-4"
+                className="mt-4 flex items-start gap-2 text-[#C2410C] text-[14px] font-medium bg-[#FFF7ED] border border-[#C2410C]/20 rounded-2xl p-4"
               >
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
                 <span>{uploadError}</span>
@@ -241,11 +236,11 @@ export function StudentIdUploadStep() {
                   <Button
                     onClick={handleUpload}
                     disabled={isUploading}
-                    className="w-full sm:w-auto h-12 px-8 bg-[#222222] hover:bg-black text-white rounded-lg font-semibold text-[16px] transition-colors"
+                    className="w-full sm:w-auto h-12 px-8 bg-ink hover:bg-black text-white rounded-full font-semibold text-[16px] transition-colors"
                   >
                     {isUploading ? (
                       <>
-                        <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                        <Loader className="text-current mr-2" />
                         Uploading...
                       </>
                     ) : (
@@ -260,7 +255,7 @@ export function StudentIdUploadStep() {
             </AnimatePresence>
 
             {/* Skip hint */}
-            <p className="text-[14px] text-[#717171] mt-6">
+            <p className="text-[14px] text-ink-muted mt-6">
               You can skip this step and upload your ID later from your student profile — some features will be locked until verified.
             </p>
           </div>
@@ -268,17 +263,17 @@ export function StudentIdUploadStep() {
       </div>
 
       {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#DDDDDD] p-4 sm:p-6 z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4 sm:p-6 z-50">
         <div className="max-w-[850px] mx-auto flex items-center justify-between">
           <button
             onClick={prevStep}
-            className="text-[16px] font-semibold text-[#222222] underline hover:text-[#717171] transition-colors focus:outline-none"
+            className="text-[16px] font-semibold text-ink underline hover:text-ink-muted transition-colors focus:outline-none"
           >
             Back
           </button>
           <Button
             onClick={nextStep}
-            className="h-12 px-8 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
+            className="h-12 px-8 rounded-full bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
           >
             {uploaded ? 'Next' : 'Skip for now'}
           </Button>

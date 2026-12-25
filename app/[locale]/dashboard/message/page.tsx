@@ -1,157 +1,50 @@
 'use client';
 
-import Navbar from '@/components/layout/Navbar';
-import { MessagesList } from '@/components/chat/MessagesList';
+// Messages: list at the left and conversation at the right; on phones one, then the other.
+import { useContext, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { isEarner } from '@/components/account/me';
+import { LoginFirst, Skeleton, useSignedIn } from '@/components/account/ui';
 import { ChatThread } from '@/components/chat/ChatThread';
-import { ChatDetailsSidebar } from '@/components/chat/ChatDetailsSidebar';
-
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
-import { MessageCircle, Loader2 } from 'lucide-react';
-import { useAuth } from '@/contexts/AuthContext';
-import { ChatProvider } from '@/contexts/ChatContext';
-import { useLanguage } from '@/contexts/LanguageContext';
+import { MessagesList } from '@/components/chat/MessagesList';
+import Navbar from '@/components/layout/Navbar';
+import { ChatContext } from '@/contexts/ChatContext';
+import apiClient from '@/lib/api';
+import { useAppText } from '@/lib/app-text';
+import { cn } from '@/lib/utils';
 
 export default function MessagesPage() {
-  const { user, isAuthenticated, isLoading } = useAuth();
-  const router = useRouter();
-  const [token, setToken] = useState<string | null>(null);
-  const [showMobileThread, setShowMobileThread] = useState(false);
-  const [isInitializing, setIsInitializing] = useState(true);
-  const { t } = useLanguage();
-  const s = (t as any)?.messages || {};
+  const { t } = useAppText();
+  const { ready, user } = useSignedIn();
+  const chat = useContext(ChatContext);
+  const wanted = useSearchParams().get('conversation');
+  const [open, setOpen] = useState(false);
+  const me = String(user?.id ?? user?._id ?? '');
+  const choose = chat?.setActiveConversation;
 
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
-
+  // ?conversation=<id>: from a reservation or a notification
   useEffect(() => {
-    console.group('📱 Messages Page Initialization');
-    console.log('State:', {
-      isLoading,
-      isAuthenticated,
-      hasUser: !!user,
-      userId: user?.id,
-      hasToken: !!token,
-      apiUrl,
-    });
-    console.groupEnd();
+    if (!wanted || !me || !choose) return;
+    let on = true;
+    apiClient.getConversation(wanted).then((r: any) => { const c = r?.conversation ?? r; if (on && c?._id) { choose(c); setOpen(true); } }).catch(() => undefined);
+    return () => { on = false; };
+  }, [wanted, me, choose]);
+  // Gone from this page: new messages are announced again
+  useEffect(() => () => choose?.(null), [choose]);
 
-    // Wait for auth to finish loading
-    if (isLoading) {
-      console.log('⏳ Auth still loading...');
-      return;
-    }
-
-    // Redirect if not authenticated
-    if (!isAuthenticated || !user) {
-      console.log('❌ Not authenticated, redirecting to login');
-      router.push('/auth/login?redirect=/dashboard/message');
-      return;
-    }
-
-    // Get token from localStorage
-    if (typeof window !== 'undefined') {
-      const accessToken = localStorage.getItem('accessToken');
-      console.log('🔑 Access Token:', accessToken ? `${accessToken.substring(0, 20)}...` : 'Not found');
-
-      if (!accessToken) {
-        console.log('❌ No access token, redirecting to login');
-        router.push('/auth/login?redirect=/dashboard/message');
-        return;
-      }
-
-      setToken(accessToken);
-      setIsInitializing(false);
-      console.log('✅ Messages page initialized successfully');
-    }
-  }, [isAuthenticated, isLoading, router, user]);
-
-  // Show loading while checking auth or getting token
-  if (isLoading || isInitializing) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-white">
-        <Loader2 className="w-8 h-8 animate-spin text-[#222222] mb-4 stroke-[2.5]" />
-        <p className="text-[15px] font-semibold text-[#222222]">{s.loadingMessages || 'Loading messages...'}</p>
-      </div>
-    );
-  }
-
-  // Show error if not authenticated
-  if (!isAuthenticated || !user) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen bg-white px-6 text-center">
-        <div className="w-16 h-16 bg-[#F7F7F7] rounded-full flex items-center justify-center mb-6 border border-[#EBEBEB]">
-          <MessageCircle className="h-8 w-8 text-[#222222] stroke-[1.5]" />
-        </div>
-        <h2 className="text-[22px] font-semibold text-[#222222] mb-2">{s.authRequired || 'Authentication required'}</h2>
-        <p className="text-[15px] text-[#717171] mb-8 max-w-sm">
-          {s.pleaseLogin || 'Please log in to view your messages and communicate with hosts or tenants.'}
-        </p>
-        <button
-          onClick={() => router.push('/auth/login?redirect=/dashboard/message')}
-          className="h-12 px-8 bg-[#222222] hover:bg-black text-white rounded-lg font-semibold text-[15px] transition-colors active:scale-[0.98]"
-        >
-          {s.goToLogin || 'Go to login'}
-        </button>
-      </div>
-    );
-  }
-
-  // Show error if no token
-  if (!token) {
-    return (
-      <div className="flex flex-col items-center justify-center h-screen bg-white px-6 text-center">
-        <div className="w-16 h-16 bg-[#F7F7F7] rounded-full flex items-center justify-center mb-6 border border-[#EBEBEB]">
-          <MessageCircle className="h-8 w-8 text-[#222222] stroke-[1.5]" />
-        </div>
-        <h2 className="text-[22px] font-semibold text-[#222222] mb-2">{s.authError || 'Session expired'}</h2>
-        <p className="text-[15px] text-[#717171] mb-8 max-w-sm">
-          {s.sessionExpired || 'Your session has expired. Please log in again to continue messaging.'}
-        </p>
-        <button
-          onClick={() => router.push('/auth/login?redirect=/dashboard/message')}
-          className="h-12 px-8 bg-[#222222] hover:bg-black text-white rounded-lg font-semibold text-[15px] transition-colors active:scale-[0.98]"
-        >
-          {s.goToLogin || 'Go to login'}
-        </button>
-      </div>
-    );
-  }
-
-  // Render with ChatProvider and Navbar for full-width layout
   return (
-    <div className="flex flex-col h-screen w-full overflow-hidden bg-white relative">
-      <div className="shrink-0 relative z-50 border-b border-[#EBEBEB]">
-        <Navbar showOnlyWhenAuthenticated={true} />
-      </div>
-      
-      {/* Space for fixed Navbar (h-[80px]) */}
-      <div className="flex-1 flex overflow-hidden w-full relative pt-[80px]">
-        <ChatProvider token={token} apiUrl={apiUrl} currentUser={user}>
-          <div className="flex w-full h-full">
-            
-            {/* Mobile View Slider Container */}
-            <div 
-              className={`flex w-[200vw] h-full transition-transform duration-300 ease-out md:w-full md:transition-none ${
-                showMobileThread ? "-translate-x-[100vw] md:translate-x-0" : "translate-x-0"
-              }`}
-            >
-              {/* Left Column: Messages List */}
-              <div className="w-[100vw] md:w-[350px] lg:w-[380px] h-full shrink-0 border-r border-[#EBEBEB] bg-white">
-                <MessagesList onConversationSelect={() => setShowMobileThread(true)} />
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-white text-ink">
+      <Navbar showOnlyWhenAuthenticated />
+      <main className="min-h-0 flex-1 pt-[80px]">
+        {ready && !user ? <LoginFirst art="chat" title={t('messages.login_title')} sub={t('messages.login_body')} />
+          : !ready || !chat ? <div className="mx-auto max-w-[1120px] p-6"><Skeleton rows={5} height={76} /></div>
+            : (
+              <div className="flex h-full">
+                <div className="h-full w-full shrink-0 border-r border-line md:w-[340px] lg:w-[380px]"><MessagesList me={me} onOpen={() => setOpen(true)} /></div>
+                <div className={cn('min-w-0 flex-1 bg-white max-md:fixed max-md:inset-0 max-md:z-[70]', !open && 'max-md:hidden')}><ChatThread me={me} isHost={isEarner(user?.role)} onBack={() => { setOpen(false); choose?.(null); }} /></div>
               </div>
-
-              {/* Middle Column: Chat Thread */}
-              <div className="w-[100vw] md:w-auto md:flex-1 h-full shrink-0 min-w-0 bg-white">
-                <ChatThread onBack={() => setShowMobileThread(false)} />
-              </div>
-            </div>
-            
-            {/* Right Column: Details Sidebar */}
-            <ChatDetailsSidebar />
-            
-          </div>
-        </ChatProvider>
-      </div>
+            )}
+      </main>
     </div>
   );
 }

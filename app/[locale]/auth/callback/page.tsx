@@ -1,10 +1,14 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import { COOKIE_AUTH, COOKIE_MARKER } from '@/lib/authMode';
-import React, { useEffect, useState, Suspense, useMemo } from 'react';
+import React, { useEffect, useRef, useState, Suspense, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, CheckCircle, XCircle } from 'lucide-react';
+
+import { AuthShell, BlackButton } from '@/components/auth/AuthShell';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { homeFor, takeNext } from '@/lib/after-auth';
+import { useAppText } from '@/lib/app-text';
 import { useAuth } from '@/contexts/AuthContext';
 
 // Optimize JWT decoding - moved outside component
@@ -35,11 +39,14 @@ const storeAuthData = (token: string, refreshToken: string, user: any) => {
 
 const AuthCallbackContent = () => {
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
-  const [message, setMessage] = useState('Processing authentication...');
 
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login } = useAuth();
+  const { t } = useAppText();
+  const { language } = useLanguage();
+  // The code works once, and cleaning the address below would run this again without it
+  const started = useRef(false);
 
   // Memoize search params to avoid unnecessary re-renders
   // Only a one-time code arrives here; tokens in the URL are ignored (a crafted link
@@ -50,6 +57,8 @@ const AuthCallbackContent = () => {
   }), [searchParams]);
 
   useEffect(() => {
+    if (started.current) return;
+    started.current = true;
     const handleCallback = async () => {
       const { code, error } = authParams;
 
@@ -57,8 +66,7 @@ const AuthCallbackContent = () => {
       if (error) {
         console.error('❌ Authentication error from server:', error);
         setStatus('error');
-        setMessage(`Authentication failed: ${error}`);
-        setTimeout(() => router.push('/auth/login'), 4000);
+        setTimeout(() => router.push(`/${language}/auth/login`), 4000);
         return;
       }
 
@@ -67,8 +75,7 @@ const AuthCallbackContent = () => {
       if (typeof window !== 'undefined') window.history.replaceState(null, '', window.location.pathname);
       if (!code || !verifier) {
         setStatus('error');
-        setMessage('This sign-in link is not valid here. Please start again from the login page.');
-        setTimeout(() => router.push('/auth/login'), 4000);
+        setTimeout(() => router.push(`/${language}/auth/login`), 4000);
         return;
       }
       let token: string, refreshToken: string, isNewUser: string | null, onboardingStatus: string | null;
@@ -93,26 +100,15 @@ const AuthCallbackContent = () => {
         onboardingStatus = data.onboardingStatus ?? null;
       } catch (exchangeError: any) {
         setStatus('error');
-        setMessage(exchangeError?.message && exchangeError.message !== 'exchange failed'
-          ? exchangeError.message
-          : 'Sign-in could not be completed. Please try again.');
-        setTimeout(() => router.push('/auth/login'), 4000);
+        setTimeout(() => router.push(`/${language}/auth/login`), 4000);
         return;
       }
 
       try {
-        console.log('🔍 Decoding JWT token...');
         // Decode token
         const payload = token === COOKIE_MARKER
           ? { ...(exchangedUser ?? {}), sub: exchangedUser?._id ?? exchangedUser?.id }
           : decodeJWT(token);
-        console.log('✅ Token decoded successfully:', {
-          sub: payload.sub,
-          email: payload.email,
-          role: payload.role,
-          exp: payload.exp,
-          expiresIn: payload.exp ? `${Math.floor((payload.exp * 1000 - Date.now()) / 1000)}s` : 'unknown'
-        });
 
         // Determine onboarding status
         const resolvedOnboardingStatus =
@@ -133,16 +129,11 @@ const AuthCallbackContent = () => {
           googleId: payload.googleId,
         };
 
-        console.log('👤 User object created:', userFromToken);
-
         // CRITICAL: Store auth data with skipVerification flag
         // This tells AuthContext to skip token expiration checks on next mount
-        console.log('💾 Storing auth data in localStorage (with skipVerification flag)...');
         storeAuthData(token, refreshToken, userFromToken);
-        console.log('✅ Auth data stored successfully');
 
         // Update auth context - this only sets user state, tokens already stored
-        console.log('🔄 Calling login function from AuthContext...');
         login({
           accessToken: token,
           refreshToken: refreshToken,
@@ -150,10 +141,8 @@ const AuthCallbackContent = () => {
           onboardingStatus: resolvedOnboardingStatus,
           user: userFromToken
         });
-        console.log('✅ Login function called');
 
         setStatus('success');
-        setMessage('Authentication successful! Redirecting...');
 
         // Determine target route based on onboarding completion
         const isPlaceholderPhone =
@@ -166,15 +155,9 @@ const AuthCallbackContent = () => {
           (resolvedOnboardingStatus && resolvedOnboardingStatus !== 'completed') ||
           !userFromToken.onboardingCompleted ||
           isPlaceholderPhone;
-
-        const currentPath = typeof window !== 'undefined' ? window.location.pathname : '';
-        const match = currentPath.match(/^\/([a-z]{2})(\/|$)/);
-        const localePrefix = match ? `/${match[1]}` : '';
         const targetDestination = needsOnboarding
-          ? `${localePrefix}/onboarding/google`
-          : `${localePrefix}/dashboard`;
-
-        console.log(`🚀 Redirecting to ${targetDestination}... (needsOnboarding: ${needsOnboarding})`);
+          ? `/${language}/onboarding/google`
+          : takeNext() || homeFor(userFromToken.role, language);
 
         setTimeout(() => {
           window.location.href = targetDestination;
@@ -183,93 +166,25 @@ const AuthCallbackContent = () => {
       } catch (decodeError) {
         console.error('💥 Token decode error:', decodeError);
         setStatus('error');
-        setMessage('Invalid authentication token. Please try logging in again.');
-        setTimeout(() => router.push('/auth/login'), 4000);
+        setTimeout(() => router.push(`/${language}/auth/login`), 4000);
       }
     };
 
     handleCallback();
-  }, [authParams, router, login]);
-
-  // Memoize icon to prevent re-renders
-  const icon = useMemo(() => {
-    switch (status) {
-      case 'loading':
-        return <Loader2 className="h-8 w-8 animate-spin text-blue-600" />;
-      case 'success':
-        return <CheckCircle className="h-8 w-8 text-green-600" />;
-      case 'error':
-        return <XCircle className="h-8 w-8 text-red-600" />;
-    }
-  }, [status]);
-
-  const statusColor = status === 'loading' ? 'border-blue-200 bg-blue-50' :
-    status === 'success' ? 'border-green-200 bg-green-50' :
-      'border-red-200 bg-red-50';
+  }, [authParams, router, login, language]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
-      <Card className={`w-full max-w-md ${statusColor}`}>
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white">
-            {icon}
-          </div>
-          <CardTitle className="text-xl">
-            {status === 'loading' ? 'Processing...' : status === 'success' ? 'Success!' : 'Error'}
-          </CardTitle>
-          <CardDescription>{message}</CardDescription>
-        </CardHeader>
-
-        <CardContent className="text-center">
-          {status === 'loading' && (
-            <p className="text-sm text-muted-foreground">
-              Please wait while we complete your authentication
-            </p>
-          )}
-
-          {status === 'success' && (
-            <p className="text-sm text-muted-foreground">
-              You will be redirected to your dashboard shortly
-            </p>
-          )}
-
-          {status === 'error' && (
-            <>
-              <p className="text-sm text-muted-foreground mb-3">
-                You will be redirected to the login page
-              </p>
-              <button
-                onClick={() => router.push('/auth/login')}
-                className="text-sm text-blue-600 hover:text-blue-700 font-medium underline"
-              >
-                Go to login now
-              </button>
-            </>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <AuthShell art={status === 'error' ? 'lock' : 'key'} title={t(status === 'loading' ? 'auth.validating_title' : status === 'success' ? 'auth.login_title_short' : 'auth.google_failed')} subtitle={status === 'error' ? undefined : t('auth.logging_in')}>
+      {status === 'error'
+        ? <BlackButton type="button" onClick={() => router.push(`/${language}/auth/login`)}>{t('auth.back_to_login2')}</BlackButton>
+        : <Loader size="large" className="mx-auto" />}
+    </AuthShell>
   );
 };
 
-// Simplified fallback
-const LoadingFallback = () => (
-  <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 px-4">
-    <Card className="w-full max-w-md border-blue-200 bg-blue-50">
-      <CardHeader className="text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-white">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
-        </div>
-        <CardTitle className="text-xl">Loading...</CardTitle>
-        <CardDescription>Please wait</CardDescription>
-      </CardHeader>
-    </Card>
-  </div>
-);
-
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={<LoadingFallback />}>
+    <Suspense fallback={<div className="min-h-screen bg-white md:bg-surface-alt" />}>
       <AuthCallbackContent />
     </Suspense>
   );

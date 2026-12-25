@@ -1,359 +1,143 @@
-// app/[locale]/properties/[...slug]/page.tsx — full replacement
-//
-// Route shape assumption: [...slug] catches both:
-//   /en/properties/appartement-3ch-douala          → slug = ["appartement-3ch-douala"]
-//   /en/properties/appartement-3ch-douala/some-id  → slug = ["...", "id"]
-//
-// The last segment is used as the lookup key.
-// Your API should expose GET /properties/slug/:slug  (preferred)
-// OR fall back to GET /properties/:id if _id is passed.
-// Adjust fetchProperty() if your endpoint differs.
-
+// One listing. The address ends with its id (/properties/<slug>/<id>, /properties/<id>), or only a slug
+// on links shared before ids were added.
+import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { jsonLdHtml } from '@/lib/jsonLd';
-import { Metadata, ResolvingMetadata } from "next";
-import { notFound } from "next/navigation";
-import PropertyDetailClient from "./PropertyDetailClient";
+import { KIND, kindOf, landingPath } from '@/lib/landing';
+import { capital, typeName } from '@/lib/listing-details';
+import { buildPropertyPath } from '@/lib/propertyutils';
+import { priceOk, SITE } from '@/lib/seo/listings';
+import { plainText, townBySlug, townOf } from '@/lib/towns';
+import PropertyDetailClient from './PropertyDetailClient';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api/v1";
-const BASE_URL =
-  process.env.NEXT_PUBLIC_BASE_URL || "https://www.horohouse.com";
-
-const LOCALE_TO_OG: Record<string, string> = {
-  en: "en_US",
-  fr: "fr_FR",
-  ar: "ar_SA",
-};
-
+const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1';
 type Params = { params: Promise<{ locale: string; slug: string[] }> };
+type Search = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-// ─── Fetch ────────────────────────────────────────────────────────────────────
-
-async function fetchProperty(identifier: string) {
-  // Try slug endpoint first, fall back to ID endpoint.
-  // If your API only has one shape, simplify this.
-  let res = await fetch(`${API_BASE_URL}/properties/slug/${identifier}`, {
-    next: { revalidate: 3600 },
-  });
-
-  if (!res.ok) {
-    // Fallback: might be a raw _id
-    res = await fetch(`${API_BASE_URL}/properties/${identifier}`, {
-      next: { revalidate: 3600 },
-    });
-  }
-
+/** Null only when the listing doesn't exist. A server that doesn't answer is an error, never "not found": search engines forget pages that say so. */
+async function fetchProperty(identifier: string): Promise<any> {
+  const byId = /^[a-f0-9]{24}$/i.test(identifier);
+  const url = `${API}/properties/${byId ? '' : 'slug/'}${encodeURIComponent(identifier)}`;
+  const once = async () => {
+    const res = await fetch(url, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(15_000) });
+    if (res.ok || [400, 403, 404, 410].includes(res.status)) return res;
+    throw new Error(`listing ${res.status}`);
+  };
+  const res = await once().catch(once);
   if (!res.ok) return null;
-
   const data = await res.json();
-  // Handle both { property: {...} } and bare object responses
-  return data?.property ?? data ?? null;
+  const p = data?.property ?? data;
+  return p?._id ? p : null;
 }
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+const cut = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, s.lastIndexOf(' ', max - 1) > max / 2 ? s.lastIndexOf(' ', max - 1) : max - 1).replace(/[\s,;:.–-]+$/, '')}…`);
+const n = (v: unknown) => (Number(v) > 0 ? Number(v) : 0);
 
-/** Apply Cloudinary transforms for 1200×630 OG image */
-function buildOgImageUrl(rawUrl?: string): string | null {
-  if (!rawUrl) return null;
-  if (rawUrl.includes("res.cloudinary.com")) {
-    return rawUrl.replace("/upload/", "/upload/f_auto,q_auto,w_1200,h_630,c_fill/");
-  }
-  return rawUrl; // Non-Cloudinary: return as-is
+/** What a listing says of itself, in words people search with */
+function about(p: any, locale: string) {
+  const fr = locale === 'fr', lang = fr ? 'fr' : 'en';
+  const kind = kindOf(p.listingType, p.type);
+  const town = townOf({ city: p.city, address: p.address, latitude: p.latitude, longitude: p.longitude });
+  const key = plainText(p.neighborhood);
+  const area = key.length > 2 && !townBySlug(key) ? capital(p.neighborhood) : '';
+  // Some titles carry a phone number, stars or capitals only
+  const raw = String(p.title ?? '').replace(/\+?\d[\d\s.-]{7,}\d/g, ' ').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const name = capital(/\p{Ll}/u.test(raw) ? raw : raw.toLowerCase()) || typeName(p.type, lang);
+  const type = typeName(p.type, lang);
+  const said = ` ${plainText(name)} `;
+  const known = [typeName(p.type, 'fr'), typeName(p.type, 'en')].some((t) => said.includes(` ${plainText(t)}`)) || /( chambre| studio| appartement| maison| villa| salle| hotel| room| apartment| house)/.test(said);
+  const where = [area, town].filter((x): x is string => !!x && !said.includes(` ${plainText(x)} `)).join(', ');
+  const rent = kind === 'rent', night = kind === 'stays' || kind === 'hotels';
+  const price = priceOk(p.listingType, p.price)
+    ? `${fr ? `${n(p.price).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a0')} FCFA` : `FCFA ${n(p.price).toLocaleString('en-US')}`}${rent || p.pricingUnit === 'monthly' ? (fr ? '/mois' : '/month') : p.pricingUnit === 'weekly' ? (fr ? '/semaine' : '/week') : night ? (fr ? '/nuit' : '/night') : fr ? '/jour' : '/day'}` : '';
+  const head = `${name}${known ? '' : `, ${type.toLowerCase()}`}${rent && !/(louer|location|rent)/.test(said) ? (fr ? ' à louer' : ' for rent') : ''}${where ? (fr ? ` à ${where}` : ` in ${where}`) : ''}`;
+  const beds = n(p.amenities?.bedrooms ?? p.bedrooms), baths = n(p.amenities?.bathrooms ?? p.bathrooms);
+  const facts = [beds && (fr ? `${beds} chambre${beds > 1 ? 's' : ''}` : `${beds} bedroom${beds > 1 ? 's' : ''}`), baths && (fr ? `${baths} salle${baths > 1 ? 's' : ''} de bain` : `${baths} bathroom${baths > 1 ? 's' : ''}`), n(p.area) && `${n(p.area)} m²`].filter(Boolean).join(', ');
+  const place = [area, town].filter(Boolean).join(', ');
+  const text = String(p.description ?? '').replace(/\s+/g, ' ').trim();
+  return {
+    fr, kind, town, area, name, type, price,
+    title: `${head}${price ? ` · ${price}` : ''}`,
+    description: cut([`${type}${place ? (fr ? ` à ${place}` : ` in ${place}`) : ''}${price ? ` · ${price}` : ''}.`, facts && `${facts}.`, text || (fr ? 'Photos, prix et contact direct sur HoroHouse.' : 'Photos, price and direct contact on HoroHouse.')].filter(Boolean).join(' '), 158),
+    path: buildPropertyPath(String(p._id), p.slug),
+  };
 }
 
-/** Resolve slug from the property: prefer property.slug, fall back to last route segment */
-function resolveSlug(property: any, routeIdentifier: string): string {
-  return property?.slug || routeIdentifier;
-}
+const photos = (p: any): string[] => (p.images ?? []).map((i: any) => (typeof i === 'string' ? i : i?.url)).filter(Boolean);
+const wide = (u: string) => (u.includes('res.cloudinary.com') ? u.replace('/upload/', '/upload/f_jpg,q_auto,w_1200,h_630,c_fill/') : u);
 
-/** Resolve bedroom/bathroom count — API uses either top-level or nested under amenities */
-function getBedrooms(property: any): number | undefined {
-  return property?.bedrooms ?? property?.amenities?.bedrooms;
-}
-function getBathrooms(property: any): number | undefined {
-  return property?.bathrooms ?? property?.amenities?.bathrooms;
-}
-
-// ─── generateMetadata ─────────────────────────────────────────────────────────
-
-export async function generateMetadata(
-  { params }: Params,
-  _parent: ResolvingMetadata
-): Promise<Metadata> {
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { locale, slug } = await params;
-  const identifier = slug.at(-1)!;
-  const property = await fetchProperty(identifier);
-
-  if (!property?.title) {
-    return {
-      title: "Property Not Found | HoroHouse",
-      robots: { index: false, follow: false },
-    };
-  }
-
-  const propertySlug = resolveSlug(property, identifier);
-  const bedrooms = getBedrooms(property);
-  const bathrooms = getBathrooms(property);
-  const city: string = property.city || property.address?.city || "";
-  const neighbourhood: string = property.neighborhood || property.address?.neighbourhood || "";
-  const price: number = property.price;
-  const currency: string = property.currency || "XAF";
-  const listingType: string = property.listingType || "rent";
-
-  // ── Format price ───────────────────────────────────────────────────────────
-  let formattedPrice = "";
-  try {
-    formattedPrice = new Intl.NumberFormat(locale === "fr" ? "fr-CM" : "en-CM", {
-      style: "currency",
-      currency,
-      maximumFractionDigits: 0,
-    }).format(price);
-  } catch {
-    formattedPrice = `${price?.toLocaleString()} ${currency}`;
-  }
-
-  // ── Title & description ────────────────────────────────────────────────────
-  const cityStr = city ? (locale === "fr" ? ` à ${city}` : ` in ${city}`) : "";
-  const bedsStr = bedrooms
-    ? locale === "fr"
-      ? `${bedrooms} ch. — `
-      : `${bedrooms}-bed `
-    : "";
-  const bathsStr = bathrooms
-    ? locale === "fr"
-      ? `${bathrooms} sdb. — `
-      : `${bathrooms}-bath `
-    : "";
-
-  const title =
-    locale === "fr"
-      ? `${property.title}${cityStr} | HoroHouse`
-      : `${property.title}${cityStr} | HoroHouse`;
-
-  const descriptionFr =
-    property.description?.substring(0, 140) ||
-    `${bedsStr}${bathsStr}${property.title}${cityStr}${formattedPrice ? ` — ${formattedPrice}` : ""}. Annonce vérifiée sur HoroHouse.`;
-
-  const descriptionEn =
-    property.description?.substring(0, 140) ||
-    `${bedsStr}${bathsStr}${property.title}${cityStr}${formattedPrice ? ` — ${formattedPrice}` : ""}. Verified listing on HoroHouse.`;
-
-  const description = locale === "fr" ? descriptionFr : descriptionEn;
-
-  // ── OG image — with Cloudinary transforms ─────────────────────────────────
-  const rawOgImage = property.images?.[0]?.url;
-  const ogImageUrl = buildOgImageUrl(rawOgImage);
-  const ogImages = ogImageUrl
-    ? [{ url: ogImageUrl, width: 1200, height: 630, alt: property.title }]
-    : [];
-
-  // ── Canonical — always uses slug, always locale-prefixed ──────────────────
-  const canonicalPath = `/${locale}/properties/${propertySlug}`;
-  const canonical = `${BASE_URL}${canonicalPath}`;
-
+  const p = await fetchProperty(slug.at(-1)!);
+  if (!p) return { title: locale === 'fr' ? 'Logement introuvable' : 'Listing not found', robots: { index: false, follow: false } };
+  const a = about(p, locale);
+  const at = (l: string) => `${SITE}/${l}${a.path}`;
+  const photo = photos(p)[0];
+  const image = photo ? wide(photo) : '/og-image.png';
   return {
-    title,
-    description,
-
-    alternates: {
-      canonical,
-      languages: {
-        en: `${BASE_URL}/en/properties/${propertySlug}`,
-        fr: `${BASE_URL}/fr/properties/${propertySlug}`,
-        ar: `${BASE_URL}/ar/properties/${propertySlug}`,
-        "x-default": `${BASE_URL}/fr/properties/${propertySlug}`,
-      },
-    },
-
-    openGraph: {
-      title,
-      description,
-      images: ogImages,
-      type: "website",
-      url: canonical,
-      siteName: "HoroHouse",
-      locale: LOCALE_TO_OG[locale] ?? "en_US",
-      alternateLocale: Object.values(LOCALE_TO_OG).filter((l) => !l.startsWith(locale)),
-    },
-
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-      images: ogImageUrl ? [ogImageUrl] : [],
-      creator: "@HoroHouse",
-      site: "@HoroHouse",
-    },
-
-    robots: {
-      index: true,
-      follow: true,
-      googleBot: {
-        index: true,
-        follow: true,
-        "max-image-preview": "large",
-        "max-snippet": -1,
-      },
-    },
+    title: a.title, description: a.description,
+    alternates: { canonical: at(locale), languages: { en: at('en'), fr: at('fr'), 'x-default': at('fr') } },
+    openGraph: { type: 'website', siteName: 'HoroHouse', url: at(locale), locale: a.fr ? 'fr_FR' : 'en_US', title: a.title, description: a.description, images: [{ url: image, width: 1200, height: 630, alt: a.name }] },
+    twitter: { card: 'summary_large_image', title: a.title, description: a.description, images: [image] },
   };
 }
 
-// ─── JSON-LD builders ─────────────────────────────────────────────────────────
-
-function buildPropertyJsonLd(property: any, locale: string, propertySlug: string): object {
-  const bedrooms = getBedrooms(property);
-  const bathrooms = getBathrooms(property);
-  const city: string = property.city || property.address?.city || "";
-  const neighbourhood: string = property.neighborhood || property.address?.neighbourhood || "";
-  const street: string = property.address?.street || property.address || "";
-  const currency: string = property.currency || "XAF";
-
-  // Geo: your API stores [lng, lat] in GeoJSON order
-  const lat = property.location?.coordinates?.[1];
-  const lng = property.location?.coordinates?.[0];
-
-  const schemaType =
-    property.listingType === "short_term"
-      ? "Accommodation"
-      : "RealEstateListing";
-
-  const amenityFeatures = [
-    property.amenities?.hasPool && { "@type": "LocationFeatureSpecification", name: "Swimming Pool", value: true },
-    property.amenities?.hasGym && { "@type": "LocationFeatureSpecification", name: "Gym", value: true },
-    property.amenities?.hasSecurity && { "@type": "LocationFeatureSpecification", name: "Security", value: true },
-    property.amenities?.hasWifi && { "@type": "LocationFeatureSpecification", name: "WiFi", value: true },
-    property.amenities?.hasParking && { "@type": "LocationFeatureSpecification", name: "Parking", value: true },
-  ].filter(Boolean);
-
-  return {
-    "@context": "https://schema.org",
-    "@type": schemaType,
-
-    name: property.title,
-    description: property.description,
-    // ✓ URL now locale-prefixed and uses slug
-    url: `${BASE_URL}/${locale}/properties/${propertySlug}`,
-
-    image: (property.images || []).slice(0, 5).map((img: any) => ({
-      "@type": "ImageObject",
-      url: img.url,
-      ...(img.alt && { caption: img.alt }),
-    })),
-
-    address: {
-      "@type": "PostalAddress",
-      ...(typeof street === "string" && street && { streetAddress: street }),
-      ...(neighbourhood && { addressLocality: neighbourhood }),
-      addressRegion: city,
-      addressCountry: property.country || "CM",
-    },
-
-    ...(lat && lng && {
-      geo: {
-        "@type": "GeoCoordinates",
-        latitude: lat,
-        longitude: lng,
-      },
-    }),
-
-    offers: {
-      "@type": "Offer",
-      price: property.price,
-      priceCurrency: currency,
-      availability: "https://schema.org/InStock",
-      // ✓ URL now locale-prefixed and uses slug
-      url: `${BASE_URL}/${locale}/properties/${propertySlug}`,
-      priceSpecification: {
-        "@type": "UnitPriceSpecification",
-        price: property.price,
-        priceCurrency: currency,
-        valueAddedTaxIncluded: true,
-        ...(property.billingCycle && {
-          referenceQuantity: {
-            "@type": "QuantitativeValue",
-            value: 1,
-            unitCode:
-              property.billingCycle === "monthly" ? "MON"
-                : property.billingCycle === "weekly" ? "WEE"
-                  : "DAY",
-          },
-        }),
-      },
-    },
-
-    ...(bedrooms !== undefined && { numberOfBedrooms: bedrooms }),
-    ...(bathrooms !== undefined && { numberOfBathroomsTotal: bathrooms }),
-    ...(property.area && {
-      floorSize: {
-        "@type": "QuantitativeValue",
-        value: property.area,
-        unitCode: "MTK",
-      },
-    }),
-
-    ...(amenityFeatures.length > 0 && { amenityFeature: amenityFeatures }),
-
-    datePosted: property.publishedAt ?? property.createdAt,
-    dateModified: property.updatedAt,
-
-    provider: {
-      "@type": "RealEstateAgent",
-      name: property.agent?.name ?? "HoroHouse",
-      url: BASE_URL,
-    },
-  };
-}
-
-function buildBreadcrumbJsonLd(property: any, locale: string, propertySlug: string): object {
-  const city: string = property.city || property.address?.city || "";
-  const neighbourhood: string = property.neighborhood || property.address?.neighbourhood || "";
-  const base = `${BASE_URL}/${locale}`;
-
-  const items: any[] = [
-    { "@type": "ListItem", position: 1, name: "HoroHouse", item: `${base}/` },
-    { "@type": "ListItem", position: 2, name: locale === "fr" ? "Annonces" : "Properties", item: `${base}/properties` },
+function crumbs(a: ReturnType<typeof about>, locale: string): { name: string; path: string }[] {
+  const lang = a.fr ? 'fr' : 'en';
+  if (!a.kind) return [];
+  return [
+    { name: KIND[a.kind].short[lang], path: `/${locale}${landingPath({ kind: a.kind })}` },
+    ...(a.town ? [{ name: a.town, path: `/${locale}${landingPath({ kind: a.kind, town: a.town })}` }] : []),
   ];
-
-  let pos = 3;
-  if (city) {
-    items.push({ "@type": "ListItem", position: pos++, name: city, item: `${base}/properties?city=${encodeURIComponent(city)}` });
-  }
-  if (neighbourhood) {
-    items.push({ "@type": "ListItem", position: pos++, name: neighbourhood, item: `${base}/properties?city=${encodeURIComponent(city)}&neighbourhood=${encodeURIComponent(neighbourhood)}` });
-  }
-  items.push({ "@type": "ListItem", position: pos, name: property.title, item: `${base}/properties/${propertySlug}` });
-
-  return {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items,
-  };
 }
 
-// ─── Page ─────────────────────────────────────────────────────────────────────
+const HOME: Record<string, string> = { apartment: 'Apartment', studio: 'Apartment', house: 'House', villa: 'House', duplex: 'House', room: 'Room', guesthouse: 'House' };
+const HAS: [string, string][] = [['hasPool', 'Swimming pool'], ['hasGym', 'Gym'], ['hasSecurity', 'Security'], ['hasWifi', 'Wi-Fi'], ['hasInternet', 'Internet'], ['hasParking', 'Parking'], ['hasAirConditioning', 'Air conditioning'], ['hasKitchen', 'Kitchen'], ['hasGenerator', 'Generator'], ['hasTv', 'TV']];
 
-export default async function PropertyPage({ params }: Params) {
+function structured(p: any, a: ReturnType<typeof about>, locale: string, trail: { name: string; path: string }[]) {
+  const url = `${SITE}/${locale}${a.path}`;
+  const lat = Number(p.latitude ?? p.location?.coordinates?.[1]), lng = Number(p.longitude ?? p.location?.coordinates?.[0]);
+  const beds = n(p.amenities?.bedrooms ?? p.bedrooms), baths = n(p.amenities?.bathrooms ?? p.bathrooms);
+  const has = { ...(p.amenities ?? {}), ...(p.shortTermAmenities ?? {}) };
+  const feats = HAS.filter(([k]) => has[k] === true).map(([, name]) => ({ '@type': 'LocationFeatureSpecification', name, value: true }));
+  const address = { '@type': 'PostalAddress', ...(typeof p.address === 'string' && p.address && { streetAddress: p.address }), ...(a.town && { addressLocality: a.town }), ...(a.town && { addressCountry: 'CM' }) };
+  const spot = {
+    address, ...(lat && lng && { geo: { '@type': 'GeoCoordinates', latitude: lat, longitude: lng } }), ...(feats.length && { amenityFeature: feats }),
+  };
+  const rooms = { ...(beds && { numberOfBedrooms: beds }), ...(baths && { numberOfBathroomsTotal: baths }), ...(n(p.area) && { floorSize: { '@type': 'QuantitativeValue', value: n(p.area), unitCode: 'MTK' } }) };
+  const words = { name: a.name, description: String(p.description ?? '').trim() || a.description, url, image: photos(p).slice(0, 10) };
+  // Only real reviews, never a made-up score
+  const score = n(p.reviewCount) && n(p.averageRating) ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: n(p.averageRating), reviewCount: n(p.reviewCount), bestRating: 5 } } : {};
+  const offer = a.price ? { offers: { '@type': 'Offer', price: n(p.price), priceCurrency: p.currency || 'XAF', url, availability: p.isActive === false || (p.availability && p.availability !== 'active') ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock' } } : {};
+  const guests = n(p.shortTermAmenities?.maxGuests);
+  const main = a.kind === 'stays' || a.kind === 'hotels'
+    ? {
+        '@type': a.kind === 'hotels' ? 'Hotel' : 'VacationRental', '@id': `${url}#place`, identifier: String(p._id), ...words, ...spot, ...score, ...(a.price && { priceRange: a.price }),
+        ...(a.kind === 'stays' && { containsPlace: { '@type': 'Accommodation', additionalType: p.type === 'room' ? 'PrivateRoom' : 'EntirePlace', ...rooms, ...(guests && { occupancy: { '@type': 'QuantitativeValue', value: guests } }), ...(feats.length && { amenityFeature: feats }) } }),
+      }
+    : a.kind === 'event-halls' ? { '@type': 'EventVenue', '@id': `${url}#place`, ...words, ...spot, ...score }
+      : { '@type': 'RealEstateListing', '@id': `${url}#listing`, ...words, datePosted: p.createdAt, ...offer, about: { '@type': HOME[p.type] ?? 'Place', name: a.name, ...spot, ...(HOME[p.type] ? rooms : {}) } };
+  const all = [{ name: 'HoroHouse', path: `/${locale}` }, ...trail, { name: a.name, path: `/${locale}${a.path}` }];
+  return { '@context': 'https://schema.org', '@graph': [main, { '@type': 'BreadcrumbList', itemListElement: all.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.name, item: SITE + x.path })) }] };
+}
+
+export default async function PropertyPage({ params, searchParams }: Params & Search) {
   const { locale, slug } = await params;
-  const identifier = slug.at(-1)!;
-  const property = await fetchProperty(identifier);
-
-  if (!property) notFound();
-
-  const propertySlug = resolveSlug(property, identifier);
-  const propertyLd = buildPropertyJsonLd(property, locale, propertySlug);
-  const breadcrumbLd = buildBreadcrumbJsonLd(property, locale, propertySlug);
-
+  const p = await fetchProperty(slug.at(-1)!);
+  if (!p) notFound();
+  const a = about(p, locale);
+  // An older address of the same home (street and title, or only the id) leads to its one address for good.
+  // Not for a click inside the site: the page is already right, a second trip would only slow it down.
+  if (`/properties/${slug.map((x) => { try { return decodeURIComponent(x); } catch { return x; } }).join('/')}` !== a.path && (await headers()).get('sec-fetch-dest') !== 'empty') {
+    const q = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => (Array.isArray(v) ? v : [v]).filter((x): x is string => x !== undefined).map((x) => [k, x]))).toString();
+    permanentRedirect(`/${locale}${a.path}${q ? `?${q}` : ''}`);
+  }
+  const trail = crumbs(a, locale);
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(propertyLd) }}
-      />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(breadcrumbLd) }}
-      />
-      <PropertyDetailClient id={identifier} initialData={property} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(structured(p, a, locale, trail)) }} />
+      <PropertyDetailClient id={String(p._id)} initialData={p} trail={trail} />
     </>
   );
 }

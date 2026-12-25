@@ -1,199 +1,59 @@
 'use client';
 
+// Back from the payment partner: asks the server until the booking is marked as paid.
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { useParams, useSearchParams, useRouter } from 'next/navigation';
+import { useSignedIn } from '@/components/account/ui';
+import { PaymentState } from '@/components/payment/PaymentState';
 import apiClient from '@/lib/api';
-import { CheckCircle2, XCircle, Loader2, RefreshCw } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useAppText } from '@/lib/app-text';
 
-type State = 'polling' | 'paid' | 'cancelled' | 'failed' | 'timeout';
+type State = 'checking' | 'paid' | 'cancelled' | 'failed' | 'slow' | 'login';
+const TRIES = 15;
+const EVERY = 3000;
+const TEXT = {
+  en: { checking: 'Confirming your payment…', keep: 'Keep this page open.', paid: 'Payment confirmed', paidSub: 'Taking you to your booking…', cancelled: 'Payment cancelled', cancelledSub: 'Your booking is kept. You can pay from its page.', failed: 'Payment didn’t go through', failedSub: 'Your booking is kept. You can try again from its page.', slow: 'Still being confirmed', slowSub: 'It can take a few minutes. Don’t pay again: check your booking first.', see: 'See my booking', again: 'Check again', login: 'Log in to see your booking', loginSub: 'We’ll then check your payment.', loginGo: 'Log in' },
+  fr: { checking: 'Confirmation du paiement…', keep: 'Gardez cette page ouverte.', paid: 'Paiement confirmé', paidSub: 'Ouverture de votre réservation…', cancelled: 'Paiement annulé', cancelledSub: 'Votre réservation est gardée. Vous pouvez payer depuis sa page.', failed: 'Le paiement n’a pas abouti', failedSub: 'Votre réservation est gardée. Vous pouvez réessayer depuis sa page.', slow: 'Confirmation toujours en cours', slowSub: 'Cela peut prendre quelques minutes. Ne payez pas une deuxième fois : regardez d’abord votre réservation.', see: 'Voir ma réservation', again: 'Vérifier encore', login: 'Connectez-vous pour voir votre réservation', loginSub: 'Nous vérifierons ensuite votre paiement.', loginGo: 'Se connecter' },
+};
 
-const MAX_POLLS = 15;
-const POLL_MS = 3000;
-
-function PaymentCallbackContent({ id }: { id: string }) {
-  const searchParams = useSearchParams();
+function Callback() {
+  const { id } = useParams<{ id: string }>();
+  const said = useSearchParams().get('status');
   const router = useRouter();
+  const { lang } = useAppText();
+  const T = TEXT[lang];
+  const { ready, user } = useSignedIn();
+  const uid = user?.id ?? user?._id;
+  const [state, setState] = useState<State>(said === 'failed' || said === 'cancelled' ? said : 'checking');
+  const trip = `/${lang}/trips/${id}`;
 
-  // CamerPay query params
-  const camerpayStatus = searchParams.get('status');  // 'completed' | 'failed' | 'cancelled' | null
-  const camerpayUuid   = searchParams.get('uuid');    // CamerPay transaction UUID
-
-  const [state, setState]       = useState<State>(() => {
-    if (camerpayStatus === 'failed')    return 'failed';
-    if (camerpayStatus === 'cancelled') return 'cancelled';
-    return 'polling'; // completed or unknown — poll to confirm
-  });
-  const [pollCount, setPollCount] = useState(0);
-
-  // ── Poll booking until paymentStatus === 'paid' ───────────────────────────
   useEffect(() => {
-    if (state !== 'polling') return;
-
-    let cancelled = false;
-    let attempts  = 0;
-
-    const tick = async () => {
-      if (cancelled) return;
-      try {
-        const booking = await apiClient.getBookingPaymentStatus(id);
-        if (booking.paymentStatus === 'paid') {
-          if (!cancelled) setState('paid');
-          return;
-        }
-      } catch { /* keep polling */ }
-
-      attempts++;
-      setPollCount(attempts);
-
-      if (attempts >= MAX_POLLS) {
-        if (!cancelled) setState('timeout');
-        return;
-      }
-
-      setTimeout(tick, POLL_MS);
+    if (state !== 'checking' || !uid) return;
+    let off = false; let n = 0; let timer: ReturnType<typeof setTimeout>;
+    const ask = async () => {
+      try { if ((await apiClient.getBookingPaymentStatus(id))?.paymentStatus === 'paid') { if (!off) setState('paid'); return; } } catch { /* asked again below */ }
+      if (off) return;
+      if (++n >= TRIES) setState('slow'); else timer = setTimeout(ask, EVERY);
     };
-
-    tick();
-    return () => { cancelled = true; };
-  }, [state, id]);
-
-  // ── Auto-redirect when paid ───────────────────────────────────────────────
+    void ask();
+    return () => { off = true; clearTimeout(timer); };
+  }, [state, id, uid]);
   useEffect(() => {
     if (state !== 'paid') return;
-    const t = setTimeout(() => router.push(`/dashboard/bookings/${id}`), 1800);
-    return () => clearTimeout(t);
-  }, [state, id, router]);
+    const timer = setTimeout(() => router.replace(trip), 1800);
+    return () => clearTimeout(timer);
+  }, [state, router, trip]);
 
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F7F7] px-4">
-      <div className="w-full max-w-sm rounded-2xl border border-[#EBEBEB] bg-white p-8 text-center space-y-4 shadow-sm">
-
-        {/* ── Polling / verifying ── */}
-        {state === 'polling' && (
-          <>
-            <Loader2 className="mx-auto h-12 w-12 animate-spin text-[#222222]" />
-            <h1 className="text-[18px] font-bold text-[#222222]">
-              Confirmation du paiement...
-            </h1>
-            <p className="text-[14px] text-[#717171]">
-              Ne fermez pas cette page.
-            </p>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EBEBEB]">
-              <div
-                className="h-full rounded-full bg-[#222222] transition-all duration-500"
-                style={{ width: `${Math.min((pollCount / MAX_POLLS) * 100, 92)}%` }}
-              />
-            </div>
-          </>
-        )}
-
-        {/* ── Paid ── */}
-        {state === 'paid' && (
-          <>
-            <div className="w-16 h-16 rounded-full bg-[#EBFBF0] flex items-center justify-center mx-auto">
-              <CheckCircle2 className="h-8 w-8 text-[#008A05]" strokeWidth={2.5} />
-            </div>
-            <h1 className="text-[20px] font-bold text-[#222222]">Paiement confirmé !</h1>
-            <p className="text-[14px] text-[#717171]">
-              Redirection vers votre réservation...
-            </p>
-          </>
-        )}
-
-        {/* ── Cancelled ── */}
-        {state === 'cancelled' && (
-          <>
-            <div className="w-16 h-16 rounded-full bg-[#F7F7F7] flex items-center justify-center mx-auto">
-              <XCircle className="h-8 w-8 text-[#717171]" strokeWidth={2.5} />
-            </div>
-            <h1 className="text-[20px] font-bold text-[#222222]">Paiement annulé</h1>
-            <p className="text-[14px] text-[#717171]">
-              Votre réservation est sauvegardée. Vous pouvez payer à tout moment.
-            </p>
-            <Button
-              className="w-full h-12 rounded-xl bg-[#222222] hover:bg-black text-white font-semibold"
-              onClick={() => router.push(`/dashboard/bookings/${id}`)}
-            >
-              Voir ma réservation
-            </Button>
-          </>
-        )}
-
-        {/* ── Failed ── */}
-        {state === 'failed' && (
-          <>
-            <div className="w-16 h-16 rounded-full bg-[#FFF7ED] flex items-center justify-center mx-auto">
-              <XCircle className="h-8 w-8 text-[#C2410C]" strokeWidth={2.5} />
-            </div>
-            <h1 className="text-[20px] font-bold text-[#222222]">Paiement échoué</h1>
-            <p className="text-[14px] text-[#717171]">
-              Votre réservation est sauvegardée. Réessayez depuis la page de réservation.
-            </p>
-            <div className="flex flex-col gap-2">
-              <Button
-                className="w-full h-12 rounded-xl bg-[#222222] hover:bg-black text-white font-semibold"
-                onClick={() => { setPollCount(0); setState('polling'); }}
-              >
-                Vérifier quand même
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full h-12 rounded-xl font-semibold"
-                onClick={() => router.push(`/dashboard/bookings/${id}`)}
-              >
-                Voir ma réservation
-              </Button>
-            </div>
-          </>
-        )}
-
-        {/* ── Timeout ── */}
-        {state === 'timeout' && (
-          <>
-            <div className="w-16 h-16 rounded-full bg-[#FFF9E6] flex items-center justify-center mx-auto">
-              <RefreshCw className="h-8 w-8 text-[#D97706]" />
-            </div>
-            <h1 className="text-[20px] font-bold text-[#222222]">Toujours en cours...</h1>
-            <p className="text-[14px] text-[#717171]">
-              La confirmation peut prendre quelques minutes. Vérifiez votre réservation.
-            </p>
-            <div className="flex flex-col gap-2">
-              <Button
-                className="w-full h-12 rounded-xl bg-[#222222] hover:bg-black text-white font-semibold"
-                onClick={() => { setPollCount(0); setState('polling'); }}
-              >
-                Réessayer
-              </Button>
-              <Button
-                variant="outline"
-                className="w-full h-12 rounded-xl font-semibold"
-                onClick={() => router.push(`/dashboard/bookings/${id}`)}
-              >
-                Voir ma réservation
-              </Button>
-            </div>
-          </>
-        )}
-
-      </div>
-    </div>
-  );
-}
-
-function LoadingFallback() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F7F7F7]">
-      <Loader2 className="h-10 w-10 animate-spin text-[#222222]/40" />
-    </div>
-  );
+  const see = { label: T.see, href: trip };
+  const again = { label: T.again, onClick: () => setState('checking') };
+  if (ready && !uid) return <PaymentState art="lock" title={T.login} sub={T.loginSub} main={{ label: T.loginGo, href: `/${lang}/auth/login?redirect=${encodeURIComponent(`/${lang}/dashboard/bookings/${id}/payment-callback`)}` }} />;
+  if (state === 'paid') return <PaymentState art="tag" title={T.paid} sub={T.paidSub} main={see} />;
+  if (state === 'cancelled') return <PaymentState art="coins" title={T.cancelled} sub={T.cancelledSub} main={see} />;
+  if (state === 'failed') return <PaymentState art="coins" title={T.failed} sub={T.failedSub} main={see} other={again} />;
+  if (state === 'slow') return <PaymentState art="clock" title={T.slow} sub={T.slowSub} main={see} other={again} />;
+  return <PaymentState wait title={T.checking} sub={T.keep} />;
 }
 
 export default function PaymentCallbackPage() {
-  const { id } = useParams<{ id: string }>();
-  return (
-    <Suspense fallback={<LoadingFallback />}>
-      <PaymentCallbackContent id={id} />
-    </Suspense>
-  );
+  return <Suspense fallback={<PaymentState wait title="" />}><Callback /></Suspense>;
 }

@@ -1,102 +1,44 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import PropertyForm from '@/components/dashboard/PropertyForm';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
+// Add a listing. Admins: ?forHost=<user id>&forHostName= sets it up for that host.
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { blackBtn, LoginFirst, useSignedIn } from '@/components/account/ui';
+import { Art } from '@/components/brand/Art';
+import { Loader } from '@/components/brand/Loader';
+import { done, failed } from '@/components/feedback/notify';
+import ListingWizard from '@/components/listing-form/ListingWizard';
+import { FORM } from '@/components/listing-form/texts';
+import { useAuth } from '@/contexts/AuthContext';
+import apiClient from '@/lib/api';
+import { useAppText } from '@/lib/app-text';
 
-// Import the PropertyFormData interface from PropertyForm
-interface PropertyImage {
-  id: string;
-  file: File;
-  preview: string;
-  caption: string;
-  category: string;
+function NewListing() {
+  const { ready, user } = useSignedIn();
+  const { refreshAuth } = useAuth() as any;
+  const { lang } = useAppText();
+  const T = FORM[lang];
+  const q = useSearchParams();
+  const [busy, setBusy] = useState(false);
+  if (!ready) return <main className="flex min-h-dvh items-center justify-center bg-white"><Loader size="large" /></main>;
+  if (!user) return <main className="min-h-dvh bg-white pt-24"><LoginFirst art="house" title={T.login} /></main>;
+  // The server only takes listings from these accounts: better said now than after the form
+  if (!['host', 'landlord', 'agent', 'admin'].includes(user.role)) {
+    const become = async () => {
+      setBusy(true);
+      try { await apiClient.setRole('host'); await refreshAuth(); done('You are now a host', 'Vous êtes maintenant hôte'); } catch (e) { failed(e); } finally { setBusy(false); }
+    };
+    return (
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-white px-6 text-center text-ink">
+        <Art name="house" size={170} priority /><h1 className="mt-5 text-[30px] font-bold leading-tight tracking-[-0.03em]">{T.hostStart}</h1><p className="mt-2 max-w-[430px] text-[16px] leading-6 text-ink-muted">{T.hostStartSub}</p>
+        <button type="button" disabled={busy} onClick={() => void become()} className={`${blackBtn} mt-7`}>{busy && <Loader className="text-white" />}{T.host}</button>
+      </main>
+    );
+  }
+  const host = user.role === 'admin' ? q.get('forHost') : null;
+  return <ListingWizard key={host ?? 'mine'} userId={String(user.id ?? user._id)} forHost={host ? { id: host, name: q.get('forHostName') ?? '' } : undefined} />;
 }
 
-interface PropertyFormData {
-  // Basic Information
-  title: string;
-  description: string;
-  type: string;
-  listingType: string;
-  price: string;
-
-  // Property Details
-  area: string;
-  yearBuilt: string;
-  floorNumber: string;
-  totalFloors: string;
-  pricePerSqm: string;
-  depositAmount: string;
-  maintenanceFee: string;
-
-  // Location
-  address: string;
-  city: string;
-  neighborhood: string;
-  country: string;
-  latitude: string;
-  longitude: string;
-
-  // Amenities
-  bedrooms: number;
-  bathrooms: number;
-  parkingSpaces: number;
-  hasGarden: boolean;
-  hasPool: boolean;
-  hasGym: boolean;
-  hasSecurity: boolean;
-  hasElevator: boolean;
-  hasBalcony: boolean;
-  hasAirConditioning: boolean;
-  hasInternet: boolean;
-  hasGenerator: boolean;
-  furnished: boolean;
-
-  // Features
-  keywords: string;
-  nearbyAmenities: string[];
-  transportAccess: string[];
-
-  // Media
-  images: PropertyImage[];
-  floorPlan: File | null;
-  floorPlanPreview: string;
-  documents: File[];
-  virtualTourUrl: string;
-  videoUrl: string;
+export default function NewListingPage() {
+  return <Suspense fallback={null}><NewListing /></Suspense>;
 }
-
-const PropertyFormPage = () => {
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-
-  const handleAddProperty = (formData: PropertyFormData) => {
-    // Handle the property data here if needed
-    console.log('Property added:', formData);
-    // You can make API calls or other operations here
-  };
-
-  const toggleMobileSidebar = () => {
-    setIsMobileSidebarOpen(!isMobileSidebarOpen);
-  };
-
-  return (
-      <div className="flex min-h-screen w-full">
-        {/* Sidebar */}
-
-          {/* Main Content */}
-          <div className="flex-1 min-h-screen  lg:pt-0">
-            {/* Property Form Section */}
-            <div className="flex-1 p-2 lg:p-4 bg-white lg:bg-transparent">
-              <div className="bg-white rounded-xl -sm border border-gray-100 lg:border-none lg:-none lg:rounded-none">
-                <PropertyForm onAdd={handleAddProperty} />
-              </div>
-            </div>
-          </div>
-      </div>
-  );
-};
-
-export default PropertyFormPage;

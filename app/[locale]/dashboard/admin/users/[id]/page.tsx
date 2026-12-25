@@ -1,343 +1,110 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { useParams, useRouter } from 'next/navigation';
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
-import { apiClient } from '@/lib/api';
+// One account: who they are, their checks, their listings; an admin can change or suspend it.
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { List, LinkItem } from '@/components/account/ui';
+import { AdminShell, useTeamAccess } from '@/components/admin/AdminShell';
+import { Act, Body, Facts, Tag, askForm, black, card, red, soft, useLoad, useTx } from '@/components/admin/kit';
+import { ROLES, roleName } from '@/components/admin/words';
+import { Face, MessageButton, phoneOf } from '@/components/dashboard/home/parts';
+import { confirmAction } from '@/components/feedback/confirm';
+import { done } from '@/components/feedback/notify';
+import { ArrowLeft } from '@/components/icons';
 import { useAuth } from '@/contexts/AuthContext';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
-import { motion } from 'framer-motion';
-import {
-    ChevronLeft, Mail, Phone, MapPin, Calendar, CheckCircle2,
-    XCircle, Shield, BadgeCheck, UserCheck, Circle, Building2,
-    Star, Home, TrendingUp, AlertTriangle, Loader2, UserX, UserCog, Ban, LucideIcon
-} from 'lucide-react';
 
-// Types
-type UserRole = 'admin' | 'agent' | 'registered_user' | 'guest';
+export default function AdminUserPage() {
+  const { id } = useParams<{ id: string }>();
+  const { tx, day, lang } = useTx();
+  const { user: me } = useAuth() as any;
+  const { isOwner, can } = useTeamAccess();
+  const one = useLoad<any>(() => apiClient.getUserById(id), id);
+  const homes = useLoad<any>(() => (can('listings') ? apiClient.adminGetAllProperties({ ownerId: id, limit: 12 }) : Promise.resolve({ properties: [] })), `${id}|${can('listings')}`);
+  const u = one.data;
+  const self = String(me?.id ?? me?._id ?? '') === id;
+  const phone = phoneOf(u?.phoneNumber);
 
-interface User {
-    id: string;
-    name: string;
-    email?: string;
-    phoneNumber: string;
-    role: UserRole;
-    profilePicture?: string;
-    isActive: boolean;
-    emailVerified: boolean;
-    phoneVerified: boolean;
-    createdAt: string;
-    updatedAt: string;
-    city?: string;
-    country?: string;
-    agency?: string;
-    licenseNumber?: string;
-    propertiesListed?: number;
-    propertiesSold?: number;
-    averageRating?: number;
-    reviewCount?: number;
-}
+  const edit = () => askForm({
+    title: tx('Edit the account', 'Modifier le compte'), yes: tx('Save', 'Enregistrer'),
+    fields: [
+      { key: 'name', label: tx('Name', 'Nom'), value: u.name ?? '', required: true, min: 2, max: 100 },
+      { key: 'email', label: tx('Email', 'E-mail'), value: u.email ?? '', max: 200 },
+      ...(self ? [] : [{ key: 'role', label: tx('Role', 'Rôle'), kind: 'choice' as const, value: u.role, options: ROLES.map((r) => ({ value: r as string, label: roleName(r, tx) })), hint: tx('An admin can do everything on HoroHouse, including refunds.', 'Un admin peut tout faire sur HoroHouse, y compris rembourser.') }]),
+    ],
+    run: async (v) => {
+      // Only what changed is sent
+      const body: Record<string, unknown> = {};
+      if (v.name !== (u.name ?? '')) body.name = v.name;
+      if (v.email && v.email !== (u.email ?? '')) body.email = v.email;
+      if (v.role && v.role !== u.role) {
+        if (v.role === 'admin' && !(await confirmAction({ title: tx('Make this person an admin?', 'Nommer cette personne admin ?'), body: tx('They will be able to see and change everything, including money.', 'Elle pourra tout voir et tout modifier, y compris l’argent.'), yes: tx('Make admin', 'Nommer admin'), danger: true }))) return false;
+        body.role = v.role;
+      }
+      if (!Object.keys(body).length) return;
+      await apiClient.updateUser(id, body);
+      done('Account updated', 'Compte mis à jour');
+      one.reload();
+    },
+  });
+  const active = async (on: boolean) => {
+    if (!on && !(await confirmAction({ title: tx('Suspend this account?', 'Suspendre ce compte ?'), body: tx('They can’t sign in any more. Their listings stay as they are: refuse them from Listings if they must go. You can reopen the account here.', 'La personne ne peut plus se connecter. Ses annonces restent telles quelles : refusez-les depuis Annonces si besoin. Vous pouvez rouvrir le compte ici.'), yes: tx('Suspend', 'Suspendre'), danger: true }))) return;
+    await apiClient.updateUser(id, { isActive: on });
+    if (on) done('Account reopened', 'Compte rouvert'); else done('Account suspended', 'Compte suspendu');
+    one.reload();
+  };
+  const check = (ok: boolean, yes: string, no: string) => <Tag tone={ok ? 'good' : 'plain'}>{ok ? yes : no}</Tag>;
+  const status = (s?: string) => ({ verified: tx('Checked', 'Vérifiée'), pending: tx('Waiting for a check', 'À vérifier'), rejected: tx('Refused', 'Refusée') } as Record<string, string>)[String(s).toLowerCase()] ?? tx('Not sent', 'Non envoyée');
+  const idStatus = u?.identityVerification?.status;
 
-const ROLE_CONFIG: Record<UserRole, { label: React.ReactNode; color: string; bg: string; icon: LucideIcon }> = {
-    admin: { label: 'Admin', color: 'text-red-700', bg: 'bg-red-50', icon: Shield },
-    agent: { label: 'Agent', color: 'text-blue-700', bg: 'bg-blue-50', icon: BadgeCheck },
-    registered_user: { label: 'User', color: 'text-slate-700', bg: 'bg-slate-100', icon: UserCheck },
-    guest: { label: 'Guest', color: 'text-gray-600', bg: 'bg-gray-100', icon: Circle },
-};
-
-export default function UserDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const { user: currentUser } = useAuth();
-
-    const [user, setUser] = useState<User | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
-    const [togglingStatus, setTogglingStatus] = useState(false);
-
-    useEffect(() => {
-        if (currentUser && currentUser.role !== 'admin') {
-            router.push('/dashboard');
-        }
-    }, [currentUser, router]);
-
-    const fetchUser = async () => {
-        try {
-            setLoading(true);
-            const data = await apiClient.getUserById(params.id as string);
-            setUser(data);
-        } catch (e: any) {
-            console.error(e);
-            setError(e.response?.data?.message || 'Failed to load user details.');
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        if (params.id) {
-            fetchUser();
-        }
-    }, [params.id]);
-
-    const handleToggleStatus = async () => {
-        if (!user) return;
-        setTogglingStatus(true);
-        try {
-            await apiClient.updateUser(user.id, { isActive: !user.isActive });
-            setUser({ ...user, isActive: !user.isActive });
-        } catch (e: any) {
-            console.error('Failed to toggle status', e);
-        } finally {
-            setTogglingStatus(false);
-        }
-    };
-
-    if (loading) {
-        return (
-            <SidebarProvider>
-                <div className="flex min-h-screen w-full bg-[#f8fafc]">
-                    <AppSidebar />
-                    <SidebarInset className="bg-transparent">
-                        <NavDash />
-                        <div className="p-4 md:p-6 lg:p-8 flex items-center justify-center min-h-[60vh]">
-                            <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                        </div>
-                    </SidebarInset>
+  return (
+    <AdminShell title={tx('Account', 'Compte')} area="users" actions={<Link href={`/${lang}/dashboard/admin/users`} className={soft}><ArrowLeft className="h-4 w-4" />{tx('All users', 'Tous les utilisateurs')}</Link>}>
+      <Body of={one} rows={2} height={220}>
+        {u && (
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_360px]">
+            <section className={cn(card, 'md:p-7')}>
+              <div className="flex flex-wrap items-center gap-4">
+                <Face name={u.name ?? '?'} photo={u.profilePicture} size={72} />
+                <div className="min-w-0 flex-1">
+                  <h2 className="break-words text-[22px] font-bold tracking-[-0.02em]">{u.name || tx('No name', 'Sans nom')}</h2>
+                  <p className="mt-1.5 flex flex-wrap gap-2"><Tag>{roleName(u.role, tx)}</Tag>{u.isActive === false ? <Tag tone="bad">{tx('Suspended', 'Suspendu')}</Tag> : <Tag tone="good">{tx('Active', 'Actif')}</Tag>}</p>
                 </div>
-            </SidebarProvider>
-        );
-    }
-
-    if (error || !user) {
-        return (
-            <SidebarProvider>
-                <div className="flex min-h-screen w-full bg-[#f8fafc]">
-                    <AppSidebar />
-                    <SidebarInset className="bg-transparent">
-                        <NavDash />
-                        <div className="p-4 md:p-6 lg:p-8 flex flex-col items-center justify-center min-h-[60vh]">
-                            <UserX className="w-16 h-16 text-slate-300 mb-4" />
-                            <h2 className="text-xl font-bold text-slate-800">User Not Found</h2>
-                            <p className="text-slate-500 mt-2 mb-6">{error || 'The user you are looking for does not exist.'}</p>
-                            <Button onClick={() => router.push('/dashboard/admin/users')} variant="outline">
-                                <ChevronLeft className="w-4 h-4 mr-2" /> Back to Users
-                            </Button>
-                        </div>
-                    </SidebarInset>
-                </div>
-            </SidebarProvider>
-        );
-    }
-
-    const { icon: RoleIcon, label: roleLabel, bg: roleBg, color: roleColor } = ROLE_CONFIG[user.role] || ROLE_CONFIG.registered_user;
-    const seed = encodeURIComponent(user.name);
-    const avatarSrc = user.profilePicture || `https://api.dicebear.com/7.x/avataaars/svg?seed=${seed}&backgroundColor=ffdfbf`;
-
-    return (
-        <SidebarProvider>
-            <div className="flex min-h-screen w-full bg-[#f8fafc]">
-                <AppSidebar />
-                <SidebarInset className="bg-transparent overflow-x-hidden">
-                    <NavDash />
-
-                    <div className="max-w-6xl mx-auto w-full p-4 md:p-6 lg:p-8 space-y-6">
-                        {/* Top Actions */}
-                        <motion.div
-                            initial={{ opacity: 0, y: -10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="flex items-center justify-between"
-                        >
-                            <Button variant="ghost" onClick={() => router.push('/dashboard/admin/users')} className="text-slate-500 hover:text-slate-900 -ml-2">
-                                <ChevronLeft className="w-4 h-4 mr-1" /> Back to Directory
-                            </Button>
-                            <div className="flex items-center gap-3">
-                                <Button
-                                    variant={user.isActive ? "destructive" : "default"}
-                                    className={cn(!user.isActive && "bg-emerald-600 hover:bg-emerald-700")}
-                                    onClick={handleToggleStatus}
-                                    disabled={togglingStatus}
-                                >
-                                    {togglingStatus ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : user.isActive ? <Ban className="w-4 h-4 mr-2" /> : <CheckCircle2 className="w-4 h-4 mr-2" />}
-                                    {user.isActive ? 'Deactivate User' : 'Activate User'}
-                                </Button>
-                            </div>
-                        </motion.div>
-
-                        {/* Profile Header Card */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="bg-white rounded-3xl -sm border border-slate-200/60 overflow-hidden relative"
-                        >
-                            <div className="h-32 md:h-48 bg-gradient-to-r from-blue-600 to-indigo-600 relative overflow-hidden">
-                                <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
-                            </div>
-
-                            <div className="px-6 md:px-10 pb-8 relative">
-                                <div className="flex flex-col md:flex-row gap-6 items-start md:items-end -mt-16 md:-mt-20 mb-6 relative z-20">
-                                    <div className="w-32 h-32 md:w-40 md:h-40 rounded-full border-4 border-white -xl bg-white overflow-hidden flex-shrink-0">
-                                        <img src={avatarSrc} alt={user.name} className="w-full h-full object-cover" />
-                                    </div>
-                                    <div className="flex-1 pb-2">
-                                        <div className="flex flex-wrap items-center gap-3 mb-2">
-                                            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight">{user.name}</h1>
-                                            <Badge className={cn("px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1.5 border-none", roleBg, roleColor)}>
-                                                <RoleIcon className="w-4 h-4" /> {roleLabel}
-                                            </Badge>
-                                            {user.isActive ? (
-                                                <Badge className="bg-emerald-100 text-emerald-700 border-none hover:bg-emerald-100">Active Account</Badge>
-                                            ) : (
-                                                <Badge className="bg-red-100 text-red-700 border-none hover:bg-red-100">Deactivated</Badge>
-                                            )}
-                                        </div>
-                                        <p className="text-slate-500 font-medium">User ID: {user.id}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        </motion.div>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            {/* Left Column: Contact & Info */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.1 }}
-                                className="lg:col-span-1 space-y-6"
-                            >
-                                <Card className="border-slate-200/60 -sm rounded-2xl overflow-hidden">
-                                    <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
-                                        <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                                            <UserCog className="w-5 h-5 text-blue-600" /> Contact Details
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="p-5 space-y-4">
-                                        <div className="flex items-start gap-3">
-                                            <div className="p-2 bg-blue-50 rounded-lg text-blue-600 mt-0.5"><Mail className="w-4 h-4" /></div>
-                                            <div className="min-w-0">
-                                                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-0.5">Email Address</p>
-                                                <p className="text-sm font-medium text-slate-900 truncate">{user.email || 'Not provided'}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex items-start gap-3">
-                                            <div className="p-2 bg-blue-50 rounded-lg text-blue-600 mt-0.5"><Phone className="w-4 h-4" /></div>
-                                            <div>
-                                                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-0.5">Phone Number</p>
-                                                <p className="text-sm font-medium text-slate-900">{user.phoneNumber}</p>
-                                            </div>
-                                        </div>
-                                        {(user.city || user.country) && (
-                                            <div className="flex items-start gap-3">
-                                                <div className="p-2 bg-blue-50 rounded-lg text-blue-600 mt-0.5"><MapPin className="w-4 h-4" /></div>
-                                                <div>
-                                                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-0.5">Location</p>
-                                                    <p className="text-sm font-medium text-slate-900">{[user.city, user.country].filter(Boolean).join(', ')}</p>
-                                                </div>
-                                            </div>
-                                        )}
-                                        <div className="flex items-start gap-3">
-                                            <div className="p-2 bg-blue-50 rounded-lg text-blue-600 mt-0.5"><Calendar className="w-4 h-4" /></div>
-                                            <div>
-                                                <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-0.5">Joined</p>
-                                                <p className="text-sm font-medium text-slate-900">
-                                                    {new Date(user.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-                                                </p>
-                                            </div>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                <Card className="border-slate-200/60 -sm rounded-2xl overflow-hidden">
-                                    <CardHeader className="bg-slate-50/50 border-b border-slate-100 pb-4">
-                                        <CardTitle className="text-lg font-bold text-slate-800 flex items-center gap-2">
-                                            <Shield className="w-5 h-5 text-indigo-600" /> Security & Verification
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="p-5 space-y-4">
-                                        <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50">
-                                            <span className="text-sm font-medium text-slate-700">Email Verified</span>
-                                            {user.emailVerified ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <XCircle className="w-5 h-5 text-slate-300" />}
-                                        </div>
-                                        <div className="flex items-center justify-between p-3 rounded-xl border border-slate-100 bg-slate-50/50">
-                                            <span className="text-sm font-medium text-slate-700">Phone Verified</span>
-                                            {user.phoneVerified ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <XCircle className="w-5 h-5 text-slate-300" />}
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </motion.div>
-
-                            {/* Right Column: Stats & Agent Details */}
-                            <motion.div
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.2 }}
-                                className="lg:col-span-2 space-y-6"
-                            >
-                                {user.role === 'agent' ? (
-                                    <Card className="border-slate-200/60 -sm rounded-2xl h-full flex flex-col">
-                                        <CardHeader className="pb-2">
-                                            <CardTitle className="text-xl font-bold text-slate-800 flex items-center gap-2">
-                                                <Building2 className="w-5 h-5 text-blue-600" /> Agent Profile
-                                            </CardTitle>
-                                        </CardHeader>
-                                        <CardContent className="p-6 flex-1">
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                                                <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                                                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Agency</p>
-                                                    <p className="text-base font-bold text-slate-900">{user.agency || 'Independent'}</p>
-                                                </div>
-                                                <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                                                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">License Number</p>
-                                                    <p className="text-base font-bold text-slate-900">{user.licenseNumber || 'N/A'}</p>
-                                                </div>
-                                            </div>
-
-                                            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4 border-b border-slate-100 pb-2">Performance Metrics</h3>
-                                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                                                <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-blue-50/50 border border-blue-100">
-                                                    <Home className="w-6 h-6 text-blue-600 mb-2" />
-                                                    <span className="text-2xl font-black text-slate-900">{user.propertiesListed || 0}</span>
-                                                    <span className="text-xs font-semibold text-slate-500 text-center mt-1">Properties Listed</span>
-                                                </div>
-                                                <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-emerald-50/50 border border-emerald-100">
-                                                    <TrendingUp className="w-6 h-6 text-emerald-600 mb-2" />
-                                                    <span className="text-2xl font-black text-slate-900">{user.propertiesSold || 0}</span>
-                                                    <span className="text-xs font-semibold text-slate-500 text-center mt-1">Properties Sold</span>
-                                                </div>
-                                                <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-amber-50/50 border border-amber-100">
-                                                    <Star className="w-6 h-6 text-amber-500 mb-2" />
-                                                    <span className="text-2xl font-black text-slate-900">{user.averageRating?.toFixed(1) || '0.0'}</span>
-                                                    <span className="text-xs font-semibold text-slate-500 text-center mt-1">Avg Rating</span>
-                                                </div>
-                                                <div className="flex flex-col items-center justify-center p-4 rounded-2xl bg-purple-50/50 border border-purple-100">
-                                                    <UserCheck className="w-6 h-6 text-purple-600 mb-2" />
-                                                    <span className="text-2xl font-black text-slate-900">{user.reviewCount || 0}</span>
-                                                    <span className="text-xs font-semibold text-slate-500 text-center mt-1">Total Reviews</span>
-                                                </div>
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                ) : (
-                                    <div className="flex flex-col items-center justify-center h-full min-h-[300px] border-1 border-dashed border-slate-200 rounded-3xl bg-slate-50/50 p-8 text-center transition-colors hover:bg-slate-50">
-                                        <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4 ring-4 ring-white -sm">
-                                            <AlertTriangle className="w-8 h-8 text-slate-400" />
-                                        </div>
-                                        <h3 className="text-lg font-bold text-slate-800 mb-2">No Performance Data Available</h3>
-                                        <p className="text-sm text-slate-500 max-w-sm">
-                                            Performance metrics and agent statistics are only available for user accounts with the <span className="font-semibold text-slate-700">Agent</span> role.
-                                        </p>
-                                    </div>
-                                )}
-                            </motion.div>
-                        </div>
-                    </div>
-                </SidebarInset>
-            </div>
-        </SidebarProvider>
-    );
+              </div>
+              <Facts className="mt-7" items={[
+                [tx('Email', 'E-mail'), u.email && <a href={`mailto:${u.email}`} className="break-all underline underline-offset-2">{u.email}</a>],
+                [tx('Phone', 'Téléphone'), phone && <a href={`tel:${phone}`} className="underline underline-offset-2">{phone}</a>],
+                [tx('Place', 'Lieu'), [u.city, u.country].filter(Boolean).join(', ')],
+                [tx('Joined', 'Inscription'), day(u.createdAt)],
+                [tx('Agency', 'Agence'), u.agency],
+                [tx('Licence', 'Licence'), u.licenseNumber],
+              ]} />
+              <div className="mt-7 flex flex-wrap gap-2 border-t border-line pt-5">
+                {!self && <MessageButton to={id} className={soft}>{tx('Message', 'Message')}</MessageButton>}
+                {isOwner && <button type="button" onClick={edit} className={black}>{tx('Edit', 'Modifier')}</button>}
+                {isOwner && !self && (u.isActive === false
+                  ? <Act run={() => active(true)}>{tx('Reopen the account', 'Rouvrir le compte')}</Act>
+                  : <Act run={() => active(false)} className={red}>{tx('Suspend', 'Suspendre')}</Act>)}
+              </div>
+            </section>
+            <section className={card}>
+              <h2 className="mb-4 text-[18px] font-bold">{tx('Checks', 'Vérifications')}</h2>
+              <ul className="space-y-3 text-[15px]">
+                <li className="flex items-center justify-between gap-3">{tx('Email', 'E-mail')}{check(!!u.emailVerified, tx('Confirmed', 'Confirmé'), tx('Not confirmed', 'Non confirmé'))}</li>
+                <li className="flex items-center justify-between gap-3">{tx('Phone', 'Téléphone')}{check(!!u.phoneVerified, tx('Confirmed', 'Confirmé'), tx('Not confirmed', 'Non confirmé'))}</li>
+                {idStatus !== undefined && <li className="flex items-center justify-between gap-3">{tx('Identity card', 'Pièce d’identité')}{check(idStatus === 'verified', status(idStatus), status(idStatus))}</li>}
+                {u.role === 'host' && u.hostProfile && <li className="flex items-center justify-between gap-3">{tx('Host card', 'Pièce d’hôte')}{check(String(u.hostProfile.verificationStatus).toLowerCase() === 'verified', status(u.hostProfile.verificationStatus), status(u.hostProfile.verificationStatus))}</li>}
+              </ul>
+              {can('verification') && <Link href={`/${lang}/dashboard/admin/identities`} className={cn(soft, 'mt-5 w-full')}>{tx('See identity checks', 'Voir les identités à vérifier')}</Link>}
+            </section>
+            {!!homes.data?.properties?.length && (
+              <List title={tx(`Listings (${homes.data.total})`, `Annonces (${homes.data.total})`)} className="mt-0 lg:col-span-2">
+                {homes.data.properties.map((p: any) => <LinkItem key={p._id} title={p.title} sub={[p.city, { pending: tx('Waiting for review', 'À examiner'), approved: tx('Online', 'En ligne'), rejected: tx('Refused', 'Refusée') }[p.approvalStatus as string]].filter(Boolean).join(' · ')} href={`/${lang}/properties/${p._id}`} />)}
+              </List>
+            )}
+          </div>
+        )}
+      </Body>
+    </AdminShell>
+  );
 }

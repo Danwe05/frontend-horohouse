@@ -52,4 +52,6 @@ export interface User {
   onboardingStatus?: OnboardingStatus;
   googleId?: string;
   studentProfile?: StudentProfile | null;
+  /** Admin areas a team member was given */
+  staffPermissions?: string[];
 }

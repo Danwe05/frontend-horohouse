@@ -1,287 +1,144 @@
 'use client';
 
-import React, { useState } from 'react';
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import {
-    Wallet, DollarSign, ArrowUpRight, ArrowDownRight, Activity,
-    Download, Clock, CheckCircle2, Building2, Smartphone,
-    ArrowRight, Landmark, CreditCard, HeartHandshake, FileText, TrendingUp
-} from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { useLanguage } from '@/contexts/LanguageContext';
+// Earnings: what can be withdrawn, what is on its way, income month by month, every movement.
+import { useCallback, useEffect, useState } from 'react';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import { blackBtn, Empty, Item, List, LoginFirst, quietBtn, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
+import { Art } from '@/components/brand/Art';
+import { DashPage } from '@/components/dashboard/DashPage';
+import { Section, Tile } from '@/components/dashboard/home/parts';
+import { LOGO, MethodSheet, operatorOf, OP_NAME, opensAt, savedPhone, WithdrawSheet, xaf } from '@/components/dashboard/money/Withdraw';
+import apiClient from '@/lib/api';
+import { useAppText } from '@/lib/app-text';
+import { formatCmPhone } from '@/lib/checkout';
+import { cn } from '@/lib/utils';
 
-// Mock Data
-const revenueData = [
-    { name: 'Sep', amount: 1200000 },
-    { name: 'Oct', amount: 850000 },
-    { name: 'Nov', amount: 2100000 },
-    { name: 'Dec', amount: 1600000 },
-    { name: 'Jan', amount: 1950000 },
-    { name: 'Feb', amount: 2400000 },
-];
-
-const transactions = [
-    { id: 'TRX-8942', date: 'Feb 26, 2026', property: 'Villa Océane, Assinie', type: 'Sale Commission', amount: 1250000, status: 'completed' },
-    { id: 'TRX-8941', date: 'Feb 24, 2026', property: 'Plateau Business Center', type: 'Rental Commission', amount: 450000, status: 'pending' },
-    { id: 'TRX-8938', date: 'Feb 18, 2026', property: 'Cocody Riviera 3 Duplex', type: 'Sale Commission', amount: 850000, status: 'completed' },
-    { id: 'TRX-8935', date: 'Feb 12, 2026', property: 'Marcory Zone 4 Apt', type: 'Rental Commission', amount: 300000, status: 'completed' },
-    { id: 'TRX-8929', date: 'Feb 05, 2026', property: 'Withdrawal to Bank', type: 'Payout', amount: -2000000, status: 'completed' },
-];
-
-// --- Sub-Components ---
-
-const DashboardHeader = () => {
-    const { t } = useLanguage();
-    const s = (t as any)?.earnings || {};
-    return (
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-            <div className="space-y-1">
-                <div className="flex items-center gap-3">
-                    <div className="relative p-2 rounded-xl bg-slate-900 text-white -sm">
-                        <Wallet className="w-6 h-6" />
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <h1 className="text-3xl font-bold tracking-tight text-slate-900">{s?.earningsAndPayouts || "Earnings & Payouts"}</h1>
-                    </div>
-                </div>
-                <p className="text-slate-500 pl-11">{s?.earningsAndPayoutsDesc || "Track your revenue, commissions, and upcoming transfer payments."}</p>
-            </div>
-
-            <div className="flex items-center gap-3">
-                <Button variant="outline" className="rounded-xl border-slate-200 text-slate-600 bg-white hover:bg-slate-50 font-bold h-11 px-4">
-                    <Download className="w-4 h-4 mr-2" />
-                    {s?.exportStatement || "Export Statement"}
-                </Button>
-            </div>
-        </div>
-    );
+const TEXT = {
+  en: { title: 'Earnings', sub: 'What you earned with HoroHouse, and where it goes.', month: 'This month', total: 'Earned in all', out: 'Withdrawn', chart: 'Last 6 months', moves: 'Money in and out', none: 'No movement yet. Your first booking will show up here.', method: 'Payout method', change: 'Change', more: 'Show more' },
+  fr: { title: 'Revenus', sub: 'Ce que vous avez gagné avec HoroHouse, et où va cet argent.', month: 'Ce mois-ci', total: 'Gagné en tout', out: 'Retiré', chart: '6 derniers mois', moves: 'Entrées et sorties', none: 'Aucun mouvement. Votre première réservation apparaîtra ici.', method: 'Moyen de versement', change: 'Modifier', more: 'Voir plus' },
 };
+const arr = (r: any): any[] => (Array.isArray(r) ? r : Array.isArray(r?.data) ? r.data : []);
+/** A withdrawal that came back or a refund is not income */
+const isIncome = (x: any) => x.type === 'credit' && !/^(Remboursement|Withdrawal (failed|not sent))/i.test(x.description ?? '') && !/REFUND|^HALL-CAUTION/i.test(x.reference ?? '');
 
-// Sub components
-const KPICard = ({ title, amount, subtext, icon: Icon, colorClass, isCurrency = true }: any) => {
-    const variants: any = {
-        blue: "bg-blue-50 text-blue-600 border-blue-100",
-        emerald: "bg-emerald-50 text-emerald-600 border-emerald-100",
-        amber: "bg-amber-50 text-amber-600 border-amber-100",
-        indigo: "bg-indigo-50 text-indigo-600 border-indigo-100",
-    };
+export default function EarningsPage() {
+  const { ready, user } = useSignedIn();
+  const { t, lang, locale } = useAppText();
+  const T = TEXT[lang];
+  const uid = user?.id ?? user?._id;
+  const [wallet, setWallet] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
+  const [held, setHeld] = useState<any[]>([]);
+  const [moves, setMoves] = useState<any[] | null>(null);
+  const [months, setMonths] = useState<{ name: string; value: number }[] | null>(null);
+  const [shown, setShown] = useState(10);
+  const [sheet, setSheet] = useState<'withdraw' | 'method' | null>(null);
 
-    return (
-        <Card className="rounded-3xl border-slate-200 -sm bg-white overflow-hidden group hover:-md transition-all duration-300">
-            <CardContent className="p-6">
-                <div className="flex justify-between items-start mb-4">
-                    <div className={`p-3 rounded-2xl ${variants[colorClass]} transition-transform duration-500 group-hover:scale-110`}>
-                        <Icon className="w-5 h-5" />
+  const load = useCallback(() => {
+    setFailed(false);
+    const get = (url: string, params?: any) => apiClient.request({ method: 'GET', url, params }) as Promise<any>;
+    get('/wallet/stats').then((r) => setWallet(r?.data ?? r)).catch(() => setFailed(true));
+    get('/wallet/held-payouts').then((r) => setHeld(arr(r))).catch(() => undefined);
+    get('/wallet/transactions', { limit: 100 }).then((r) => setMoves(arr(r))).catch(() => setMoves([]));
+    // One call per month: the server gives at most 200 movements at a time
+    const now = new Date();
+    const starts = Array.from({ length: 7 }, (_, k) => new Date(now.getFullYear(), now.getMonth() - 5 + k, 1));
+    Promise.all(starts.slice(0, 6).map((from, k) => get('/wallet/transactions', { limit: 200, from: from.toISOString(), to: starts[k + 1].toISOString() }).then((r) => ({
+      name: from.toLocaleDateString(locale, { month: 'short' }), value: arr(r).filter(isIncome).reduce((s, x) => s + (x.amount || 0), 0),
+    })))).then(setMonths).catch(() => setMonths(null));
+  }, [locale]);
+  useEffect(() => { if (uid) load(); }, [uid, load]);
+
+  const money = (n: number) => xaf(n, locale);
+  const phone = savedPhone(wallet?.mobileMoneyNumber);
+  const op = operatorOf(wallet);
+  const hasMobile = !!phone && !!op;
+  const hasMethod = hasMobile || !!wallet?.bankAccountNumber;
+  const opens = opensAt(wallet);
+  const waiting = opens > Date.now();
+  const heldTotal = held.reduce((s, x) => s + (x.amount || 0), 0);
+
+  return (
+    <DashPage title={T.title} sub={T.sub}>
+      {!ready ? <Skeleton rows={3} height={160} /> : !user ? <LoginFirst art="coins" title={T.title} sub={T.sub} />
+        : failed ? <Empty art="wifi" title={t('withdraw.load_failed')} action={t('common.retry')} onClick={load} />
+          : !wallet ? <Skeleton rows={3} height={160} /> : (
+            <>
+              <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.35fr_1fr]">
+                <section className="flex flex-col justify-between rounded-[28px] bg-surface-alt p-6 md:p-8">
+                  <div className="flex items-center gap-5">
+                    <Art name="coins" size={84} priority />
+                    <div className="min-w-0">
+                      <p className="text-[15px] text-ink-muted">{t('withdraw.available')}</p>
+                      <p className="mt-1 text-[30px] font-bold leading-tight tracking-[-0.03em] md:text-[40px]">{money(wallet.availableBalance ?? wallet.balance)}</p>
                     </div>
-                </div>
-                <div>
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">{title}</p>
-                    <h3 className="text-3xl font-black text-slate-800 tracking-tight flex items-baseline gap-1">
-                        {amount.toLocaleString()}
-                        {isCurrency && <span className="text-base font-bold text-slate-400 uppercase">FCFA</span>}
-                        {!isCurrency && <span className="text-base font-bold text-slate-400">%</span>}
-                    </h3>
-                    <p className="text-sm font-medium text-slate-500 mt-2 flex items-center gap-1">
-                        {subtext}
+                  </div>
+                  <div className="mt-6 flex flex-wrap items-center gap-3">
+                    {hasMethod
+                      ? <button type="button" disabled={waiting || !((wallet.availableBalance ?? 0) > 0)} onClick={() => setSheet('withdraw')} className={blackBtn}>{t('withdraw.withdraw')}</button>
+                      : <button type="button" onClick={() => setSheet('method')} className={blackBtn}>{t('withdraw.add_method')}</button>}
+                    <p className="min-w-[200px] flex-1 text-[14px] leading-5 text-ink-muted">
+                      {waiting ? t('withdraw.method_wait', { time: new Date(opens).toLocaleString(locale, { weekday: 'short', hour: '2-digit', minute: '2-digit' }) }) : hasMethod ? t('withdraw.footer') : t('withdraw.no_method')}
                     </p>
-                </div>
-            </CardContent>
-        </Card>
-    );
-};
-
-// Main Page
-const EarningsPage = () => {
-    const { t } = useLanguage();
-    const s = (t as any)?.earnings || {};
-    return (
-        <SidebarProvider>
-            <div className="flex min-h-screen w-full bg-[#f8fafc]">
-                <AppSidebar />
-                <SidebarInset className="bg-transparent">
-                    <NavDash />
-                    <div className="p-4 md:p-8 pt-6">
-                        <div className="max-w-6xl mx-auto pb-12">
-                            <DashboardHeader />
-
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                                <KPICard
-                                    title={s?.availableBalance || "Available Balance"}
-                                    amount={1250000}
-                                    subtext={<><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> {s?.readyToWithdraw || "Ready to withdraw"}</>}
-                                    icon={Wallet}
-                                    colorClass="emerald"
-                                />
-                                <KPICard
-                                    title={s?.totalEarnings || "Total Earnings"}
-                                    amount={8450000}
-                                    subtext={<><ArrowUpRight className="w-3.5 h-3.5 text-emerald-500" /> +14% {s?.fromLastMonth || "from last month"}</>}
-                                    icon={Landmark}
-                                    colorClass="blue"
-                                />
-                                <KPICard
-                                    title={s?.pendingPayouts || "Pending Payouts"}
-                                    amount={450000}
-                                    subtext={<><Clock className="w-3.5 h-3.5 text-amber-500" /> {s?.clearingIn || "Clearing in 2-3 days"}</>}
-                                    icon={Activity}
-                                    colorClass="amber"
-                                />
-                                <KPICard
-                                    title={s?.avgCommission || "Avg. Commission"}
-                                    amount={2.8}
-                                    subtext={<><TrendingUp className="w-3.5 h-3.5 text-indigo-500" /> {s?.acrossProperties || "Across 12 properties"}</>}
-                                    icon={HeartHandshake}
-                                    colorClass="indigo"
-                                    isCurrency={false}
-                                />
-                            </div>
-
-                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
-                                {/* Revenue Chart */}
-                                <Card className="rounded-3xl border-slate-200 -sm bg-white overflow-hidden lg:col-span-2">
-                                    <CardHeader className="border-b border-slate-50 pb-4 pt-6 px-6 bg-slate-50/50 flex flex-row items-center justify-between">
-                                        <div>
-                                            <CardTitle className="text-lg font-bold text-slate-800">{s?.revenueOverview || "Revenue Overview"}</CardTitle>
-                                            <CardDescription>{s?.last6MonthsPerformance || "Last 6 months performance"}</CardDescription>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <Badge variant="secondary" className="bg-blue-50 text-blue-700 hover:bg-blue-100 cursor-pointer">{s?.sixMonths || "6 Months"}</Badge>
-                                            <Badge variant="outline" className="text-slate-500 hover:bg-slate-50 cursor-pointer">{s?.oneYear || "1 Year"}</Badge>
-                                        </div>
-                                    </CardHeader>
-                                    <CardContent className="p-6">
-                                        <div className="h-[300px] w-full">
-                                            <ResponsiveContainer width="100%" height="100%">
-                                                <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                                                    <defs>
-                                                        <linearGradient id="colorAmount" x1="0" y1="0" x2="0" y2="1">
-                                                            <stop offset="5%" stopColor="#155dfc" stopOpacity={0.3} />
-                                                            <stop offset="95%" stopColor="#155dfc" stopOpacity={0} />
-                                                        </linearGradient>
-                                                    </defs>
-                                                    <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} dy={10} />
-                                                    <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12 }} tickFormatter={(val) => `${val / 1000000}M`} />
-                                                    <Tooltip
-                                                        contentStyle={{ borderRadius: '16px', border: 'none', padding: '12px' }}
-                                                        formatter={(value: number) => [`${value.toLocaleString()} FCFA`, 'Revenue']}
-                                                    />
-                                                    <Area type="monotone" dataKey="amount" stroke="#155dfc" strokeWidth={3} fillOpacity={1} fill="url(#colorAmount)" />
-                                                </AreaChart>
-                                            </ResponsiveContainer>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-
-                                {/* Request Payout */}
-                                <Card className="rounded-3xl border-slate-200 -sm bg-slate-900 text-white overflow-hidden relative group">
-                                    <div className="absolute top-0 right-0 p-6 opacity-10 transition-transform duration-500 group-hover:scale-110">
-                                        <Landmark className="w-40 h-40" />
-                                    </div>
-                                    <CardContent className="p-8 relative z-10 flex flex-col h-full justify-between">
-                                        <div>
-                                            <div className="w-12 h-12 rounded-xl bg-blue-500 text-white flex items-center justify-center mb-6 -lg">
-                                                <ArrowUpRight className="w-6 h-6" />
-                                            </div>
-                                            <h3 className="text-2xl font-bold mb-2">{s?.requestPayout || "Request Payout"}</h3>
-                                            <p className="text-slate-400 text-sm leading-relaxed mb-8">
-                                                {s?.requestPayoutDesc || "Withdraw your available balance securely to your linked bank account or mobile money wallet."}
-                                            </p>
-                                        </div>
-
-                                        <div className="space-y-4">
-                                            <div className="bg-slate-800/80 rounded-2xl p-4 flex items-center justify-between border border-slate-700 cursor-pointer hover:bg-slate-800 transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-slate-700 rounded-lg"><Building2 className="w-4 h-4 text-blue-400" /></div>
-                                                    <div>
-                                                        <p className="text-sm font-bold text-white">Ecobank</p>
-                                                        <p className="text-xs text-slate-400">**** 4589</p>
-                                                    </div>
-                                                </div>
-                                                <div className="w-4 h-4 rounded-full border-4 border-blue-500 bg-white"></div>
-                                            </div>
-
-                                            <div className="bg-slate-800/40 rounded-2xl p-4 flex items-center justify-between border border-slate-700/50 cursor-pointer hover:bg-slate-800/60 transition-colors">
-                                                <div className="flex items-center gap-3">
-                                                    <div className="p-2 bg-slate-700/50 rounded-lg"><Smartphone className="w-4 h-4 text-orange-400" /></div>
-                                                    <div>
-                                                        <p className="text-sm font-bold text-slate-300">Orange Money</p>
-                                                        <p className="text-xs text-slate-500">+225 ** ** ** 45</p>
-                                                    </div>
-                                                </div>
-                                                <div className="w-4 h-4 rounded-full border-1 border-slate-600"></div>
-                                            </div>
-
-                                            <Button className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold mt-4 -md transition-all">
-                                                {s?.withdrawAmount || "Withdraw 1,250,000 FCFA"}
-                                            </Button>
-                                        </div>
-                                    </CardContent>
-                                </Card>
-                            </div>
-
-                            {/* Recent Transactions */}
-                            <Card className="rounded-3xl border-slate-200 -sm bg-white overflow-hidden">
-                                <CardHeader className="border-b border-slate-50 pb-4 pt-6 px-6 bg-slate-50/50 flex flex-row items-center justify-between">
-                                    <div className="space-y-1">
-                                        <CardTitle className="text-lg font-bold text-slate-800">{s?.recentTransactions || "Recent Transactions"}</CardTitle>
-                                    </div>
-                                    <Button variant="ghost" className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 font-semibold h-9 px-3">
-                                        {s?.viewAll || "View All"}
-                                        <ArrowRight className="w-4 h-4 ml-2" />
-                                    </Button>
-                                </CardHeader>
-                                <div className="overflow-x-auto">
-                                    <table className="w-full text-left border-collapse">
-                                        <thead>
-                                            <tr className="border-b border-slate-100 bg-slate-50/50">
-                                                <th className="py-4 px-6 text-xs font-bold text-slate-400 uppercase tracking-wider">{s?.transactionId || "Transaction ID"}</th>
-                                                <th className="py-4 px-6 text-xs font-bold text-slate-400 uppercase tracking-wider">{s?.date || "Date"}</th>
-                                                <th className="py-4 px-6 text-xs font-bold text-slate-400 uppercase tracking-wider">{s?.description || "Description"}</th>
-                                                <th className="py-4 px-6 text-xs font-bold text-slate-400 uppercase tracking-wider">{s?.status || "Status"}</th>
-                                                <th className="py-4 px-6 text-xs font-bold text-slate-400 uppercase tracking-wider text-right">{s?.amount || "Amount"}</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-slate-100">
-                                            {transactions.map((t) => (
-                                                <tr key={t.id} className="hover:bg-slate-50/80 transition-colors group">
-                                                    <td className="py-4 px-6">
-                                                        <span className="text-sm font-semibold text-slate-600 font-mono bg-slate-100 px-2 py-1 rounded-md">{t.id}</span>
-                                                    </td>
-                                                    <td className="py-4 px-6 text-sm text-slate-500 font-medium whitespace-nowrap">{t.date}</td>
-                                                    <td className="py-4 px-6">
-                                                        <p className="text-sm font-bold text-slate-800">{t.property}</p>
-                                                        <p className="text-xs text-slate-500">{t.type}</p>
-                                                    </td>
-                                                    <td className="py-4 px-6">
-                                                        {t.status === 'completed' ? (
-                                                            <Badge className="bg-emerald-50 text-emerald-600 hover:bg-emerald-100 border-none px-2.5 py-1">{s?.completed || "Completed"}</Badge>
-                                                        ) : (
-                                                            <Badge className="bg-amber-50 text-amber-600 hover:bg-amber-100 border-none px-2.5 py-1">{s?.pending || "Pending"}</Badge>
-                                                        )}
-                                                    </td>
-                                                    <td className="py-4 px-6 text-right">
-                                                        <div className={`text-sm font-black flex items-center justify-end gap-1 ${t.amount > 0 ? 'text-slate-800' : 'text-rose-600'}`}>
-                                                            {t.amount > 0 ? '+' : ''}{t.amount.toLocaleString()} <span className="text-xs font-bold text-slate-400 uppercase">FCFA</span>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </Card>
-
-                        </div>
+                  </div>
+                </section>
+                <section className="rounded-[28px] border border-line p-6 md:p-7">
+                  <h2 className="text-[18px] font-bold">{T.method}</h2>
+                  {hasMethod ? (
+                    <div className="mt-5 space-y-4">
+                      {hasMobile && <div className="flex items-center gap-4"><img src={LOGO[op]} alt="" className="h-11 w-11 rounded-xl object-contain" /><div><p className="font-semibold">+237 {formatCmPhone(phone)}</p><p className="text-[14px] text-ink-muted">{OP_NAME[op]}</p></div></div>}
+                      {wallet.bankAccountNumber && <div className="flex items-center gap-4"><Art name="building" size={44} /><div className="min-w-0"><p className="truncate font-semibold">{wallet.bankName || t('withdraw.bank_title')}</p><p className="truncate text-[14px] text-ink-muted">•••• {String(wallet.bankAccountNumber).slice(-4)}{wallet.bankAccountName && ` · ${wallet.bankAccountName}`}</p></div></div>}
+                      <button type="button" onClick={() => setSheet('method')} className={smallBtn}>{T.change}</button>
                     </div>
-                </SidebarInset>
-            </div>
-        </SidebarProvider>
-    );
-};
+                  ) : <p className="mt-3 text-[15px] leading-6 text-ink-muted">{t('withdraw.no_method')}</p>}
+                </section>
+              </div>
 
-export default EarningsPage;
+              <div className="mt-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+                <Tile art="calendar" label={T.month} value={money(wallet.thisMonthEarnings)} />
+                <Tile art="clock" label={t('booking_issues.held_title')} value={money(heldTotal)} />
+                <Tile art="chart" label={T.total} value={money(wallet.totalEarned)} />
+                <Tile art="phone" label={T.out} value={money(wallet.totalWithdrawn)} />
+              </div>
+
+              {!!held.length && (
+                <List title={t('booking_issues.held_title')} className="mt-10">
+                  {held.map((x) => (
+                    <Item key={x.bookingId} title={x.propertyTitle} bad={x.status === 'frozen'} sub={x.status === 'frozen' ? t('booking_issues.held_frozen') : t('booking_issues.held_available', { date: new Date(x.releaseAt).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })}>
+                      <span className="text-[16px] font-semibold">{money(x.amount)}</span>
+                    </Item>
+                  ))}
+                </List>
+              )}
+
+              {months?.some((m) => m.value > 0) && (
+                <Section title={T.chart}>
+                  <div className="h-[240px] rounded-[24px] border border-line p-5">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={months} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                        <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#6A6A6A', fontSize: 13 }} />
+                        <Tooltip cursor={{ fill: '#F7F7F7' }} content={({ active, payload }) => (active && payload?.length ? <div className="rounded-2xl bg-ink px-3 py-2 text-[13px] font-semibold text-white">{money(Number(payload[0].value))}</div> : null)} />
+                        <Bar dataKey="value" fill="#222222" radius={[8, 8, 8, 8]} maxBarSize={44} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </Section>
+              )}
+
+              <List title={T.moves} className="mt-10">
+                {!moves ? <div className="p-5"><Skeleton rows={3} height={48} /></div> : !moves.length ? <Item art="coins" title={T.none} />
+                  : moves.slice(0, shown).map((x, k) => (
+                    <Item key={x._id ?? k} title={x.description} sub={new Date(x.createdAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}>
+                      <span className={cn('whitespace-nowrap text-[16px] font-semibold', x.type === 'credit' && 'text-[#0B7A37]')}>{x.type === 'credit' ? '+' : '−'} {money(x.amount)}</span>
+                    </Item>
+                  ))}
+              </List>
+              {moves && moves.length > shown && <button type="button" onClick={() => setShown(shown + 20)} className={cn(quietBtn, 'mt-4')}>{T.more}</button>}
+
+              {sheet === 'withdraw' && <WithdrawSheet wallet={wallet} open onClose={() => setSheet(null)} onDone={load} />}
+              {sheet === 'method' && <MethodSheet wallet={wallet} open onClose={() => setSheet(null)} onDone={load} />}
+            </>
+          )}
+    </DashPage>
+  );
+}

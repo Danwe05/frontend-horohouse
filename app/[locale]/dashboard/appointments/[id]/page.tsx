@@ -1,439 +1,116 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+// One viewing: who comes, where, what to do next, and private notes.
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { ArrowLeft } from '@/components/icons';
+import { blackBtn, Empty, field, LoginFirst, quietBtn, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
+import { Art } from '@/components/brand/Art';
+import { Loader } from '@/components/brand/Loader';
+import { DashPage } from '@/components/dashboard/DashPage';
+import { Face, MessageButton, phoneOf, useNow } from '@/components/dashboard/home/parts';
+import { CancelSheet, MoveSheet } from '@/components/dashboard/viewings/sheets';
 import apiClient from '@/lib/api';
-import {
-    ArrowLeft, Calendar, Clock, MapPin, Mail, Phone, User2, Video,
-    Pencil, Trash2, Loader2, Send, Home, FileText, Timer,
-    CheckCircle2, XCircle, AlertCircle,
-} from 'lucide-react';
+import { useAppText } from '@/lib/app-text';
+import { sized } from '@/lib/img';
+import { errorMessage } from '@/lib/stay';
+import { cn } from '@/lib/utils';
+import { idOf, isOpen, viewingsApi, viewingWhen } from '@/lib/viewings';
 
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-    Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from '@/components/ui/dialog';
-import {
-    AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-    AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-    Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from '@/components/ui/select';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-
-type AppointmentStatus = 'scheduled' | 'completed' | 'cancelled';
-
-type AppointmentNote = {
-    _id?: string;
-    content: string;
-    createdAt: string;
+const TEXT = {
+  en: { minutes: (n: number) => `${n} min`, notes: 'Your notes', notesSub: 'The client doesn’t see them.', note: 'Write a note', add: 'Add', added: 'Note added', said: 'Message from the client', missing: 'Viewing not found', missingSub: 'It may have been deleted, or it belongs to someone else.', confirmed: 'Confirmed', waiting: 'Waiting for your answer', error: 'That didn’t work. Try again.' },
+  fr: { minutes: (n: number) => `${n} min`, notes: 'Vos notes', notesSub: 'Le client ne les voit pas.', note: 'Écrire une note', add: 'Ajouter', added: 'Note ajoutée', said: 'Message du client', missing: 'Visite introuvable', missingSub: 'Elle a peut-être été supprimée, ou appartient à quelqu’un d’autre.', confirmed: 'Confirmée', waiting: 'En attente de votre réponse', error: 'Cela n’a pas marché. Réessayez.' },
 };
 
-type Appointment = {
-    id?: string;
-    _id?: string;
-    title: string;
-    property?: string;
-    clientName: string;
-    clientEmail?: string;
-    clientPhone?: string;
-    type: 'in-person' | 'virtual';
-    location?: string;
-    description?: string;
-    date: string;
-    duration?: number;
-    status: AppointmentStatus;
-    reminderSent?: boolean;
-    notes?: AppointmentNote[];
-    createdAt?: string;
-    updatedAt?: string;
-};
+export default function ViewingPage() {
+  const { id } = useParams<{ id: string }>();
+  const { ready, user } = useSignedIn();
+  const { t, lang, locale } = useAppText();
+  const T = TEXT[lang];
+  const now = useNow();
+  const uid = user?.id ?? user?._id;
+  const [v, setV] = useState<any>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const [sheet, setSheet] = useState<'move' | 'cancel' | null>(null);
+  const load = useCallback(async () => { setFailed(false); try { setV(await apiClient.getAppointment(id)); } catch { setFailed(true); } }, [id]);
+  useEffect(() => { if (uid) void load(); }, [uid, load]);
+  const run = async (fn: () => Promise<any>, said?: string) => {
+    setBusy(true);
+    try { await fn(); await load(); if (said) toast.success(said); return true; } catch (e) { toast.error(errorMessage(e, T.error)); return false; } finally { setBusy(false); }
+  };
 
-const statusConfig: Record<AppointmentStatus, { label: string; className: string; icon: React.ElementType }> = {
-    scheduled: { label: 'Scheduled', className: 'bg-blue-50 text-blue-700 border-blue-200', icon: AlertCircle },
-    completed: { label: 'Completed', className: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle2 },
-    cancelled: { label: 'Cancelled', className: 'bg-red-50 text-red-700 border-red-200', icon: XCircle },
-};
+  const home = v?.propertyId && typeof v.propertyId === 'object' ? v.propertyId : null;
+  const name = v?.clientName || v?.clientId?.name || t('viewings.client_fallback');
+  const phone = phoneOf(v?.clientPhone ?? v?.clientId?.phoneNumber);
+  const open = !!v && isOpen(v);
+  const over = !!v && !!now && Date.parse(v.date) < now;
+  const state = !v ? '' : v.status === 'completed' ? t('viewings.status_done') : v.status === 'no-show' ? t('viewings.status_no_show')
+    : !open ? (v.cancelledBy === 'client' ? t('viewings.status_cancelled_client') : t('viewings.status_cancelled_agent'))
+      : over ? t('viewings.status_to_close') : v.confirmedAt ? T.confirmed : T.waiting;
+  const good = v?.status === 'completed' || (open && !over && v.confirmedAt);
+  const photo = home?.images?.[0]?.url;
+  const said = v?.description || v?.message;
 
-function formatDate(iso?: string) {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-}
-
-function formatDateTime(iso?: string) {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('en-US', {
-        year: 'numeric', month: 'short', day: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-    });
-}
-
-function formatTime(iso?: string) {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-}
-
-export default function AppointmentDetailPage() {
-    const params = useParams();
-    const router = useRouter();
-    const appointmentId = params.id as string;
-
-    const [appointment, setAppointment] = useState<Appointment | null>(null);
-    const [isLoading, setIsLoading] = useState(true);
-
-    // Edit state
-    const [isEditOpen, setIsEditOpen] = useState(false);
-    const [editData, setEditData] = useState<Partial<Appointment>>({});
-    const [isUpdating, setIsUpdating] = useState(false);
-
-    // Delete state
-    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [isDeleting, setIsDeleting] = useState(false);
-
-    // Note state
-    const [noteContent, setNoteContent] = useState('');
-    const [isAddingNote, setIsAddingNote] = useState(false);
-
-    // Status update
-    const [isStatusUpdating, setIsStatusUpdating] = useState(false);
-
-    useEffect(() => {
-        const fetchAppointment = async () => {
-            try {
-                const data = await apiClient.getAppointment(appointmentId);
-                setAppointment(data);
-            } catch (error) {
-                console.error('Failed to fetch appointment:', error);
-            } finally {
-                setIsLoading(false);
-            }
-        };
-        fetchAppointment();
-    }, [appointmentId]);
-
-    const handleStatusChange = async (newStatus: AppointmentStatus) => {
-        if (!appointment) return;
-        setIsStatusUpdating(true);
-        try {
-            const updated = await apiClient.updateAppointment(appointment._id || appointment.id || '', { status: newStatus });
-            setAppointment(updated);
-        } catch (error) {
-            console.error('Failed to update status:', error);
-        } finally {
-            setIsStatusUpdating(false);
-        }
-    };
-
-    const handleEdit = async () => {
-        if (!appointment) return;
-        setIsUpdating(true);
-        try {
-            const payload: any = { ...editData };
-            if (payload.date) payload.date = new Date(payload.date).toISOString();
-            const updated = await apiClient.updateAppointment(appointment._id || appointment.id || '', payload);
-            setAppointment(updated);
-            setIsEditOpen(false);
-        } catch (error) {
-            console.error('Failed to update appointment:', error);
-        } finally {
-            setIsUpdating(false);
-        }
-    };
-
-    const handleDelete = async () => {
-        if (!appointment) return;
-        setIsDeleting(true);
-        try {
-            await apiClient.deleteAppointment(appointment._id || appointment.id || '');
-            router.push('/dashboard/appointments');
-        } catch (error) {
-            console.error('Failed to delete appointment:', error);
-        } finally {
-            setIsDeleting(false);
-        }
-    };
-
-    const handleAddNote = async () => {
-        if (!appointment || !noteContent.trim()) return;
-        setIsAddingNote(true);
-        try {
-            const updated = await apiClient.addAppointmentNote(appointment._id || appointment.id || '', noteContent.trim());
-            setAppointment(updated);
-            setNoteContent('');
-        } catch (error) {
-            console.error('Failed to add note:', error);
-        } finally {
-            setIsAddingNote(false);
-        }
-    };
-
-    const openEdit = () => {
-        if (!appointment) return;
-        const localDate = appointment.date ? new Date(appointment.date).toISOString().slice(0, 16) : '';
-        setEditData({
-            title: appointment.title,
-            clientName: appointment.clientName,
-            clientEmail: appointment.clientEmail,
-            clientPhone: appointment.clientPhone,
-            type: appointment.type,
-            location: appointment.location,
-            description: appointment.description,
-            property: appointment.property,
-            date: localDate,
-            duration: appointment.duration,
-            status: appointment.status,
-        });
-        setIsEditOpen(true);
-    };
-
-    const InfoItem = ({ icon: Icon, label, value }: { icon: React.ComponentType<{ className: string }>; label: string; value: React.ReactNode }) => (
-        <div className="flex items-start gap-3 py-3 border-b border-slate-100 last:border-0">
-            <Icon className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-            <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">{label}</p>
-                <p className="text-sm text-slate-900 mt-0.5 break-words">{value || '—'}</p>
+  return (
+    <DashPage narrow>
+      <Link href={`/${lang}/dashboard/appointments`} className="mb-5 inline-flex items-center gap-2 text-[15px] font-semibold"><ArrowLeft className="h-[18px] w-[18px]" />{t('viewings.tab_title')}</Link>
+      {ready && !user ? <LoginFirst art="calendar" title={t('viewings.tab_title')} />
+        : failed && !v ? <Empty art="calendar" title={T.missing} sub={T.missingSub} action={t('viewings.retry')} onClick={() => void load()} />
+          : !v ? <Skeleton rows={3} height={130} /> : (
+            <div className="space-y-5">
+              <header>
+                <p className={cn('text-[15px] font-semibold', good ? 'text-[#0B7A37]' : open ? 'text-[#B25E02]' : 'text-ink-muted')}>{state}</p>
+                <h1 className="mt-1 text-[28px] font-bold leading-tight tracking-[-0.03em] first-letter:uppercase md:text-[34px]">{viewingWhen(v.date, locale)}</h1>
+                {!!v.duration && <p className="mt-1.5 text-[15px] text-ink-muted">{T.minutes(v.duration)}</p>}
+              </header>
+              {open && (
+                <div className="flex flex-wrap gap-2.5">
+                  {over ? (
+                    <>
+                      <button type="button" disabled={busy} onClick={() => void run(() => viewingsApi.complete(id))} className={blackBtn}>{t('viewings.mark_done')}</button>
+                      <button type="button" disabled={busy} onClick={() => void run(() => viewingsApi.noShow(id))} className={quietBtn}>{t('viewings.mark_no_show')}</button>
+                    </>
+                  ) : (
+                    <>
+                      {!v.confirmedAt && <button type="button" disabled={busy} onClick={() => void run(() => viewingsApi.confirm(id))} className={blackBtn}>{t('viewings.confirm')}</button>}
+                      <button type="button" disabled={busy} onClick={() => setSheet('move')} className={quietBtn}>{t('viewings.move')}</button>
+                      <button type="button" disabled={busy} onClick={() => setSheet('cancel')} className={quietBtn}>{t('viewings.cancel')}</button>
+                    </>
+                  )}
+                </div>
+              )}
+              <section className="flex flex-wrap items-center gap-4 rounded-[24px] border border-line p-5">
+                <Face name={name} photo={v.clientId?.profilePicture} />
+                <div className="min-w-0 flex-1"><p className="truncate text-[17px] font-bold">{name}</p>{(phone || v.clientEmail) && <p className="truncate text-[14px] text-ink-muted">{[phone, v.clientEmail].filter(Boolean).join(' · ')}</p>}</div>
+                <div className="flex w-full gap-2 sm:w-auto">
+                  {idOf(v.clientId) && <MessageButton to={idOf(v.clientId)} listing={idOf(v.propertyId) || undefined} className={cn(smallBtn, 'flex-1')}>{t('today.message')}</MessageButton>}
+                  {phone && <a href={`tel:${phone}`} className={cn(smallBtn, 'flex-1')}>{t('today.call')}</a>}
+                </div>
+              </section>
+              {home && (
+                <Link href={`/${lang}/properties/${idOf(home)}`} className="flex items-center gap-4 rounded-[24px] border border-line p-4 transition-colors hover:bg-surface-alt">
+                  {photo ? <img src={sized(photo, 240)} alt="" className="h-[76px] w-[76px] shrink-0 rounded-2xl object-cover" /> : <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-2xl bg-surface-hover"><Art name="house-day" size={52} /></span>}
+                  <span className="min-w-0"><span className="block truncate text-[16px] font-semibold">{home.title ?? t('viewings.listing_fallback')}</span><span className="mt-0.5 block text-[14px] text-ink-muted">{v.location || [home.address, home.city].filter(Boolean).join(', ')}</span></span>
+                </Link>
+              )}
+              {said && <section className="rounded-[24px] bg-surface-alt p-5"><h2 className="text-[16px] font-bold">{T.said}</h2><p className="mt-1.5 whitespace-pre-line text-[15px] leading-6">{said}</p></section>}
+              <section className="pt-3">
+                <h2 className="text-[20px] font-bold tracking-[-0.02em]">{T.notes}</h2>
+                <p className="mt-0.5 text-[14px] text-ink-muted">{T.notesSub}</p>
+                {!!v.notes?.length && <ul className="mt-4 space-y-4">{v.notes.map((n: any, i: number) => <li key={n._id ?? i}><p className="whitespace-pre-line text-[15px] leading-6">{n.content}</p><p className="text-[13px] text-ink-muted">{viewingWhen(n.createdAt, locale)}</p></li>)}</ul>}
+                <form onSubmit={(e) => { e.preventDefault(); void run(() => apiClient.addAppointmentNote(id, note.trim()), T.added).then((ok) => { if (ok) setNote(''); }); }} className="mt-4 flex items-start gap-2.5">
+                  <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={1000} placeholder={T.note} aria-label={T.note} className={cn(field, 'h-auto resize-none py-3 leading-6')} />
+                  <button type="submit" disabled={busy || !note.trim()} className={blackBtn}>{busy && note.trim() && <Loader className="text-current" />}{T.add}</button>
+                </form>
+              </section>
             </div>
-        </div>
-    );
-
-    return (
-        <SidebarProvider>
-            <div className="flex min-h-screen w-full">
-                <AppSidebar />
-                <SidebarInset>
-                    <NavDash />
-
-                    <main className="flex-1 bg-gray-50">
-                        <div className="lg:p-6 space-y-6 p-4">
-                            <Button variant="ghost" className="gap-2 -ml-2 text-slate-600" onClick={() => router.push('/dashboard/appointments')}>
-                                <ArrowLeft className="w-4 h-4" />
-                                Back to Appointments
-                            </Button>
-
-                            {isLoading ? (
-                                <div className="space-y-6">
-                                    <div className="flex items-center gap-4">
-                                        <Skeleton className="h-8 w-48" />
-                                        <Skeleton className="h-6 w-20 rounded-full" />
-                                    </div>
-                                    <div className="grid md:grid-cols-2 gap-6">
-                                        <Card><CardContent className="p-6 space-y-4">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</CardContent></Card>
-                                        <Card><CardContent className="p-6 space-y-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}</CardContent></Card>
-                                    </div>
-                                </div>
-                            ) : !appointment ? (
-                                <Card>
-                                    <CardContent className="p-12 text-center">
-                                        <p className="text-slate-500">Appointment not found</p>
-                                        <Button variant="outline" className="mt-4" onClick={() => router.push('/dashboard/appointments')}>Back to Appointments</Button>
-                                    </CardContent>
-                                </Card>
-                            ) : (
-                                <>
-                                    {/* Header */}
-                                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <h1 className="text-2xl font-bold text-slate-900">{appointment.title}</h1>
-                                            <Badge variant="outline" className={statusConfig[appointment.status].className}>
-                                                {statusConfig[appointment.status].label}
-                                            </Badge>
-                                            <Badge variant="outline" className="bg-slate-50 text-slate-700 border-slate-200">
-                                                {appointment.type === 'virtual' ? '🖥 Virtual' : '📍 In-person'}
-                                            </Badge>
-                                        </div>
-
-                                        <div className="flex gap-2">
-                                            <Select value={appointment.status} onValueChange={(v) => handleStatusChange(v as AppointmentStatus)} disabled={isStatusUpdating}>
-                                                <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
-                                                <SelectContent>
-                                                    <SelectItem value="scheduled">Scheduled</SelectItem>
-                                                    <SelectItem value="completed">Completed</SelectItem>
-                                                    <SelectItem value="cancelled">Cancelled</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            <Button variant="outline" className="gap-2" onClick={openEdit}>
-                                                <Pencil className="w-4 h-4" />
-                                                Edit
-                                            </Button>
-                                            <Button variant="outline" className="gap-2 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => setIsDeleteOpen(true)}>
-                                                <Trash2 className="w-4 h-4" />
-                                                Delete
-                                            </Button>
-                                        </div>
-                                    </div>
-
-                                    {/* Two-column layout */}
-                                    <div className="grid md:grid-cols-2 gap-6">
-                                        <Card>
-                                            <CardHeader className="pb-2">
-                                                <CardTitle className="text-base">Appointment Details</CardTitle>
-                                            </CardHeader>
-                                            <CardContent>
-                                                <InfoItem icon={User2} label="Client" value={appointment.clientName} />
-                                                <InfoItem icon={Mail} label="Email" value={appointment.clientEmail} />
-                                                <InfoItem icon={Phone} label="Phone" value={appointment.clientPhone} />
-                                                <InfoItem icon={Home} label="Property" value={appointment.property} />
-                                                <InfoItem icon={Calendar} label="Date" value={formatDate(appointment.date)} />
-                                                <InfoItem icon={Clock} label="Time" value={formatTime(appointment.date)} />
-                                                <InfoItem icon={Timer} label="Duration" value={appointment.duration ? `${appointment.duration} minutes` : undefined} />
-                                                <InfoItem icon={appointment.type === 'virtual' ? Video : MapPin} label={appointment.type === 'virtual' ? 'Meeting Link' : 'Location'} value={appointment.location} />
-                                                {appointment.description && (
-                                                    <InfoItem icon={FileText} label="Description" value={appointment.description} />
-                                                )}
-                                                <InfoItem icon={Calendar} label="Created" value={formatDate(appointment.createdAt)} />
-                                            </CardContent>
-                                        </Card>
-
-                                        {/* Notes */}
-                                        <Card>
-                                            <CardHeader className="pb-2">
-                                                <CardTitle className="text-base">Notes & Activity</CardTitle>
-                                            </CardHeader>
-                                            <CardContent className="space-y-4">
-                                                <div className="flex gap-2">
-                                                    <Textarea
-                                                        value={noteContent}
-                                                        onChange={(e) => setNoteContent(e.target.value)}
-                                                        placeholder="Add a note..."
-                                                        className="min-h-[60px] resize-none flex-1"
-                                                    />
-                                                    <Button
-                                                        size="icon"
-                                                        className="shrink-0 self-end"
-                                                        disabled={!noteContent.trim() || isAddingNote}
-                                                        onClick={handleAddNote}
-                                                    >
-                                                        {isAddingNote ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                                                    </Button>
-                                                </div>
-
-                                                <div className="space-y-1">
-                                                    {(!appointment.notes || appointment.notes.length === 0) && (
-                                                        <p className="text-sm text-slate-400 text-center py-8">No notes yet. Add one above.</p>
-                                                    )}
-                                                    {appointment.notes && [...appointment.notes].reverse().map((note, idx) => (
-                                                        <div key={note._id || idx} className="flex gap-3 py-3 border-b border-slate-50 last:border-0">
-                                                            <div className="w-2 h-2 rounded-full bg-blue-400 mt-2 shrink-0" />
-                                                            <div className="min-w-0">
-                                                                <p className="text-sm text-slate-800 whitespace-pre-wrap break-words">{note.content}</p>
-                                                                <p className="text-xs text-slate-400 mt-1">{formatDateTime(note.createdAt)}</p>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            </CardContent>
-                                        </Card>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    </main>
-                </SidebarInset>
-            </div>
-
-            {/* Edit Dialog */}
-            <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                        <DialogTitle>Edit Appointment</DialogTitle>
-                        <DialogDescription>Update the appointment details.</DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Title *</Label>
-                            <Input value={editData.title} onChange={(e) => setEditData({ ...editData, title: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Client *</Label>
-                            <Input value={editData.clientName} onChange={(e) => setEditData({ ...editData, clientName: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Email</Label>
-                            <Input type="email" value={editData.clientEmail} onChange={(e) => setEditData({ ...editData, clientEmail: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Phone</Label>
-                            <Input value={editData.clientPhone} onChange={(e) => setEditData({ ...editData, clientPhone: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Property</Label>
-                            <Input value={editData.property} onChange={(e) => setEditData({ ...editData, property: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Date *</Label>
-                            <Input type="datetime-local" value={editData.date} onChange={(e) => setEditData({ ...editData, date: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Duration</Label>
-                            <Input type="number" value={editData.duration ?? ''} onChange={(e) => setEditData({ ...editData, duration: e.target.value ? Number(e.target.value) : undefined })} className="col-span-3" placeholder="Minutes" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Type</Label>
-                            <Select value={editData.type} onValueChange={(v) => setEditData({ ...editData, type: v as any })}>
-                                <SelectTrigger className="col-span-3"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="in-person">In-person</SelectItem>
-                                    <SelectItem value="virtual">Virtual</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Location</Label>
-                            <Input value={editData.location} onChange={(e) => setEditData({ ...editData, location: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Description</Label>
-                            <Input value={editData.description} onChange={(e) => setEditData({ ...editData, description: e.target.value })} className="col-span-3" />
-                        </div>
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label className="text-right">Status</Label>
-                            <Select value={editData.status} onValueChange={(v) => setEditData({ ...editData, status: v as any })}>
-                                <SelectTrigger className="col-span-3"><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="scheduled">Scheduled</SelectItem>
-                                    <SelectItem value="completed">Completed</SelectItem>
-                                    <SelectItem value="cancelled">Cancelled</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
-                    </div>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsEditOpen(false)}>Cancel</Button>
-                        <Button onClick={handleEdit} disabled={!editData.title || !editData.clientName || isUpdating}>
-                            {isUpdating && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                            Update
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-
-            {/* Delete Confirmation */}
-            <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Delete Appointment</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Are you sure you want to delete <strong>{appointment?.title}</strong>? This cannot be undone.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDelete} disabled={isDeleting} className="bg-red-600 hover:bg-red-700">
-                            {isDeleting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                            Delete
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
-        </SidebarProvider>
-    );
+          )}
+      {v && sheet === 'move' && <MoveSheet viewing={v} onClose={() => setSheet(null)} onDone={() => void load()} />}
+      {v && sheet === 'cancel' && <CancelSheet viewing={v} onClose={() => setSheet(null)} onDone={() => void load()} />}
+    </DashPage>
+  );
 }

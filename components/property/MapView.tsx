@@ -1,21 +1,27 @@
 "use client";
 
+import { Loader } from '@/components/brand/Loader';
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+
+// The map's background worker, served from this site (public/maplibre). Turbopack in `npm run dev`
+// breaks MapLibre's own worker link ("Worker failed to load"). Copy the file again from
+// node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs when maplibre-gl is upgraded.
+const MAPLIBRE_WORKER = "/maplibre/maplibre-gl-worker-6.18.0.mjs";
+if (typeof window !== "undefined" && maplibregl.getVersion() === "6.18.0") maplibregl.setWorkerUrl(MAPLIBRE_WORKER);
 import Supercluster from "supercluster";
 import {
-  MapPin, Layers, Navigation, Pencil, Trash2, Settings, X,
-  Ruler, School, Hospital, Utensils,
-  ShoppingBag, Trees, Building2, Fuel, Bus, RefreshCw,
-  Wifi, WifiOff
-} from "lucide-react";
+  MapPin, Layers, Navigation, Pencil, Trash2, Settings, X, Ruler, School, Hospital,
+  Utensils, ShoppingBag, Trees, Building2, Fuel, Bus, RefreshCw, Wifi, WifiOff,
+} from '@/components/icons';
 import {
   Dialog, DialogContent, DialogDescription,
   DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import PropertyCard from "@/components/property/PropertyCard";
+import { toCard } from "@/lib/listing-card";
 import { useLanguage } from '@/contexts/LanguageContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -72,6 +78,8 @@ interface MapViewProps {
   onClusterClick?: (propertyIds: string[]) => void;
   searchCity?: string;
   searchVersion?: number;
+  /** Only the place and the zoom, without the search and drawing tools (listing page) */
+  simple?: boolean;
 }
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -100,7 +108,7 @@ const POI_CATEGORIES: POICategory[] = [
   { id: "restaurants", name: "Restaurants",   icon: Utensils,    color: "bg-orange-600", maptilerType: ["restaurant", "cafe", "fast_food"] },
   { id: "shopping",    name: "Shopping",      icon: ShoppingBag, color: "bg-pink-600",   maptilerType: ["shop", "supermarket", "mall"] },
   { id: "parks",       name: "Parks",         icon: Trees,       color: "bg-green-600",  maptilerType: ["park", "garden", "playground"] },
-  { id: "transit",     name: "Transit",       icon: Bus,         color: "bg-blue-600",   maptilerType: ["bus_stop", "subway_entrance", "train_station"] },
+  { id: "transit",     name: "Transit",       icon: Bus,         color: "bg-ink",   maptilerType: ["bus_stop", "subway_entrance", "train_station"] },
   { id: "banks",       name: "Banks",         icon: Building2,   color: "bg-indigo-600", maptilerType: ["bank", "atm"] },
   { id: "fuel",        name: "Gas Stations",  icon: Fuel,        color: "bg-yellow-600", maptilerType: ["fuel", "charging_station"] },
 ];
@@ -156,18 +164,18 @@ function formatMeasurementFn(value: number, type: "distance" | "area", unit: "me
 
 // Pre-build reusable marker HTML strings to avoid repeated template literal work
 function buildPriceMarkerHTML(price: number): string {
-  return `<div class="map-marker bg-white text-[#222222] px-3 py-1.5 rounded-full text-[14px] font-bold shadow-[0_2px_4px_rgba(0,0,0,0.18)] transition-all cursor-pointer whitespace-nowrap border border-[#DDDDDD]"><span>${formatPriceCompact(price)}</span></div>`;
+  return `<div class="map-marker bg-white text-ink px-3 py-1.5 rounded-full text-[14px] font-bold shadow-[0_2px_4px_rgba(0,0,0,0.18)] transition-all cursor-pointer whitespace-nowrap border border-line"><span>${formatPriceCompact(price)}</span></div>`;
 }
 
 function buildClusterMarkerHTML(count: number): string {
   const sizeClass = count > 20 ? "w-14 h-14 text-[16px]" : count > 10 ? "w-12 h-12 text-[15px]" : "w-10 h-10 text-[14px]";
-  return `<div class="bg-blue-600 text-white ${sizeClass} rounded-full flex items-center justify-center font-bold shadow-[0_2px_4px_rgba(0,0,0,0.18)] hover:scale-105 transition-transform cursor-pointer border border-[#DDDDDD]">${count > 99 ? "99+" : count}</div>`;
+  return `<div class="bg-ink text-white ${sizeClass} rounded-full flex items-center justify-center font-bold shadow-[0_2px_4px_rgba(0,0,0,0.18)] hover:scale-105 transition-transform cursor-pointer border border-line">${count > 99 ? "99+" : count}</div>`;
 }
 
 // ─── Toggle UI (pure, no re-render cost) ─────────────────────────────────────
 
 const Toggle = ({ active }: { active: boolean }) => (
-  <div className={`w-10 h-6 rounded-full transition-colors ${active ? "bg-blue-600" : "bg-[#DDDDDD]"} relative flex-shrink-0`}>
+  <div className={`w-10 h-6 rounded-full transition-colors ${active ? "bg-ink" : "bg-line"} relative flex-shrink-0`}>
     <div className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full transition-transform shadow-sm ${active ? "translate-x-4" : ""}`} />
   </div>
 );
@@ -187,6 +195,7 @@ const MapView = ({
   onClusterClick,
   searchCity,
   searchVersion,
+  simple = false,
 }: MapViewProps) => {
 
   const { t } = useLanguage();
@@ -308,7 +317,7 @@ const MapView = ({
     if (!map.current) return;
     selectedMarker.current?.remove();
     const el = document.createElement("div");
-    el.className = "rounded-full bg-blue-600 w-4 h-4 border-2 border-white shadow-md";
+    el.className = "rounded-full bg-ink w-4 h-4 border-2 border-white shadow-md";
     selectedMarker.current = new maplibregl.Marker({ element: el })
       .setLngLat([lng, lat])
       .addTo(map.current);
@@ -506,8 +515,8 @@ const MapView = ({
       if (!el) return;
       const active = hoveredPropertyId === key || selectedProperty?.id === key;
       el.classList.toggle("bg-white",      !active);
-      el.classList.toggle("text-[#222222]",!active);
-      el.classList.toggle("bg-blue-600",   active);
+      el.classList.toggle("text-ink",!active);
+      el.classList.toggle("bg-ink",   active);
       el.classList.toggle("text-white",    active);
       el.classList.toggle("scale-105",     active);
     });
@@ -632,7 +641,7 @@ const MapView = ({
     const newPts: [number, number][] = [...prev, [lng, lat]];
     setMeasurementPoints(newPts);
     const el = document.createElement("div");
-    el.innerHTML = `<div class="w-3 h-3 bg-blue-600 border-2 border-white rounded-full shadow-sm"></div>`;
+    el.innerHTML = `<div class="w-3 h-3 bg-ink border-2 border-white rounded-full shadow-sm"></div>`;
     measurementMarkersRef.current.push(
       new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map.current!)
     );
@@ -729,9 +738,9 @@ const MapView = ({
         popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 15 })
           .setHTML(`
             <div class="text-[13px] font-sans p-1">
-              <div class="font-semibold text-[#222222] mb-1">${poi.name}</div>
-              ${poi.address ? `<div class="text-[12px] text-[#717171] mb-1">${poi.address}</div>` : ""}
-              ${poi.distance != null ? `<div class="text-[12px] font-medium text-[#222222]">${formatDistance(poi.distance)}</div>` : ""}
+              <div class="font-semibold text-ink mb-1">${poi.name}</div>
+              ${poi.address ? `<div class="text-[13px] text-ink-muted mb-1">${poi.address}</div>` : ""}
+              ${poi.distance != null ? `<div class="text-[13px] font-medium text-ink">${formatDistance(poi.distance)}</div>` : ""}
             </div>`);
       }
       popup.setLngLat([poi.longitude, poi.latitude]).addTo(map.current);
@@ -936,6 +945,8 @@ const MapView = ({
         style: `https://api.maptiler.com/maps/streets-v4/style.json?key=${apiKey}`,
         center: FALLBACK_CENTER,
         zoom: DEFAULT_ZOOM,
+        // On a listing the page keeps scrolling over the map; two fingers or Ctrl move it
+        cooperativeGestures: simple,
       });
       map.current.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
       map.current.on("load", () => {
@@ -954,7 +965,8 @@ const MapView = ({
     }
 
     // Geolocation runs in parallel — never blocks the map
-    if ("geolocation" in navigator) {
+    // On a listing the map stays on the home: no question, no jump to where the reader is
+    if (!simple && "geolocation" in navigator) {
       navigator.geolocation.getCurrentPosition(
         (pos) => {
           const coords: [number, number] = [pos.coords.longitude, pos.coords.latitude];
@@ -1095,42 +1107,31 @@ const MapView = ({
   // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
-    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-[#EBEBEB]">
+    <div className="relative w-full h-full rounded-2xl overflow-hidden bg-line">
       <div ref={mapContainer} className="w-full h-full" />
 
       {/* Property preview card */}
       {selectedProperty && (
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-full max-w-[340px] px-4 z-20 animate-in fade-in slide-in-from-bottom-4">
-          <div className="relative bg-white rounded-xl shadow-2xl p-2 border border-[#DDDDDD]">
+          <div className="relative bg-white rounded-2xl shadow-2xl p-2 border border-line">
             <button
               onClick={() => setSelectedProperty(null)}
               aria-label="Close preview"
               className="absolute top-4 right-4 z-30 w-8 h-8 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white hover:scale-105 shadow-sm transition-all"
             >
-              <X className="w-4 h-4 text-[#222222]" />
+              <X className="w-4 h-4 text-ink" />
             </button>
-            <PropertyCard
-              id={selectedProperty.id}
-              image={selectedProperty.image || PLACEHOLDER_IMAGE}
-              images={selectedProperty.images}
-              price={selectedProperty.price}
-              timeAgo=""
-              address={selectedProperty.address || selectedProperty.title}
-              beds={selectedProperty.beds}
-              baths={selectedProperty.baths}
-              sqft={selectedProperty.sqft}
-              listingType={selectedProperty.listingType as "rent" | "sale" | "short_term" | undefined}
-            />
+            <PropertyCard card={toCard(selectedProperty)} single />
           </div>
         </div>
       )}
 
       {/* Floating Toolbar (Top Center) */}
-      <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3">
+      {!simple && <div className="absolute top-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-3">
         {!isDrawing && !drawnPolygon && (
           <button
             onClick={startDrawing}
-            className="flex items-center gap-2 bg-white text-[#222222] text-[14px] font-semibold px-5 py-2.5 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)] hover:scale-105 transition-transform"
+            className="flex items-center gap-2 bg-white text-ink text-[14px] font-semibold px-5 py-2.5 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)] hover:scale-105 transition-transform"
           >
             <Pencil className="w-4 h-4 stroke-[2]" />
             Search area
@@ -1138,37 +1139,37 @@ const MapView = ({
         )}
         {isDrawing && (
           <div className="flex items-center gap-2 bg-white p-1.5 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
-            <span className="px-4 text-[14px] font-semibold text-[#717171]">Click map to draw</span>
-            <button onClick={finishDrawing} className="flex items-center gap-2 bg-[#222222] text-white text-[14px] font-semibold px-4 py-2 rounded-full hover:bg-[#333] transition-colors">
+            <span className="px-4 text-[14px] font-semibold text-ink-muted">Click map to draw</span>
+            <button onClick={finishDrawing} className="flex items-center gap-2 bg-ink text-white text-[14px] font-semibold px-4 py-2 rounded-full hover:bg-[#333] transition-colors">
               Apply
             </button>
-            <button aria-label={t('a11y.clear')} onClick={clearDrawing} className="flex items-center justify-center w-9 h-9 bg-[#F7F7F7] text-[#222222] rounded-full hover:bg-[#DDDDDD] transition-colors">
+            <button aria-label={t('a11y.clear')} onClick={clearDrawing} className="flex items-center justify-center w-9 h-9 bg-surface-alt text-ink rounded-full hover:bg-line transition-colors">
               <X className="w-4 h-4 stroke-[2]" />
             </button>
           </div>
         )}
         {drawnPolygon && !isDrawing && (
           <div className="flex items-center gap-2 bg-white p-1.5 rounded-full shadow-[0_2px_8px_rgba(0,0,0,0.12)]">
-            <span className="px-4 text-[14px] font-semibold text-[#222222]">Area applied</span>
-            <button onClick={clearDrawing} className="flex items-center gap-2 bg-[#F7F7F7] text-[#222222] text-[14px] font-semibold px-4 py-2 rounded-full hover:bg-[#DDDDDD] transition-colors">
+            <span className="px-4 text-[14px] font-semibold text-ink">Area applied</span>
+            <button onClick={clearDrawing} className="flex items-center gap-2 bg-surface-alt text-ink text-[14px] font-semibold px-4 py-2 rounded-full hover:bg-line transition-colors">
               <Trash2 className="w-4 h-4 stroke-[2]" /> Clear
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
       {/* Settings Button */}
-      <div className="absolute top-6 left-6 z-10">
+      {!simple && <div className="absolute top-6 left-6 z-10">
         <Dialog open={isModalOpen} onOpenChange={setIsModalOpen}>
           <DialogTrigger asChild>
             <button aria-label="Map settings" className="bg-white rounded-full p-3 shadow-[0_2px_8px_rgba(0,0,0,0.12)] hover:scale-105 transition-transform">
-              <Settings className="w-5 h-5 text-[#222222] stroke-[2]" />
+              <Settings className="w-5 h-5 text-ink stroke-[2]" />
             </button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar p-6 sm:p-8 rounded-2xl bg-white border-[#DDDDDD]">
+          <DialogContent className="sm:max-w-md max-h-[85vh] overflow-y-auto custom-scrollbar p-6 sm:p-8 rounded-2xl bg-white border-line">
             <DialogHeader className="mb-4">
-              <DialogTitle className="text-[22px] font-semibold text-[#222222]">Map settings</DialogTitle>
-              <DialogDescription className="text-[15px] text-[#717171]">Customize your map view and overlay tools</DialogDescription>
+              <DialogTitle className="text-[22px] font-semibold text-ink">Map settings</DialogTitle>
+              <DialogDescription className="text-[15px] text-ink-muted">Customize your map view and overlay tools</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-8 py-2">
@@ -1178,7 +1179,7 @@ const MapView = ({
                 <button
                   onClick={goToUserLocation}
                   disabled={isLocating}
-                  className="w-full flex items-center justify-between px-4 py-3.5 text-[15px] font-semibold text-[#222222] border border-[#DDDDDD] hover:border-[#222222] rounded-xl transition-colors disabled:opacity-50"
+                  className="w-full flex items-center justify-between px-4 py-3.5 text-[15px] font-semibold text-ink border border-line hover:border-ink rounded-2xl transition-colors disabled:opacity-50"
                 >
                   <div className="flex items-center gap-3">
                     <Navigation className={`w-5 h-5 stroke-[2] ${isLocating ? "animate-pulse" : ""}`} />
@@ -1189,7 +1190,7 @@ const MapView = ({
 
               {/* Display Options */}
               <div>
-                <h3 className="text-[16px] font-semibold text-[#222222] mb-4">Display options</h3>
+                <h3 className="text-[16px] font-semibold text-ink mb-4">Display options</h3>
                 <div className="space-y-3">
                   {([
                     { label: "Group nearby homes", icon: <MapPin className="w-5 h-5 stroke-[1.5]" />,    active: showClusters,  toggle: () => setShowClusters((v) => !v) },
@@ -1198,7 +1199,7 @@ const MapView = ({
                     { label: "Live traffic",        icon: <RefreshCw className="w-5 h-5 stroke-[1.5]" />, active: showTraffic,  toggle: toggleTrafficLayer },
                   ] as const).map(({ label, icon, active, toggle }) => (
                     <button key={label} onClick={toggle} className="w-full flex items-center justify-between py-2 group">
-                      <div className="flex items-center gap-3 text-[15px] text-[#222222]">{icon}<span className="group-hover:underline">{label}</span></div>
+                      <div className="flex items-center gap-3 text-[15px] text-ink">{icon}<span className="group-hover:underline">{label}</span></div>
                       <Toggle active={active} />
                     </button>
                   ))}
@@ -1207,15 +1208,15 @@ const MapView = ({
 
               {/* POIs */}
               <div>
-                <h3 className="text-[16px] font-semibold text-[#222222] mb-4">Points of interest</h3>
-                {poiLoading && <p className="text-[13px] text-[#717171] mb-3 animate-pulse">Loading nearby places…</p>}
+                <h3 className="text-[16px] font-semibold text-ink mb-4">Points of interest</h3>
+                {poiLoading && <p className="text-[13px] text-ink-muted mb-3 animate-pulse">Loading nearby places…</p>}
                 <div className="space-y-3">
                   {POI_CATEGORIES.map((cat) => {
                     const Icon = cat.icon as React.ComponentType<React.SVGProps<SVGSVGElement>>;
                     const isActive = activePOICategories.has(cat.id);
                     return (
                       <button key={cat.id} onClick={() => togglePOICategory(cat.id)} className="w-full flex items-center justify-between py-2 group">
-                        <div className="flex items-center gap-3 text-[15px] text-[#222222]">
+                        <div className="flex items-center gap-3 text-[15px] text-ink">
                           <Icon className="w-5 h-5 stroke-[1.5]" /><span className="group-hover:underline">{cat.name}</span>
                         </div>
                         <Toggle active={isActive} />
@@ -1224,7 +1225,7 @@ const MapView = ({
                   })}
                 </div>
                 {activePOICategories.size > 0 && (
-                  <button onClick={clearAllPOI} className="mt-4 text-[14px] font-semibold text-[#222222] underline hover:text-[#717171] transition-colors">
+                  <button onClick={clearAllPOI} className="mt-4 text-[14px] font-semibold text-ink underline hover:text-ink-muted transition-colors">
                     Clear all POIs
                   </button>
                 )}
@@ -1232,28 +1233,28 @@ const MapView = ({
 
               {/* Advanced Tools */}
               <div>
-                <h3 className="text-[16px] font-semibold text-[#222222] mb-4">Advanced tools</h3>
+                <h3 className="text-[16px] font-semibold text-ink mb-4">Advanced tools</h3>
                 <div className="space-y-3">
                   {!measurementMode ? (
                     <>
-                      <button onClick={() => startMeasurement("distance")} className="w-full flex items-center px-4 py-3 border border-[#DDDDDD] hover:border-[#222222] rounded-xl transition-colors gap-3">
-                        <Ruler className="w-5 h-5 stroke-[2]" /><span className="text-[15px] font-semibold text-[#222222]">Measure distance</span>
+                      <button onClick={() => startMeasurement("distance")} className="w-full flex items-center px-4 py-3 border border-line hover:border-ink rounded-2xl transition-colors gap-3">
+                        <Ruler className="w-5 h-5 stroke-[2]" /><span className="text-[15px] font-semibold text-ink">Measure distance</span>
                       </button>
-                      <button onClick={() => startMeasurement("area")} className="w-full flex items-center px-4 py-3 border border-[#DDDDDD] hover:border-[#222222] rounded-xl transition-colors gap-3">
-                        <MapPin className="w-5 h-5 stroke-[2]" /><span className="text-[15px] font-semibold text-[#222222]">Measure area</span>
+                      <button onClick={() => startMeasurement("area")} className="w-full flex items-center px-4 py-3 border border-line hover:border-ink rounded-2xl transition-colors gap-3">
+                        <MapPin className="w-5 h-5 stroke-[2]" /><span className="text-[15px] font-semibold text-ink">Measure area</span>
                       </button>
                     </>
                   ) : (
-                    <button onClick={clearMeasurement} className="w-full flex items-center px-4 py-3 border border-[#222222] bg-[#F7F7F7] rounded-xl gap-3">
-                      <Trash2 className="w-5 h-5 stroke-[2]" /><span className="text-[15px] font-semibold text-[#222222]">Clear measurement</span>
+                    <button onClick={clearMeasurement} className="w-full flex items-center px-4 py-3 border border-ink bg-surface-alt rounded-2xl gap-3">
+                      <Trash2 className="w-5 h-5 stroke-[2]" /><span className="text-[15px] font-semibold text-ink">Clear measurement</span>
                     </button>
                   )}
                   <div className="flex items-center justify-between pt-2">
-                    <span className="text-[15px] text-[#222222]">Measurement units</span>
-                    <div className="flex bg-[#F7F7F7] rounded-lg p-1 border border-[#DDDDDD]">
+                    <span className="text-[15px] text-ink">Measurement units</span>
+                    <div className="flex bg-surface-alt rounded-lg p-1 border border-line">
                       {(["metric", "imperial"] as const).map((u) => (
                         <button key={u} onClick={() => setMeasurementUnit(u)}
-                          className={`px-4 py-1.5 text-[13px] font-semibold rounded-md capitalize transition-colors ${measurementUnit === u ? "bg-white shadow-sm text-[#222222]" : "text-[#717171] hover:text-[#222222]"}`}>
+                          className={`px-4 py-1.5 text-[13px] font-semibold rounded-md capitalize transition-colors ${measurementUnit === u ? "bg-white shadow-sm text-ink" : "text-ink-muted hover:text-ink"}`}>
                           {u}
                         </button>
                       ))}
@@ -1264,17 +1265,17 @@ const MapView = ({
 
               {/* Performance */}
               <div>
-                <h3 className="text-[16px] font-semibold text-[#222222] mb-4">Performance</h3>
+                <h3 className="text-[16px] font-semibold text-ink mb-4">Performance</h3>
                 <div className="space-y-3">
                   <button onClick={() => toggleAutoRefresh(!autoRefreshEnabled)} className="w-full flex items-center justify-between py-2 group">
-                    <div className="flex items-center gap-3 text-[15px] text-[#222222]">
-                      <RefreshCw className={`w-5 h-5 stroke-[1.5] ${autoRefreshEnabled ? "animate-spin" : ""}`} />
+                    <div className="flex items-center gap-3 text-[15px] text-ink">
+                      {autoRefreshEnabled ? <Loader className="text-current" /> : <RefreshCw className="w-5 h-5 stroke-[1.5]" />}
                       <span className="group-hover:underline">Auto-refresh listings</span>
                     </div>
                     <Toggle active={autoRefreshEnabled} />
                   </button>
                   <button onClick={() => toggleOfflineMode(!offlineModeEnabled)} className="w-full flex items-center justify-between py-2 group">
-                    <div className="flex items-center gap-3 text-[15px] text-[#222222]">
+                    <div className="flex items-center gap-3 text-[15px] text-ink">
                       {offlineModeEnabled ? <WifiOff className="w-5 h-5 stroke-[1.5]" /> : <Wifi className="w-5 h-5 stroke-[1.5]" />}
                       <span className="group-hover:underline">Offline mode</span>
                     </div>
@@ -1282,20 +1283,20 @@ const MapView = ({
                   </button>
                   {offlineModeEnabled && cacheSize > 0 && (
                     <div className="flex items-center justify-between pt-2">
-                      <span className="text-[14px] text-[#717171]">Cache: {cacheSize} MB</span>
-                      <button onClick={clearOfflineCache} className="text-[14px] font-semibold text-[#222222] underline hover:text-[#717171] transition-colors">Clear cache</button>
+                      <span className="text-[14px] text-ink-muted">Cache: {cacheSize} MB</span>
+                      <button onClick={clearOfflineCache} className="text-[14px] font-semibold text-ink underline hover:text-ink-muted transition-colors">Clear cache</button>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Map Style */}
-              <div className="pt-4 border-t border-[#DDDDDD]">
-                <h3 className="text-[16px] font-semibold text-[#222222] mb-4">Map style</h3>
+              <div className="pt-4 border-t border-line">
+                <h3 className="text-[16px] font-semibold text-ink mb-4">Map style</h3>
                 <div className="grid grid-cols-2 gap-3">
                   {MAP_STYLES.map((style) => (
                     <button key={style.id} onClick={() => changeMapStyle(style.id)}
-                      className={`px-4 py-3 text-[14px] font-semibold rounded-xl border transition-colors ${currentStyle === style.id ? "border-[#222222] ring-1 ring-[#222222] bg-[#F7F7F7] text-[#222222]" : "border-[#DDDDDD] bg-white text-[#222222] hover:border-[#222222]"}`}>
+                      className={`px-4 py-3 text-[14px] font-semibold rounded-2xl border transition-colors ${currentStyle === style.id ? "border-ink ring-1 ring-ink bg-surface-alt text-ink" : "border-line bg-white text-ink hover:border-ink"}`}>
                       {style.name}
                     </button>
                   ))}
@@ -1305,27 +1306,27 @@ const MapView = ({
             </div>
           </DialogContent>
         </Dialog>
-      </div>
+      </div>}
 
       {/* Measurement result panel */}
       {measurementMode && (
-        <div className="absolute bottom-6 left-6 bg-white rounded-xl shadow-[0_2px_16px_rgba(0,0,0,0.12)] p-6 z-20 min-w-[240px] border border-[#DDDDDD] animate-in slide-in-from-bottom-4">
+        <div className="absolute bottom-6 left-6 bg-white rounded-2xl shadow-[0_2px_16px_rgba(0,0,0,0.12)] p-6 z-20 min-w-[240px] border border-line animate-in slide-in-from-bottom-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-[16px] font-semibold text-[#222222]">{measurementMode === "distance" ? "Distance" : "Area"}</h3>
-            <button onClick={clearMeasurement} aria-label="Close" className="p-1 rounded-full hover:bg-[#F7F7F7]">
-              <X className="w-4 h-4 text-[#222222]" />
+            <h3 className="text-[16px] font-semibold text-ink">{measurementMode === "distance" ? "Distance" : "Area"}</h3>
+            <button onClick={clearMeasurement} aria-label="Close" className="p-1 rounded-full hover:bg-surface-alt">
+              <X className="w-4 h-4 text-ink" />
             </button>
           </div>
-          <div className="text-[28px] font-semibold text-[#222222] tracking-tight mb-2">
+          <div className="text-[28px] font-semibold text-ink tracking-tight mb-2">
             {measurementResult
               ? formatMeasurement(measurementMode === "distance" ? measurementResult.distance! : measurementResult.area!, measurementMode)
               : `0 ${measurementMode === "distance" ? (measurementUnit === "metric" ? "m" : "ft") : (measurementUnit === "metric" ? "m²" : "ft²")}`
             }
           </div>
           {measurementMode === "area" && measurementResult?.perimeter != null && (
-            <div className="text-[14px] text-[#717171]">Perimeter: {formatMeasurement(measurementResult.perimeter, "distance")}</div>
+            <div className="text-[14px] text-ink-muted">Perimeter: {formatMeasurement(measurementResult.perimeter, "distance")}</div>
           )}
-          <p className="text-[13px] text-[#717171] mt-4 pt-4 border-t border-[#DDDDDD]">
+          <p className="text-[13px] text-ink-muted mt-4 pt-4 border-t border-line">
             Click map to add points.{measurementPoints.length > 0 ? " Double click to finish." : ""}
           </p>
         </div>
@@ -1334,19 +1335,19 @@ const MapView = ({
       {/* Loading overlay */}
       {!mapLoaded && !mapError && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/80 backdrop-blur-sm z-30">
-          <div className="w-10 h-10 border-4 border-[#DDDDDD] border-t-[#222222] rounded-full animate-spin mb-4" />
-          <p className="text-[15px] font-semibold text-[#222222] animate-pulse">Loading map…</p>
+          <Loader size="large" className="mb-4" />
+          <p className="text-[15px] font-semibold text-ink animate-pulse">Loading map…</p>
         </div>
       )}
 
       {/* Error overlay */}
       {mapError && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-white p-6 z-30 text-center">
-          <div className="w-12 h-12 bg-[#F7F7F7] rounded-full flex items-center justify-center mb-4">
-            <X className="w-6 h-6 text-[#222222]" />
+          <div className="w-12 h-12 bg-surface-alt rounded-full flex items-center justify-center mb-4">
+            <X className="w-6 h-6 text-ink" />
           </div>
-          <p className="text-[18px] text-[#222222] font-semibold mb-2">Map Error</p>
-          <p className="text-[15px] text-[#717171] max-w-md">{mapError}</p>
+          <p className="text-[18px] text-ink font-semibold mb-2">Map Error</p>
+          <p className="text-[15px] text-ink-muted max-w-md">{mapError}</p>
         </div>
       )}
 

@@ -22,7 +22,7 @@ interface PropertyReference {
     city: string;
 }
 
-interface Message {
+export interface Message {
     _id: string;
     conversationId: string;
     senderId: {
@@ -47,7 +47,7 @@ interface Message {
     tempId?: string;
 }
 
-interface Conversation {
+export interface Conversation {
     _id: string;
     participants: Array<{
         userId: {
@@ -67,6 +67,8 @@ interface Conversation {
     lastMessage?: {
         content: string;
         createdAt: string;
+        type?: string;
+        senderId?: any;
     };
     unreadCount?: number;
     otherUser?: any;
@@ -76,46 +78,24 @@ interface Conversation {
     updatedAt?: string;
 }
 
-interface Call {
-    _id: string;
-    conversationId: string;
-    initiatorId: string;
-    recipientId: string;
-    type: 'audio' | 'video';
-    status: 'initiating' | 'ringing' | 'connecting' | 'connected' | 'ended' | 'declined' | 'missed';
-    startedAt?: string;
-    endedAt?: string;
-    duration?: number;
-    endReason?: string;
-    metadata?: {
-        sdp?: any;
-        candidates?: any[];
-    };
-    participants?: Array<{
-        userId: string;
-        status: string;
-        joinedAt?: string;
-        leftAt?: string;
-    }>;
-}
-
-type CallStatus = 'idle' | 'calling' | 'ringing' | 'connecting' | 'connected' | 'ended' | 'declined' | 'missed';
 
 interface ChatContextType {
     socket: Socket | null;
     conversations: Conversation[];
+    /** 'loading' until the first answer */
+    listState: 'loading' | 'failed' | 'ok';
     activeConversation: Conversation | null;
     messages: Message[];
+    messagesState: 'loading' | 'failed' | 'ok';
     isConnected: boolean;
     unreadCount: number;
     typingUsers: Set<string>;
     onlineUsers: Set<string>;
-    activeCall: Call | null;
-    callStatus: CallStatus;
     setActiveConversation: (conversation: Conversation | null) => void;
-    setActiveCall: (call: Call | null) => void;
-    setCallStatus: (status: CallStatus) => void;
-    sendMessage: (conversationId: string, content: string, type?: string) => void;
+    /** retryId: a message that failed, sent again */
+    sendMessage: (conversationId: string, content: string, retryId?: string) => Promise<void>;
+    sendFiles: (conversationId: string, files: File[], content?: string) => Promise<void>;
+    deleteConversation: (conversationId: string) => Promise<void>;
     markAsRead: (conversationId: string, messageIds: string[]) => void;
     startTyping: (conversationId: string) => void;
     stopTyping: (conversationId: string) => void;
@@ -124,7 +104,7 @@ interface ChatContextType {
     createConversation: (participantId: string, propertyId?: string, initialMessage?: string) => Promise<Conversation>;
 }
 
-const ChatContext = createContext<ChatContextType | undefined>(undefined);
+export const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
 export const useChatContext = () => {
     const context = useContext(ChatContext);
@@ -136,95 +116,81 @@ export const useChatContext = () => {
 
 interface ChatProviderProps {
     children: React.ReactNode;
+    /** Empty with cookie sessions: the handshake carries the httpOnly cookie */
     token: string;
     apiUrl: string;
-    // FIX: Accept current user info so we can build optimistic messages
-    currentUser?: {
-        id?: string;
-        _id?: string;
-        name?: string;
-        profilePicture?: string;
-    };
+    currentUser?: { id?: string; _id?: string; name?: string; profilePicture?: string } | null;
 }
+
+export const senderOf = (m: any): string => String((m?.senderId && typeof m.senderId === 'object' ? m.senderId._id : m?.senderId) ?? '');
 
 export const ChatProvider: React.FC<ChatProviderProps> = ({ children, token, apiUrl, currentUser }) => {
     const [socket, setSocket] = useState<Socket | null>(null);
     const [conversations, setConversations] = useState<Conversation[]>([]);
+    const [listState, setListState] = useState<'loading' | 'failed' | 'ok'>('loading');
     const [activeConversation, setActiveConversation] = useState<Conversation | null>(null);
     const [messages, setMessages] = useState<Message[]>([]);
+    const [messagesState, setMessagesState] = useState<'loading' | 'failed' | 'ok'>('ok');
     const [isConnected, setIsConnected] = useState(false);
-    const [unreadCount, setUnreadCount] = useState(0);
     const [typingUsers, setTypingUsers] = useState<Set<string>>(new Set());
     const [onlineUsers, setOnlineUsers] = useState<Set<string>>(new Set());
 
-    // FIX: Keep a stable ref to the current user for optimistic messages
-    const currentUserRef = useRef(currentUser);
-    useEffect(() => {
-        currentUserRef.current = currentUser;
-    }, [currentUser]);
+    // What the socket's handlers read, always current
+    const meRef = useRef('');
+    meRef.current = String(currentUser?.id ?? currentUser?._id ?? '');
+    const userRef = useRef(currentUser);
+    userRef.current = currentUser;
+    const activeId = activeConversation?._id ?? null;
+    const activeIdRef = useRef<string | null>(null);
+    activeIdRef.current = activeId;
+    const knownRef = useRef<Set<string>>(new Set());
+    knownRef.current = new Set(conversations.map((c) => c._id));
 
-    // FIX: Keep a ref to the active conversation so socket handlers can read it
-    const activeConversationRef = useRef<Conversation | null>(null);
-    useEffect(() => {
-        activeConversationRef.current = activeConversation;
-    }, [activeConversation]);
-
-    // Load conversations - INDEPENDENT OF SOCKET
     const loadConversations = useCallback(async () => {
         try {
-            console.group('📥 Loading Conversations (REST API)');
-            console.log('Token available:', !!token);
-
-            const data = await apiClient.getConversations();
-
-            console.log('✅ API Response:', {
-                conversationsCount: data.conversations?.length || 0,
-            });
-            console.groupEnd();
-
+            const data = await apiClient.getConversations({ limit: 50, includeArchived: true });
             setConversations(data.conversations || []);
-
-            const total = (data.conversations || []).reduce(
-                (acc: number, conv: Conversation) => acc + (conv.unreadCount || 0),
-                0
-            );
-            setUnreadCount(total);
-
-            console.log(`✅ Loaded ${data.conversations?.length || 0} conversations`);
-        } catch (error: any) {
-            console.group('❌ Error Loading Conversations');
-            console.error('Error:', error);
-            console.error('Response:', error.response?.data);
-            console.error('Status:', error.response?.status);
-            console.groupEnd();
+            setListState('ok');
+        } catch {
+            setListState((s) => (s === 'ok' ? s : 'failed'));
         }
-    }, [token]);
+    }, []);
 
-    // Load conversations IMMEDIATELY on mount
+    useEffect(() => { void loadConversations(); }, [token, loadConversations]);
+
+    const unreadCount = conversations.reduce((n, c) => n + (c.unreadCount || 0), 0);
+
+    /** Newest message of a conversation: the line in the list, and the conversation goes first */
+    const touch = useCallback((id: string, message: any, unread: boolean) => {
+        setConversations((prev) => {
+            const c = prev.find((x) => x._id === id);
+            if (!c) return prev;
+            const next = {
+                ...c,
+                lastMessage: { content: message.content || '', createdAt: message.createdAt, type: message.type, senderId: message.senderId },
+                unreadCount: unread ? (c.unreadCount || 0) + 1 : c.unreadCount,
+            };
+            return [next, ...prev.filter((x) => x._id !== id)];
+        });
+    }, []);
+
+    /** The server's copy takes the place of the one shown while sending */
+    const settle = useCallback((message: Message, tempId?: string) => {
+        if (String(message.conversationId) !== activeIdRef.current) return;
+        setMessages((prev) => {
+            const at = tempId ? prev.findIndex((m) => m._id === tempId) : -1;
+            if (prev.some((m) => m._id === message._id)) return tempId ? prev.filter((m) => m._id !== tempId) : prev;
+            if (at < 0) return [...prev, message];
+            const next = [...prev];
+            next[at] = message;
+            return next;
+        });
+    }, []);
+
     useEffect(() => {
-        if (!token) return;
-        loadConversations();
-    }, [token, loadConversations]);
-    // Initialize socket connection
-    useEffect(() => {
-        if (!token) {
-            console.warn('⚠️ No token provided to ChatProvider');
-            return;
-        }
-
-        console.group('🔌 Initializing Socket Connection');
-        console.log('API URL:', apiUrl);
-
-        let socketUrl = apiUrl;
-        socketUrl = socketUrl.replace(/\/api\/v1\/?$/, '').replace(/\/api\/?$/, '');
-        socketUrl = socketUrl.replace(/\/$/, '');
-
-        console.log('Full socket URL:', `${socketUrl}/chat`);
-        console.groupEnd();
-
-        const newSocket = io(`${socketUrl}/chat`, {
-            auth: { token },
-            // Cookie sessions: the handshake carries the httpOnly cookie
+        const base = apiUrl.replace(/\/api\/v1\/?$/, '').replace(/\/api\/?$/, '').replace(/\/$/, '');
+        const s = io(`${base}/chat`, {
+            auth: token ? { token } : {},
             withCredentials: COOKIE_AUTH,
             transports: ['websocket', 'polling'],
             reconnection: true,
@@ -232,337 +198,165 @@ export const ChatProvider: React.FC<ChatProviderProps> = ({ children, token, api
             reconnectionDelayMax: 5000,
             reconnectionAttempts: 10,
             timeout: 20000,
-            autoConnect: true,
-            forceNew: false,
         });
+        let again: ReturnType<typeof setTimeout> | undefined;
 
-        newSocket.on('connect', () => {
-            console.log('✅ Chat socket connected! Socket ID:', newSocket.id);
+        s.on('connect', () => {
             setIsConnected(true);
+            // After a cut, listen to the open conversation again
+            if (activeIdRef.current) s.emit('conversation:join', { conversationId: activeIdRef.current });
         });
-
-        newSocket.on('connection:success', (data) => {
-            console.log('✅ Connection confirmed by server:', data);
-            setIsConnected(true);
-        });
-
-        newSocket.on('disconnect', (reason) => {
-            console.warn('⚠️ Socket disconnected:', reason);
+        s.on('disconnect', (reason) => {
             setIsConnected(false);
-
-            if (reason === 'io server disconnect') {
-                setTimeout(() => {
-                    if (!newSocket.connected) {
-                        newSocket.connect();
-                    }
-                }, 2000);
-            }
+            if (reason === 'io server disconnect') again = setTimeout(() => { if (!s.connected) s.connect(); }, 2000);
         });
+        s.on('connect_error', () => setIsConnected(false));
+        s.on('unauthorized', () => setIsConnected(false));
 
-        newSocket.on('connect_error', (error) => {
-            console.error('❌ Socket connection error:', error.message);
-            setIsConnected(false);
+        // Sent to whoever has the conversation open
+        s.on('message:new', ({ message }: { message: Message }) => {
+            const id = String(message.conversationId);
+            if (id !== activeIdRef.current) return;
+            const mine = senderOf(message) === meRef.current;
+            settle(message);
+            touch(id, message, false);
+            if (!mine) playNotificationSound();
         });
-
-        newSocket.on('error', (error) => {
-            console.error('❌ Socket error:', error);
+        // Sent to everyone else in the conversation, wherever they are
+        s.on('inbox:message', ({ conversationId, message }: { conversationId: string; message: Message }) => {
+            if (conversationId === activeIdRef.current) return;
+            if (knownRef.current.has(conversationId)) touch(conversationId, message, true);
+            else void loadConversations();
+            playNotificationSound();
         });
-
-        newSocket.on('unauthorized', (error) => {
-            console.error('🔐 Unauthorized:', error);
-            setIsConnected(false);
+        s.on('message:sent', ({ message }: { message: Message & { tempId?: string } }) => {
+            settle(message, message.tempId);
+            touch(String(message.conversationId), message, false);
         });
-
-        // ============================================
-        // MESSAGE EVENTS
-        // ============================================
-
-        newSocket.on('message:new', (data: { message: Message }) => {
-            console.log('📩 New message received:', data.message._id);
-
-            const senderId = typeof data.message.senderId === 'object'
-                ? data.message.senderId._id?.toString()
-                : (data.message.senderId as any)?.toString();
-
-            const isOwnMessage = senderId === (currentUserRef.current?.id || currentUserRef.current?._id)?.toString();
-
-            setMessages((prev) => {
-                if (prev.some(m => m._id === data.message._id)) return prev;
-                return [...prev, data.message];
-            });
-
-            setConversations((prev) =>
-                prev.map((conv) =>
-                    conv._id === data.message.conversationId
-                        ? {
-                            ...conv,
-                            lastMessage: {
-                                content: data.message.content || '',
-                                createdAt: data.message.createdAt,
-                            },
-                            unreadCount: (conv.unreadCount || 0) + 1,
-                        }
-                        : conv
-                )
-            );
-
-            if (!isOwnMessage) {
-                playNotificationSound();
-            }
+        s.on('message:updated', ({ message }: { message: Message }) => setMessages((prev) => prev.map((m) => (m._id === message._id ? { ...m, ...message, senderId: m.senderId } : m))));
+        s.on('message:deleted', (d: any) => { const id = String(d?.messageId ?? d?.message?._id ?? ''); setMessages((prev) => prev.filter((m) => m._id !== id)); });
+        s.on('conversation:deleted', ({ conversationId }: { conversationId: string }) => {
+            setConversations((prev) => prev.filter((c) => c._id !== conversationId));
+            setActiveConversation((c) => (c?._id === conversationId ? null : c));
         });
-
-        // FIX: Replace optimistic temp message with real server message using tempId
-        newSocket.on('message:sent', (data: { message: Message & { tempId?: string } }) => {
-            console.log('✅ Message sent confirmation, tempId:', data.message.tempId);
-
-            setMessages((prev) => {
-                // Remove the optimistic temp message by tempId
-                const withoutTemp = data.message.tempId
-                    ? prev.filter(m => m._id !== data.message.tempId)
-                    : prev;
-
-                // Avoid duplicates by real _id
-                if (withoutTemp.some(m => m._id === data.message._id)) return withoutTemp;
-
-                return [...withoutTemp, data.message];
-            });
-
-            // Update last message in conversations list
-            setConversations((prev) =>
-                prev.map((conv) =>
-                    conv._id === data.message.conversationId
-                        ? {
-                            ...conv,
-                            lastMessage: {
-                                content: data.message.content || '',
-                                createdAt: data.message.createdAt,
-                            },
-                        }
-                        : conv
-                )
-            );
+        s.on('typing:start', (d: { conversationId: string; userId: string }) => {
+            if (activeIdRef.current === d.conversationId) setTypingUsers((prev) => new Set(prev).add(d.userId));
         });
+        s.on('typing:stop', (d: { userId: string }) => setTypingUsers((prev) => { const n = new Set(prev); n.delete(d.userId); return n; }));
+        s.on('messages:read', (d: { messageIds: string[] }) => setMessages((prev) => prev.map((m) => (d.messageIds?.includes(m._id) ? { ...m, status: 'read' } : m))));
+        s.on('user:status', (d: { userId: string; status: string }) => setOnlineUsers((prev) => {
+            const n = new Set(prev);
+            if (d.status === 'online') n.add(d.userId); else n.delete(d.userId);
+            return n;
+        }));
 
-        newSocket.on('typing:start', (data: { conversationId: string; userId: string }) => {
-            if (activeConversationRef.current?._id === data.conversationId) {
-                setTypingUsers((prev) => new Set(prev).add(data.userId));
-            }
-        });
+        setSocket(s);
+        return () => { if (again) clearTimeout(again); s.close(); };
+    }, [token, apiUrl, settle, touch, loadConversations]);
 
-        newSocket.on('typing:stop', (data: { conversationId: string; userId: string }) => {
-            setTypingUsers((prev) => {
-                const newSet = new Set(prev);
-                newSet.delete(data.userId);
-                return newSet;
-            });
-        });
-
-        newSocket.on('messages:read', (data: { messageIds: string[] }) => {
-            setMessages((prev) =>
-                prev.map((msg) =>
-                    data.messageIds.includes(msg._id)
-                        ? { ...msg, status: 'read', readAt: new Date().toISOString() }
-                        : msg
-                )
-            );
-        });
-
-        // ============================================
-        // USER STATUS EVENTS
-        // ============================================
-
-        newSocket.on('user:status', (data: { userId: string; status: string }) => {
-            if (data.status === 'online') {
-                setOnlineUsers((prev) => new Set(prev).add(data.userId));
-            } else {
-                setOnlineUsers((prev) => {
-                    const newSet = new Set(prev);
-                    newSet.delete(data.userId);
-                    return newSet;
-                });
-            }
-        });
-
-        setSocket(newSocket);
-
-        return () => {
-            console.log('🔌 Closing socket connection');
-            newSocket.offAny();
-            newSocket.close();
-        };
-    }, [token, apiUrl]);
-
-    // Load messages
     const loadMessages = useCallback(async (conversationId: string) => {
+        setMessagesState('loading');
         try {
-            console.log('📥 Loading messages for:', conversationId);
             const data = await apiClient.getMessages(conversationId);
+            // Another conversation was opened meanwhile
+            if (activeIdRef.current !== conversationId) return;
             setMessages(data.messages || []);
-
-            if (socket?.connected) {
-                socket.emit('conversation:join', { conversationId });
-            }
-        } catch (error) {
-            console.error('❌ Error loading messages:', error);
-        }
-    }, [socket]);
-
-    // Create conversation
-    const createConversation = useCallback(async (
-        participantId: string,
-        propertyId?: string,
-        initialMessage?: string
-    ): Promise<Conversation> => {
-        try {
-            const conversation = await apiClient.createConversation({
-                participantId,
-                propertyId,
-                initialMessage,
-            });
-
-            setConversations((prev) => {
-                const exists = prev.find(c => c._id === conversation._id);
-                if (!exists) return [conversation, ...prev];
-                return prev;
-            });
-
-            setActiveConversation(conversation);
-            return conversation;
-        } catch (error: any) {
-            const errorMessage = error.response?.data?.message || error.message || 'Failed to create conversation';
-            throw new Error(errorMessage);
+            setMessagesState('ok');
+        } catch {
+            if (activeIdRef.current === conversationId) setMessagesState('failed');
         }
     }, []);
 
-    // FIX: sendMessage with optimistic update
-    const sendMessage = useCallback((conversationId: string, content: string, type: string = 'text') => {
-        if (!socket || !socket.connected) {
-            console.error('❌ Socket not connected, cannot send message');
-            return;
-        }
-
-        const tempId = `temp_${Date.now()}_${Math.random()}`;
-        const user = currentUserRef.current;
-        const userId = user?.id || user?._id || '';
-
-        // FIX: Add optimistic message immediately so it shows on the RIGHT side instantly
-        const optimisticMessage: Message = {
-            _id: tempId,
-            conversationId,
-            senderId: {
-                _id: userId,
-                name: user?.name || '',
-                profilePicture: user?.profilePicture,
-            },
-            recipientId: '',
-            type,
-            content,
-            status: 'sending',
-            createdAt: new Date().toISOString(),
-            tempId,
-        };
-
-        setMessages(prev => [...prev, optimisticMessage]);
-        playSentSound();
-
-        console.log('📤 Sending message via socket:', {
-            conversationId,
-            contentPreview: content.substring(0, 50),
-            type,
-            tempId,
-        });
-
-        socket.emit('message:send', {
-            conversationId,
-            content,
-            type,
-            tempId,
-        });
-    }, [socket]);
-
-    // Mark messages as read
-    const markAsRead = useCallback((conversationId: string, messageIds: string[]) => {
-        if (!socket || !socket.connected) return;
-
-        socket.emit('messages:read', { conversationId, messageIds });
-
-        setMessages((prev) =>
-            prev.map((msg) =>
-                messageIds.includes(msg._id)
-                    ? { ...msg, status: 'read', readAt: new Date().toISOString() }
-                    : msg
-            )
-        );
-
-        setConversations((prev) =>
-            prev.map((conv) =>
-                conv._id === conversationId ? { ...conv, unreadCount: 0 } : conv
-            )
-        );
-    }, [socket]);
-
-    const startTyping = useCallback((conversationId: string) => {
-        if (!socket || !socket.connected) return;
-        socket.emit('typing:start', { conversationId, isTyping: true });
-    }, [socket]);
-
-    const stopTyping = useCallback((conversationId: string) => {
-        if (!socket || !socket.connected) return;
-        socket.emit('typing:stop', { conversationId, isTyping: false });
-    }, [socket]);
-
+    // Open one conversation at a time: leaving it lets its messages be announced again
     useEffect(() => {
-        if (activeConversation) {
-            loadMessages(activeConversation._id);
-        } else {
-            setMessages([]);
-            setTypingUsers(new Set());
-        }
-    }, [activeConversation, loadMessages]);
+        setMessages([]);
+        setTypingUsers(new Set());
+        if (activeId) void loadMessages(activeId);
+    }, [activeId, loadMessages]);
+    useEffect(() => {
+        if (!socket || !activeId) return;
+        if (socket.connected) socket.emit('conversation:join', { conversationId: activeId });
+        return () => { if (socket.connected) socket.emit('conversation:leave', { conversationId: activeId }); };
+    }, [socket, activeId]);
 
-    const value: ChatContextType = {
-        socket,
-        conversations,
-        activeConversation,
-        messages,
-        isConnected,
-        unreadCount,
-        typingUsers,
-        onlineUsers,
-        setActiveConversation,
-        sendMessage,
-        markAsRead,
-        startTyping,
-        stopTyping,
-        loadConversations,
-        loadMessages,
-        createConversation,
-        activeCall: null,
-        callStatus: 'connected',
-        setActiveCall: function (call: Call | null): void {
-            throw new Error('Function not implemented.');
-        },
-        setCallStatus: function (status: CallStatus): void {
-            throw new Error('Function not implemented.');
-        }
-    };
-
-    return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
-};
-
-// AFTER
-const playSound = (src: string, volume = 0.3) => {
-    if (typeof window !== 'undefined' && 'Audio' in window) {
+    const createConversation = useCallback(async (participantId: string, propertyId?: string, initialMessage?: string): Promise<Conversation> => {
         try {
-            const audio = new Audio(src);
-            audio.volume = volume;
-            audio.play().catch(e => console.log('Audio play failed:', e));
-        } catch (e) {
-            console.log('Audio not supported:', e);
+            const conversation = await apiClient.createConversation({ participantId, propertyId, initialMessage });
+            setConversations((prev) => (prev.some((c) => c._id === conversation._id) ? prev : [conversation, ...prev]));
+            setActiveConversation(conversation);
+            return conversation;
+        } catch (error: any) {
+            throw new Error(error.response?.data?.message || error.message || 'Failed to create conversation');
         }
-    }
+    }, []);
+
+    const sendMessage = useCallback(async (conversationId: string, content: string, retryId?: string) => {
+        const tempId = `temp_${Date.now()}_${Math.random()}`;
+        const u = userRef.current;
+        const pending: Message = {
+            _id: tempId, tempId, conversationId, recipientId: '', type: 'text', content, status: 'sending', createdAt: new Date().toISOString(),
+            senderId: { _id: meRef.current, name: u?.name || '', profilePicture: u?.profilePicture },
+        };
+        setMessages((prev) => [...prev.filter((m) => m._id !== retryId), pending]);
+        try {
+            if (socket?.connected) {
+                const r: any = await socket.timeout(15000).emitWithAck('message:send', { conversationId, content, type: 'text', tempId });
+                if (r?.success === false) throw new Error(r.error);
+                if (r?.message) settle(r.message, tempId);
+            } else {
+                // No live connection: an ordinary request still gets there
+                const message = await apiClient.sendMessage({ conversationId, content, type: 'text' });
+                settle(message, tempId);
+                touch(conversationId, message, false);
+            }
+            playSentSound();
+        } catch (e: any) {
+            setMessages((prev) => prev.map((m) => (m._id === tempId ? { ...m, status: 'failed' } : m)));
+            throw e;
+        }
+    }, [socket, settle, touch]);
+
+    const sendFiles = useCallback(async (conversationId: string, files: File[], content?: string) => {
+        const message = await apiClient.sendMessageWithAttachments({ conversationId, content }, files);
+        settle(message);
+        touch(conversationId, message, false);
+    }, [settle, touch]);
+
+    const deleteConversation = useCallback(async (conversationId: string) => {
+        await apiClient.deleteConversation(conversationId);
+        setConversations((prev) => prev.filter((c) => c._id !== conversationId));
+        setActiveConversation((c) => (c?._id === conversationId ? null : c));
+    }, []);
+
+    const markAsRead = useCallback((conversationId: string, messageIds: string[]) => {
+        if (socket?.connected) socket.emit('messages:read', { conversationId, messageIds });
+        else apiClient.markMessagesAsRead({ conversationId, messageIds }).catch(() => undefined);
+        setMessages((prev) => prev.map((m) => (messageIds.includes(m._id) ? { ...m, status: 'read' } : m)));
+        setConversations((prev) => prev.map((c) => (c._id === conversationId ? { ...c, unreadCount: 0 } : c)));
+    }, [socket]);
+
+    const startTyping = useCallback((conversationId: string) => { if (socket?.connected) socket.emit('typing:start', { conversationId, isTyping: true }); }, [socket]);
+    const stopTyping = useCallback((conversationId: string) => { if (socket?.connected) socket.emit('typing:stop', { conversationId, isTyping: false }); }, [socket]);
+
+    return (
+        <ChatContext.Provider value={{
+            socket, conversations, listState, activeConversation, messages, messagesState, isConnected, unreadCount, typingUsers, onlineUsers,
+            setActiveConversation, sendMessage, sendFiles, deleteConversation, markAsRead, startTyping, stopTyping, loadConversations, loadMessages, createConversation,
+        }}>
+            {children}
+        </ChatContext.Provider>
+    );
 };
 
-const playNotificationSound = () => playSound('/sounds/notification.mp3');  // incoming message
-const playSentSound = () => playSound('/sounds/sent.wav');           // outgoing message
-export const playRingtone = () => playSound('/sounds/ringtone.mp3', 0.5); // incoming call
+const playSound = (src: string, volume = 0.3) => {
+    try {
+        const audio = new Audio(src);
+        audio.volume = volume;
+        // Browsers refuse sound before the first click on the page
+        audio.play().catch(() => undefined);
+    } catch { /* no sound here */ }
+};
+
+const playNotificationSound = () => playSound('/sounds/notification.mp3');
+const playSentSound = () => playSound('/sounds/sent.wav');
+export const playRingtone = () => playSound('/sounds/ringtone.mp3', 0.5);

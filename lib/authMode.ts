@@ -7,6 +7,9 @@
  * API is served from the same site as the website (api.horohouse.com next to
  * www.horohouse.com): browsers don't send cookies to another site such as *.up.railway.app.
  *
+ * www needs to read the API's cookie too (it guards the admin pages): set AUTH_COOKIE_DOMAIN to
+ * .horohouse.com on the API at the same time, or admin pages answer "page not found" to everyone.
+ *
  * In cookie mode localStorage only holds this marker where the token used to be, so the
  * existing "am I signed in / attach a token" code keeps working. The API reads the cookie
  * first, so the marker sent as a bearer value is simply ignored.

@@ -1,11 +1,12 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { OnboardingFlow } from '@/components/onboarding/OnboardingFlow';
 import { OnboardingProvider } from '@/contexts/OnboardingContext';
-import { Loader2 } from 'lucide-react';
+
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -39,7 +40,7 @@ export default function OnboardingPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="text-center flex flex-col items-center">
-          <Loader2 className="h-8 w-8 animate-spin text-[#222222] mb-4 stroke-[2.5]" />
+          <Loader size="large" className="mb-4" />
           <p className="text-[15px] font-semibold text-[#222222]">Loading...</p>
         </div>
       </div>

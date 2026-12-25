@@ -1,11 +1,12 @@
 "use client";
+import { Toggle } from '@/components/account/ui';
+import { Loader } from '@/components/brand/Loader';
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, Plus, Search, MoreHorizontal, Pencil, Trash2,
-  Tag, Layers, Loader2, AlertCircle, CheckCircle2, X,
-  Hash, FolderOpen, BarChart3,
-} from "lucide-react";
+  ArrowLeft, Plus, Search, MoreHorizontal, Pencil, Trash2, Tag, Layers, AlertCircle, CheckCircle2,
+  X, Hash, FolderOpen, BarChart3,
+} from '@/components/icons';
 import { AppSidebar } from '@/components/dashboard/Sidebar';
 import { NavDash } from '@/components/dashboard/NavDash';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
@@ -54,10 +55,10 @@ const EMPTY_CAT: CategoryForm = {
 function Toast({ msg, type }: { msg: string; type: "success" | "error" }) {
   return (
     <div className={cn(
-      "fixed bottom-6 right-6 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium z-50 animate-in slide-in-from-bottom-2 fade-in duration-200",
-      type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"
+      "fixed bottom-6 right-6 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-float text-sm font-medium z-50 animate-in slide-in-from-bottom-2 fade-in duration-200",
+      type === "success" ? "bg-[#EAF6EE] text-[#0B7A37] border border-[#CFE8D6]" : "bg-[#FDF0EE] text-destructive border border-[#F5D3CC]"
     )}>
-      {type === "success" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertCircle className="w-4 h-4 text-red-500" />}
+      {type === "success" ? <CheckCircle2 className="w-4 h-4 text-[#0B7A37]" /> : <AlertCircle className="w-4 h-4 text-destructive" />}
       {msg}
     </div>
   );
@@ -103,21 +104,21 @@ function CategoryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-background rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden animate-in zoom-in-95 duration-150">
+      <div className="bg-background rounded-[24px] shadow-float w-full max-w-md mx-4 overflow-hidden animate-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <h2 className="font-semibold">{editId ? "Edit category" : "New category"}</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-muted text-muted-foreground">
+          <button onClick={onClose} className="p-1.5 rounded-2xl hover:bg-muted text-muted-foreground">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="px-6 py-4 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Name <span className="text-red-500">*</span></label>
+            <label className="block text-xs font-medium text-muted-foreground mb-1">Name <span className="text-destructive">*</span></label>
             <input
               value={form.name}
               onChange={(e) => set("name", e.target.value)}
-              className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+              className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
             />
           </div>
 
@@ -127,7 +128,7 @@ function CategoryModal({
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
               rows={2}
-              className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none bg-background"
+              className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink resize-none bg-background"
             />
           </div>
 
@@ -138,7 +139,7 @@ function CategoryModal({
                 value={form.icon}
                 onChange={(e) => set("icon", e.target.value)}
                 placeholder="🏠"
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
               />
             </div>
             <div>
@@ -147,7 +148,7 @@ function CategoryModal({
                 type="number"
                 value={form.sortOrder}
                 onChange={(e) => set("sortOrder", parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
               />
             </div>
           </div>
@@ -155,10 +156,12 @@ function CategoryModal({
           <div>
             <label className="block text-xs font-medium text-muted-foreground mb-2">Accent colour</label>
             <div className="flex items-center gap-2 flex-wrap">
-              {PRESET_COLORS.map((c) => (
+              {(PRESET_COLORS.includes(form.accentColor) ? PRESET_COLORS : [form.accentColor, ...PRESET_COLORS]).filter(Boolean).map((c) => (
                 <button
                   key={c}
                   type="button"
+                  aria-label={c}
+                  aria-pressed={form.accentColor === c}
                   onClick={() => set("accentColor", c)}
                   className={cn(
                     "w-7 h-7 rounded-full transition-transform hover:scale-110",
@@ -167,41 +170,29 @@ function CategoryModal({
                   style={{ backgroundColor: c }}
                 />
               ))}
-              <input
-                type="color"
-                value={form.accentColor}
-                onChange={(e) => set("accentColor", e.target.value)}
-                className="w-7 h-7 rounded-full cursor-pointer border-0 bg-transparent p-0"
-                title="Custom colour"
-              />
             </div>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer">
-            <div className="relative">
-              <input type="checkbox" checked={form.isActive} onChange={(e) => set("isActive", e.target.checked)} className="sr-only" />
-              <div className={cn("w-9 h-5 rounded-full transition-colors", form.isActive ? "bg-blue-500" : "bg-muted")}>
-                <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform", form.isActive ? "translate-x-4" : "translate-x-0.5")} />
-              </div>
+          <div className="flex items-center gap-3">
+              <Toggle on={form.isActive} onChange={(v) => set("isActive", v)} label="Active" />
+              <span className="text-sm text-muted-foreground">Active</span>
             </div>
-            <span className="text-sm text-muted-foreground">Active</span>
-          </label>
 
           {err && (
-            <p className="flex items-center gap-1.5 text-sm text-red-600">
+            <p className="flex items-center gap-1.5 text-sm text-destructive">
               <AlertCircle className="w-3.5 h-3.5" /> {err}
             </p>
           )}
         </div>
 
         <div className="flex justify-end gap-2 px-6 py-4 border-t border-border bg-muted/20">
-          <button onClick={onClose} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-muted">Cancel</button>
+          <button onClick={onClose} className="px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">Cancel</button>
           <button
             onClick={handleSubmit}
             disabled={saving}
-            className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 bg-ink text-white rounded-full text-sm font-medium hover:bg-black disabled:opacity-50"
           >
-            {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {saving && <Loader className="text-current" />}
             {editId ? "Save changes" : "Create category"}
           </button>
         </div>
@@ -336,16 +327,16 @@ export default function CategoriesPage() {
           <div className="min-h-screen bg-background flex-1">
             {/* ── Header ── */}
       <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border/50">
-        <div className="flex items-center justify-between px-6 py-4 max-w-screen-xl mx-auto">
+        <div className="flex items-center justify-between px-6 py-4 max-w-[1240px] mx-auto">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/dashboard/insights")}
-              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              className="p-2 rounded-2xl hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h1 className="text-lg font-bold">Categories & Tags</h1>
+              <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em] md:text-[34px]">Categories & Tags</h1>
               <p className="text-xs text-muted-foreground">
                 {categories.length} categories · {tags.length} tags
               </p>
@@ -354,7 +345,7 @@ export default function CategoriesPage() {
           {activeTab === "categories" ? (
             <button
               onClick={() => setCatModal({ open: true, initial: EMPTY_CAT })}
-              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+              className="flex items-center gap-1.5 px-4 py-2 bg-ink text-white rounded-full text-sm font-medium hover:bg-black transition-colors"
             >
               <Plus className="w-4 h-4" />
               Add category
@@ -363,15 +354,15 @@ export default function CategoriesPage() {
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1 px-6 pb-0 max-w-screen-xl mx-auto">
+        <div className="flex gap-1 px-6 pb-0 max-w-[1240px] mx-auto">
           {(["categories", "tags"] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
               className={cn(
-                "flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors",
+                "flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors rounded-full",
                 activeTab === tab
-                  ? "border-blue-600 text-blue-600"
+                  ? "border-ink text-ink"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
@@ -382,7 +373,7 @@ export default function CategoriesPage() {
         </div>
       </div>
 
-      <div className="max-w-screen-xl mx-auto px-6 py-6">
+      <div className="max-w-[1240px] mx-auto px-6 py-6">
 
         {/* ══ Categories tab ══ */}
         {activeTab === "categories" && (
@@ -393,13 +384,13 @@ export default function CategoriesPage() {
                 value={catSearch}
                 onChange={(e) => setCatSearch(e.target.value)}
                 placeholder="Search categories…"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                className="w-full pl-9 pr-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
               />
             </div>
 
             {catLoading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                <Loader size="large" />
               </div>
             ) : filteredCats.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
@@ -407,7 +398,7 @@ export default function CategoriesPage() {
                 <p className="text-sm">No categories yet</p>
                 <button
                   onClick={() => setCatModal({ open: true, initial: EMPTY_CAT })}
-                  className="text-sm text-blue-600 hover:underline"
+                  className="text-sm text-ink hover:underline"
                 >
                   Create your first category
                 </button>
@@ -417,12 +408,12 @@ export default function CategoriesPage() {
                 {filteredCats.map((cat) => (
                   <div
                     key={cat._id}
-                    className="relative group rounded-2xl border border-border p-4 hover:shadow-sm transition-shadow"
+                    className="relative group rounded-[24px] border border-border p-4 transition-shadow"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
                         <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0"
+                          className="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0"
                           style={{ backgroundColor: `${cat.accentColor ?? "#155dfc"}18` }}
                         >
                           {cat.icon || (
@@ -442,12 +433,12 @@ export default function CategoriesPage() {
                       <div className="relative">
                         <button
                           onClick={() => setCatMenu(catMenu === cat._id ? null : cat._id)}
-                          className="p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-muted transition-all text-muted-foreground"
+                          className="p-1.5 rounded-2xl opacity-0 group-hover:opacity-100 hover:bg-muted transition-all text-muted-foreground"
                         >
                           <MoreHorizontal className="w-4 h-4" />
                         </button>
                         {catMenu === cat._id && (
-                          <div className="absolute right-0 top-full mt-1 w-36 bg-popover border border-border rounded-xl shadow-lg overflow-hidden z-10 animate-in fade-in duration-100">
+                          <div className="absolute right-0 top-full mt-1 w-36 bg-popover border border-border rounded-2xl shadow-float overflow-hidden z-10 animate-in fade-in duration-100">
                             <button
                               onClick={() => {
                                 setCatModal({
@@ -470,7 +461,7 @@ export default function CategoriesPage() {
                             </button>
                             <button
                               onClick={() => { setCatDeleteId(cat._id); setCatMenu(null); }}
-                              className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-red-50 text-red-600"
+                              className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-[#FDF0EE] text-destructive"
                             >
                               <Trash2 className="w-3.5 h-3.5" /> Delete
                             </button>
@@ -490,7 +481,7 @@ export default function CategoriesPage() {
                       </div>
                       <span className={cn(
                         "px-2 py-0.5 rounded-full text-xs font-semibold",
-                        cat.isActive ? "bg-emerald-100 text-emerald-700" : "bg-muted text-muted-foreground"
+                        cat.isActive ? "bg-[#EAF6EE] text-[#0B7A37]" : "bg-muted text-muted-foreground"
                       )}>
                         {cat.isActive ? "Active" : "Inactive"}
                       </span>
@@ -520,15 +511,15 @@ export default function CategoriesPage() {
                   onChange={(e) => setNewTagName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
                   placeholder="New tag name…"
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                  className="w-full pl-9 pr-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
                 />
               </div>
               <button
                 onClick={handleAddTag}
                 disabled={addingTag || !newTagName.trim()}
-                className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 px-4 py-2 bg-ink text-white rounded-full text-sm font-medium hover:bg-black disabled:opacity-50 transition-colors"
               >
-                {addingTag ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
+                {addingTag ? <Loader className="text-current" /> : <Plus className="w-3.5 h-3.5" />}
                 Add
               </button>
             </div>
@@ -540,13 +531,13 @@ export default function CategoriesPage() {
                 value={tagSearch}
                 onChange={(e) => setTagSearch(e.target.value)}
                 placeholder="Filter tags…"
-                className="w-full pl-9 pr-3 py-2 rounded-xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                className="w-full pl-9 pr-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
               />
             </div>
 
             {tagLoading ? (
               <div className="flex items-center justify-center py-20">
-                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                <Loader size="large" />
               </div>
             ) : filteredTags.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
@@ -558,7 +549,7 @@ export default function CategoriesPage() {
                 {filteredTags.map((tag) => (
                   <div
                     key={tag._id}
-                    className="group flex items-center gap-2 px-3 py-1.5 rounded-full border border-border hover:border-red-200 hover:bg-red-50 transition-colors"
+                    className="group flex items-center gap-2 px-3 py-1.5 rounded-full border border-border hover:border-[#F5D3CC] hover:bg-[#FDF0EE] transition-colors"
                   >
                     <Hash className="w-3 h-3 text-muted-foreground" />
                     <span className="text-sm font-medium">{tag.name}</span>
@@ -569,7 +560,7 @@ export default function CategoriesPage() {
                     )}
                     <button
                       onClick={() => setTagDeleteId(tag._id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-red-400 hover:text-red-600 ml-0.5"
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive ml-0.5"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -594,16 +585,16 @@ export default function CategoriesPage() {
       {/* Category delete confirm */}
       {catDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-background rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 animate-in zoom-in-95 duration-150">
+          <div className="bg-background rounded-[24px] shadow-float w-full max-w-sm mx-4 p-6 animate-in zoom-in-95 duration-150">
             <h3 className="font-semibold mb-2">Delete category?</h3>
             <p className="text-sm text-muted-foreground mb-4">
               This will fail if the category has articles. Reassign them first.
             </p>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setCatDeleteId(null)} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-muted">Cancel</button>
+              <button onClick={() => setCatDeleteId(null)} className="px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">Cancel</button>
               <button
                 onClick={() => handleCatDelete(catDeleteId)}
-                className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700"
+                className="px-4 py-2 rounded-full bg-destructive text-white text-sm hover:bg-[#A32C11]"
               >
                 Delete
               </button>
@@ -615,16 +606,16 @@ export default function CategoriesPage() {
       {/* Tag delete confirm */}
       {tagDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-background rounded-2xl shadow-2xl w-full max-w-sm mx-4 p-6 animate-in zoom-in-95 duration-150">
+          <div className="bg-background rounded-[24px] shadow-float w-full max-w-sm mx-4 p-6 animate-in zoom-in-95 duration-150">
             <h3 className="font-semibold mb-2">Delete tag?</h3>
             <p className="text-sm text-muted-foreground mb-4">
               It will be removed from all articles automatically.
             </p>
             <div className="flex gap-2 justify-end">
-              <button onClick={() => setTagDeleteId(null)} className="px-4 py-2 rounded-lg border border-border text-sm hover:bg-muted">Cancel</button>
+              <button onClick={() => setTagDeleteId(null)} className="px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">Cancel</button>
               <button
                 onClick={() => handleTagDelete(tagDeleteId)}
-                className="px-4 py-2 rounded-lg bg-red-600 text-white text-sm hover:bg-red-700"
+                className="px-4 py-2 rounded-full bg-destructive text-white text-sm hover:bg-[#A32C11]"
               >
                 Delete
               </button>

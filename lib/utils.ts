@@ -19,3 +19,6 @@ export function formatPrice(value?: number | string | null, currency = 'XAF', lo
     return String(value ?? 'Contact for price');
   }
 }
+
+/** A date with no time (a move-in day, a deadline) is that same day everywhere, also west of Greenwich */
+export const dayZone = (d: string | Date): { timeZone?: string } => (typeof d === 'string' && /^\d{4}-\d\d-\d\d(T00:00(:00(\.0+)?)?Z)?$/.test(d) ? { timeZone: 'UTC' } : {});

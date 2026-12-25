@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const description = dictionary?.auth?.forgotPassword?.desc || 'Enter your email address to reset password';
   
   return {
-    title: `${title} | HoroHouse`,
+    title,
     description,
   };
 }

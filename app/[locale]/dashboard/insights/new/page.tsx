@@ -1,15 +1,16 @@
 "use client";
 
+import { Toggle } from '@/components/account/ui';
+import { DateTimeInput, Select } from '@/components/ui/controls';
+import { Loader } from '@/components/brand/Loader';
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, Save, Eye, Send, Calendar, Star, Upload,
-  X, Plus, ChevronDown, Loader2, AlertCircle, CheckCircle2,
-  Clock, Globe, ImageIcon, Tag, User, FileText, Sparkles,
-  Bold, Italic, Underline, List, ListOrdered, Quote,
-  Link2, Code, Heading1, Heading2, Heading3, AlignLeft,
-  AlignCenter, Undo, Redo, Minus,
-} from "lucide-react";
+  ArrowLeft, Save, Eye, Send, Calendar, Star, Upload, X, Plus, ChevronDown,
+  AlertCircle, CheckCircle2, Clock, Globe, ImageIcon, Tag, User, FileText, Sparkles, Bold,
+  Italic, Underline, List, ListOrdered, Quote, Link2, Code, Heading1, Heading2, Heading3,
+  AlignLeft, AlignCenter, Undo, Redo, Minus,
+} from '@/components/icons';
 import { AppSidebar } from '@/components/dashboard/Sidebar';
 import { NavDash } from '@/components/dashboard/NavDash';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
@@ -35,6 +36,7 @@ interface PostForm {
   coverImage: CoverImage | null;
   isFeatured: boolean;
   postType: string;
+  lang: 'fr' | 'en';
   seo: { metaTitle: string; metaDescription: string; };
 }
 
@@ -129,9 +131,9 @@ function ToolbarBtn({
       title={title}
       onMouseDown={(e) => { e.preventDefault(); onClick(); }}
       className={cn(
-        "p-1.5 rounded-md transition-colors text-sm",
+        "p-1.5 rounded-lg transition-colors text-sm",
         active
-          ? "bg-blue-100 text-blue-700"
+          ? "bg-surface-hover text-ink"
           : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
     >
@@ -151,7 +153,7 @@ function RichEditor({ value, onChange }: { value: string; onChange: (html: strin
   }, [onChange]);
 
   return (
-    <div className="border border-border rounded-xl overflow-hidden">
+    <div className="border border-border rounded-2xl overflow-hidden">
       <div className="flex flex-wrap items-center gap-0.5 px-3 py-2 border-b border-border bg-muted/30">
         <ToolbarBtn icon={Undo} title="Undo" onClick={() => exec("undo")} />
         <ToolbarBtn icon={Redo} title="Redo" onClick={() => exec("redo")} />
@@ -184,7 +186,7 @@ function RichEditor({ value, onChange }: { value: string; onChange: (html: strin
           "[&_h1]:text-2xl [&_h1]:font-bold [&_h1]:mb-3",
           "[&_h2]:text-xl [&_h2]:font-semibold [&_h2]:mb-2",
           "[&_h3]:text-lg [&_h3]:font-semibold [&_h3]:mb-2",
-          "[&_blockquote]:border-l-4 [&_blockquote]:border-blue-300 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted-foreground",
+          "[&_blockquote]:border-l-4 [&_blockquote]:border-ink [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:text-muted-foreground",
           "[&_pre]:bg-muted [&_pre]:rounded-md [&_pre]:p-3 [&_pre]:text-xs",
           "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5",
           "[&_hr]:border-border [&_hr]:my-4",
@@ -206,9 +208,9 @@ function RichEditor({ value, onChange }: { value: string; onChange: (html: strin
 
 function TagChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 text-blue-700 text-xs font-medium rounded-full">
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-surface-hover text-ink text-xs font-medium rounded-full">
       {label}
-      <button type="button" onClick={onRemove} className="hover:text-blue-900">
+      <button type="button" onClick={onRemove} className="hover:text-ink">
         <X className="w-3 h-3" />
       </button>
     </span>
@@ -220,10 +222,10 @@ function TagChip({ label, onRemove }: { label: string; onRemove: () => void }) {
 function Toast({ msg, type }: { msg: string; type: "success" | "error" }) {
   return (
     <div className={cn(
-      "fixed bottom-6 right-6 flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium z-50 animate-in slide-in-from-bottom-2 fade-in duration-200",
-      type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"
+      "fixed bottom-6 right-6 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-float text-sm font-medium z-50 animate-in slide-in-from-bottom-2 fade-in duration-200",
+      type === "success" ? "bg-[#EAF6EE] text-[#0B7A37] border border-[#CFE8D6]" : "bg-[#FDF0EE] text-destructive border border-[#F5D3CC]"
     )}>
-      {type === "success" ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <AlertCircle className="w-4 h-4 text-red-500" />}
+      {type === "success" ? <CheckCircle2 className="w-4 h-4 text-[#0B7A37]" /> : <AlertCircle className="w-4 h-4 text-destructive" />}
       {msg}
     </div>
   );
@@ -249,6 +251,7 @@ export default function NewInsightPage() {
     coverImage: null,
     isFeatured: false,
     postType: "article",
+    lang: "fr",
     seo: { metaTitle: "", metaDescription: "" },
   });
 
@@ -338,6 +341,7 @@ const validateForm = (): string | null => {
     author:    form.author,
     category:  form.category,
     postType:  form.postType,
+    lang:      form.lang,
     isFeatured: form.isFeatured,
     seo: {
       metaTitle:       form.seo.metaTitle  || form.title.slice(0, 70),
@@ -435,16 +439,16 @@ const handleSchedule = async () => {
           <div className="min-h-screen bg-background flex-1">
             {/* ── Header ── */}
       <div className="sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border/50">
-        <div className="flex items-center justify-between px-6 py-3 max-w-screen-xl mx-auto">
+        <div className="flex items-center justify-between px-6 py-3 max-w-[1240px] mx-auto">
           <div className="flex items-center gap-3">
             <button
               onClick={() => router.push("/dashboard/insights")}
-              className="p-2 rounded-lg hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
+              className="p-2 rounded-2xl hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
             <div>
-              <h1 className="text-sm font-semibold">New Article</h1>
+              <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em] md:text-[34px]">New Article</h1>
               <p className="text-xs text-muted-foreground">
                 {savedId ? "Draft saved" : "Unsaved"}
               </p>
@@ -455,35 +459,34 @@ const handleSchedule = async () => {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-sm font-medium hover:bg-muted transition-colors disabled:opacity-50"
             >
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
+              {saving ? <Loader className="text-current" /> : <Save className="w-3.5 h-3.5" />}
               Save draft
             </button>
 
             <div className="relative">
               <button
                 onClick={() => setShowSchedule(!showSchedule)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm font-medium hover:bg-muted transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border text-sm font-medium hover:bg-muted transition-colors"
               >
                 <Calendar className="w-3.5 h-3.5" />
                 Schedule
               </button>
               {showSchedule && (
-                <div className="absolute right-0 top-full mt-2 w-72 bg-popover border border-border rounded-xl p-4 shadow-lg z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+                <div className="absolute right-0 top-full mt-2 w-72 bg-popover border border-border rounded-2xl p-4 shadow-float z-50 animate-in fade-in slide-in-from-top-1 duration-150">
                   <p className="text-xs font-semibold mb-2">Schedule publish</p>
-                  <input
-                    type="datetime-local"
+                  <DateTimeInput
                     value={scheduleDate}
                     onChange={(e) => setScheduleDate(e.target.value)}
-                    className="w-full px-3 py-1.5 rounded-lg border border-border text-sm bg-background focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    className="w-full px-3 py-1.5 rounded-2xl border border-border text-sm bg-background focus:outline-none focus:ring-1 focus:ring-ink"
                   />
                   <button
                     onClick={handleSchedule}
                     disabled={publishing}
-                    className="mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
+                    className="mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-1.5 bg-ink text-white rounded-full text-sm font-medium hover:bg-black disabled:opacity-50"
                   >
-                    {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Clock className="w-3.5 h-3.5" />}
+                    {publishing ? <Loader className="text-current" /> : <Clock className="w-3.5 h-3.5" />}
                     Confirm schedule
                   </button>
                 </div>
@@ -493,9 +496,9 @@ const handleSchedule = async () => {
             <button
               onClick={handlePublish}
               disabled={publishing}
-              className="flex items-center gap-1.5 px-4 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 px-4 py-1.5 bg-ink text-white rounded-full text-sm font-medium hover:bg-black transition-colors disabled:opacity-50"
             >
-              {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+              {publishing ? <Loader className="text-current" /> : <Send className="w-3.5 h-3.5" />}
               Publish
             </button>
           </div>
@@ -503,14 +506,14 @@ const handleSchedule = async () => {
       </div>
 
       {/* ── Body ── */}
-      <div className="max-w-screen-xl mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
+      <div className="max-w-[1240px] mx-auto px-6 py-8 grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
 
         {/* ── Left: main editor ── */}
         <div className="space-y-6">
           {/* Cover image */}
           <div
             className={cn(
-              "relative rounded-2xl border-2 border-dashed border-border overflow-hidden transition-colors hover:border-blue-400 cursor-pointer",
+              "relative rounded-[24px] border-2 border-dashed border-border overflow-hidden transition-colors hover:border-ink cursor-pointer",
               form.coverImage ? "border-solid border-border h-60" : "h-44"
             )}
             onClick={() => (document.getElementById("cover-input") as HTMLInputElement)?.click()}
@@ -528,7 +531,7 @@ const handleSchedule = async () => {
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); set("coverImage", null); }}
-                  className="absolute top-3 right-3 p-1.5 bg-black/60 text-white rounded-lg hover:bg-black/80"
+                  className="absolute top-3 right-3 p-1.5 bg-black/60 text-white rounded-2xl hover:bg-black/80"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -536,7 +539,7 @@ const handleSchedule = async () => {
             ) : (
               <div className="h-full flex flex-col items-center justify-center gap-2 text-muted-foreground">
                 {uploadingCover ? (
-                  <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+                  <Loader size="large" />
                 ) : (
                   <>
                     <ImageIcon className="w-8 h-8" />
@@ -569,7 +572,7 @@ const handleSchedule = async () => {
           <RichEditor value={htmlContent} onChange={setHtmlContent} />
 
           {/* SEO accordion */}
-          <div className="border border-border rounded-xl overflow-hidden">
+          <div className="border border-border rounded-2xl overflow-hidden">
             <button
               type="button"
               onClick={() => setShowSeo(!showSeo)}
@@ -590,7 +593,7 @@ const handleSchedule = async () => {
                     onChange={(e) => set("seo", { ...form.seo, metaTitle: e.target.value })}
                     maxLength={70}
                     placeholder={form.title || "Auto-generated from title"}
-                    className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                    className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
                   />
                 </div>
                 <div>
@@ -601,7 +604,7 @@ const handleSchedule = async () => {
                     maxLength={160}
                     rows={2}
                     placeholder={form.excerpt || "Auto-generated from excerpt"}
-                    className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none bg-background"
+                    className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink resize-none bg-background"
                   />
                 </div>
               </div>
@@ -611,53 +614,59 @@ const handleSchedule = async () => {
 
         {/* ── Right: sidebar ── */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-border p-4 space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Post settings</h3>
+          <div className="rounded-2xl border border-border p-4 space-y-3">
+            <h3 className="text-xs font-semibold text-muted-foreground">Post settings</h3>
+            <div>
+              <label className="block text-xs font-medium text-muted-foreground mb-1">Language</label>
+              <Select
+                value={form.lang}
+                onChange={(e) => set("lang", e.target.value as "fr" | "en")}
+                className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
+              >
+                <option value="fr">Français</option>
+                <option value="en">English</option>
+              </Select>
+            </div>
             <div>
               <label className="block text-xs font-medium text-muted-foreground mb-1">Type</label>
-              <select
+              <Select
                 value={form.postType}
                 onChange={(e) => set("postType", e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
               >
                 {postTypes.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-              </select>
+              </Select>
             </div>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <div className="relative">
-                <input type="checkbox" checked={form.isFeatured} onChange={(e) => set("isFeatured", e.target.checked)} className="sr-only" />
-                <div className={cn("w-9 h-5 rounded-full transition-colors", form.isFeatured ? "bg-blue-500" : "bg-muted")}>
-                  <div className={cn("absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform", form.isFeatured ? "translate-x-4" : "translate-x-0.5")} />
-                </div>
-              </div>
+            <div className="flex items-center gap-3">
+              <Toggle on={form.isFeatured} onChange={(v) => set("isFeatured", v)} label="Featured article" />
               <span className="text-sm text-muted-foreground flex items-center gap-1">
                 <Star className="w-3.5 h-3.5" /> Featured article
               </span>
-            </label>
+            </div>
           </div>
 
-          <div className="rounded-xl border border-border p-4 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="rounded-2xl border border-border p-4 space-y-2">
+            <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <User className="w-3.5 h-3.5" /> Author
             </h3>
-            <select value={form.author} onChange={(e) => set("author", e.target.value)} className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background">
+            <Select value={form.author} onChange={(e) => set("author", e.target.value)} className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background">
               <option value="">Select author…</option>
               {authors.map((a) => <option key={a._id} value={a._id}>{a.displayName}</option>)}
-            </select>
+            </Select>
           </div>
 
-          <div className="rounded-xl border border-border p-4 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="rounded-2xl border border-border p-4 space-y-2">
+            <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <FileText className="w-3.5 h-3.5" /> Category
             </h3>
-            <select value={form.category} onChange={(e) => set("category", e.target.value)} className="w-full px-3 py-2 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background">
+            <Select value={form.category} onChange={(e) => set("category", e.target.value)} className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background">
               <option value="">Select category…</option>
               {categories.map((c) => <option key={c._id} value={c._id}>{c.name}</option>)}
-            </select>
+            </Select>
           </div>
 
-          <div className="rounded-xl border border-border p-4 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          <div className="rounded-2xl border border-border p-4 space-y-2">
+            <h3 className="text-xs font-semibold text-muted-foreground flex items-center gap-1.5">
               <Tag className="w-3.5 h-3.5" /> Tags
             </h3>
             <div className="flex flex-wrap gap-1.5">
@@ -668,10 +677,10 @@ const handleSchedule = async () => {
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value)}
                 placeholder="Search tags…"
-                className="w-full px-3 py-1.5 rounded-lg border border-border text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 bg-background"
+                className="w-full px-3 py-1.5 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
               />
               {tagInput && filteredTagSuggestions.length > 0 && (
-                <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-lg overflow-hidden shadow-lg z-10">
+                <div className="absolute top-full left-0 right-0 mt-1 bg-popover border border-border rounded-2xl overflow-hidden shadow-float z-10">
                   {filteredTagSuggestions.slice(0, 6).map((t) => (
                     <button key={t._id} type="button" onClick={() => { addTagById(t._id); setTagInput(""); }} className="w-full text-left px-3 py-2 text-sm hover:bg-muted transition-colors">
                       {t.name}
@@ -682,7 +691,7 @@ const handleSchedule = async () => {
             </div>
           </div>
 
-          <div className="flex items-start gap-2 px-4 py-3 rounded-xl bg-blue-50 border border-blue-100 text-xs text-blue-700">
+          <div className="flex items-start gap-2 px-4 py-3 rounded-2xl bg-surface-hover border border-line text-xs text-ink">
             <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             <span>SEO meta tags auto-generate from title & excerpt if left blank.</span>
           </div>

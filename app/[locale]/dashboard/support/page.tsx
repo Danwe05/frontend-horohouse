@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
-import HelpSupportPage from '../helpSupport/page';
+import { DashPage } from '@/components/dashboard/DashPage';
+import HelpCenter from '@/components/support/HelpCenter';
 
-export default function SupportPage() {
-  return <HelpSupportPage />;
+export default function DashboardHelpPage() {
+  return <DashPage><HelpCenter /></DashPage>;
 }

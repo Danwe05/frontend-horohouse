@@ -1,158 +1,99 @@
-import React from "react";
-import { Check, CheckCheck, MessageCircle } from "lucide-react";
-import { cn } from "@/lib/utils";
+'use client';
 
-interface ChatMessageListProps {
-  messages: any[];
-  currentUserId: string;
-  otherUser: any;
-  isOtherUserTyping: boolean;
-  messagesEndRef: React.RefObject<HTMLDivElement | null>;
+import { Fragment, useEffect, useRef } from 'react';
+import { FileText } from '@/components/icons';
+import { Art } from '@/components/brand/Art';
+import { Empty, Skeleton } from '@/components/account/ui';
+import { Person } from '@/components/property/listing/parts';
+import { senderOf, useChatContext, type Message } from '@/contexts/ChatContext';
+import { useAppText } from '@/lib/app-text';
+import { sized } from '@/lib/img';
+import { cn } from '@/lib/utils';
+import { CHAT } from './text';
+
+/** Photos, videos, sound and files sent with a message */
+function Attached({ m }: { m: Message }) {
+  const { t, lang } = useAppText();
+  return (
+    <>
+      {m.attachments!.map((a) => {
+        const kind = a.mimeType?.split('/')[0];
+        if (kind === 'image' || (!kind && m.type === 'image')) return <a key={a.url} href={a.url} target="_blank" rel="noreferrer" aria-label={t('chat.open_photo')} className="block overflow-hidden rounded-[20px] bg-surface-alt"><img src={sized(a.url, 600)} alt="" className="max-h-[340px] w-full object-cover" /></a>;
+        if (kind === 'video') return <video key={a.url} src={a.url} controls preload="metadata" className="max-h-[340px] w-full rounded-[20px] bg-black" />;
+        if (kind === 'audio' || m.type === 'audio') return <audio key={a.url} src={a.url} controls preload="metadata" className="w-[260px] max-w-full" />;
+        return <a key={a.url} href={a.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[20px] border border-line px-4 py-3 text-[14px] font-semibold hover:bg-surface-alt"><FileText className="h-5 w-5 shrink-0" /><span className="truncate">{a.filename || CHAT[lang].document}</span></a>;
+      })}
+    </>
+  );
 }
 
-const formatDateSeparator = (dateString: string) => {
-  const date = new Date(dateString);
-  const today = new Date();
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
+export function ChatMessageList({ me, other, typing, isHost, onSuggest, onRetry }: { me: string; other: any; typing: boolean; isHost: boolean; onSuggest: (s: string) => void; onRetry: (m: Message) => void }) {
+  const { t, lang, locale } = useAppText();
+  const C = CHAT[lang];
+  const { messages, messagesState, activeConversation, loadMessages } = useChatContext();
+  const end = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => { first.current = true; }, [activeConversation?._id]);
+  useEffect(() => {
+    if (!messages.length && !typing) return;
+    // Straight to the newest when it opens, then gently
+    end.current?.scrollIntoView({ behavior: first.current ? 'auto' : 'smooth', block: 'end' });
+    first.current = false;
+  }, [messages.length, typing]);
 
-  if (date.toDateString() === today.toDateString()) return 'Today';
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  const day = (iso: string) => {
+    const d = new Date(iso);
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(d).setHours(0, 0, 0, 0)) / 86_400_000);
+    return days <= 0 ? t('chat.today') : days === 1 ? t('chat.yesterday') : d.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
+  };
+  const suggest = [t('chat.suggest_available'), t('chat.suggest_visit'), t('chat.suggest_price'), t('chat.suggest_photos')];
+  const lastMine = [...messages].reverse().find((m) => senderOf(m) === me)?._id;
 
-  return date.toLocaleDateString([], {
-    weekday: 'short', month: 'short', day: 'numeric',
-    year: date.getFullYear() !== today.getFullYear() ? 'numeric' : undefined
-  });
-};
+  if (messagesState === 'failed') return <div className="flex-1 overflow-y-auto"><Empty art="wifi" title={t('chat.load_failed')} action={t('messages.retry')} onClick={() => void loadMessages(activeConversation!._id)} /></div>;
+  if (messagesState === 'loading' && !messages.length) return <div className="flex-1 p-6"><Skeleton rows={4} height={52} /></div>;
 
-export function ChatMessageList({
-  messages,
-  currentUserId,
-  otherUser,
-  isOtherUserTyping,
-  messagesEndRef,
-}: ChatMessageListProps) {
   return (
-    <div className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar bg-white">
-      {messages.length === 0 ? (
-        <div className="h-full flex flex-col items-center justify-center text-center max-w-md mx-auto">
-          <div className="bg-[#F7F7F7] border border-[#EBEBEB] rounded-2xl p-8 w-full shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-            <div className="w-16 h-16 bg-white border border-[#EBEBEB] rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-              <MessageCircle className="w-8 h-8 text-[#DDDDDD] stroke-[1.5]" />
-            </div>
-            <h3 className="text-[18px] font-semibold text-[#222222] mb-2">No messages yet</h3>
-            <p className="text-[15px] text-[#717171]">
-              Send a message to {otherUser?.name} to start the conversation.
-            </p>
-          </div>
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
+      <div className="mx-auto mb-6 flex max-w-[520px] items-start gap-3 rounded-[20px] bg-surface-alt p-4">
+        <Art name="shield" size={40} />
+        <div><p className="text-[14px] font-semibold">{t('chat.safety_title')}</p><p className="mt-0.5 text-[13px] leading-5 text-ink-muted">{t('chat.safety_body')}</p></div>
+      </div>
+      {!messages.length && (
+        <div className="mx-auto flex max-w-[440px] flex-col items-center py-6 text-center">
+          <Art name="chat" size={110} />
+          <p className="mt-4 text-[20px] font-bold">{t('chat.start_title')}</p>
+          <p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{isHost ? t('chat.start_body_host') : t('chat.start_body', { name: other?.name ?? t('chat.the_host') })}</p>
+          {!isHost && activeConversation?.propertyId && <div className="mt-5 flex flex-wrap justify-center gap-2">{suggest.map((s) => <button key={s} type="button" onClick={() => onSuggest(s)} className="rounded-full border border-line-strong px-4 py-2.5 text-[14px] font-medium hover:border-ink">{s}</button>)}</div>}
         </div>
-      ) : (
-        <>
-          {messages.map((message, index) => {
-            const previousMessage = index > 0 ? messages[index - 1] : null;
-            const isNewDay = !previousMessage ||
-              new Date(message.createdAt).toDateString() !== new Date(previousMessage.createdAt).toDateString();
-
-            const senderId = typeof message.senderId === 'object'
-              ? message.senderId._id?.toString()
-              : (message.senderId as any)?.toString();
-
-            const isOwn = !!senderId && !!currentUserId && senderId === currentUserId;
-
-            const isVoiceMessage = message.type === 'audio' ||
-              (message.content && message.content.startsWith('VOICE_MESSAGE:'));
-
-            const isOptimistic = !!message._id && message._id.startsWith('temp_');
-
-            return (
-              <React.Fragment key={`${message._id}-${index}`}>
-                {isNewDay && (
-                  <div className="flex justify-center mt-8 mb-6">
-                    <span className="text-[12px] font-semibold text-[#717171]">
-                      {formatDateSeparator(message.createdAt)}
-                    </span>
-                  </div>
-                )}
-                <div
-                  className={cn("flex items-end gap-2", isOwn ? "justify-end" : "justify-start")}
-                >
-                  {!isOwn && (
-                    <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F7F7F7] border border-[#EBEBEB] shrink-0 flex items-center justify-center text-[#222222] mb-5">
-                      {typeof message.senderId === 'object' && message.senderId.profilePicture ? (
-                        <img src={message.senderId.profilePicture} alt="Avatar" className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-[11px] font-bold">
-                          {typeof message.senderId === 'object' ? message.senderId.name?.[0]?.toUpperCase() : 'U'}
-                        </span>
-                      )}
-                    </div>
-                  )}
-
-                  <div className={cn("flex flex-col", isOwn ? "items-end" : "items-start", "max-w-[75%]")}>
-                    <div
-                      className={cn(
-                        "px-4 py-3 text-[15px] leading-relaxed shadow-sm",
-                        isOwn
-                          ? "bg-[#222222] text-white rounded-2xl rounded-br-sm"
-                          : "bg-[#F7F7F7] text-[#222222] border border-[#EBEBEB] rounded-2xl rounded-bl-sm",
-                        isVoiceMessage ? 'min-w-[200px]' : '',
-                        isOptimistic ? 'opacity-70' : 'opacity-100'
-                      )}
-                    >
-                      {!isVoiceMessage && message.type !== 'image' && (
-                        <p className="whitespace-pre-wrap break-words">{message.content}</p>
-                      )}
-                    </div>
-
-                    <div className={cn("flex items-center gap-1.5 mt-1.5", isOwn ? "pr-1" : "pl-1")}>
-                      <span className="text-[11px] font-medium text-[#717171]">
-                        {new Date(message.createdAt).toLocaleTimeString([], {
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })}
-                      </span>
-                      {isOwn && (
-                        <span className="flex items-center">
-                          {isOptimistic ? (
-                            <Check className="w-3.5 h-3.5 text-[#DDDDDD]" />
-                          ) : message.status === 'read' ? (
-                            <CheckCheck className="w-3.5 h-3.5 text-[#222222]" />
-                          ) : message.status === 'delivered' ? (
-                            <CheckCheck className="w-3.5 h-3.5 text-[#717171]" />
-                          ) : (
-                            <Check className="w-3.5 h-3.5 text-[#717171]" />
-                          )}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              </React.Fragment>
-            );
-          })}
-
-          {isOtherUserTyping && (
-            <div className="flex items-end gap-2 justify-start">
-              <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F7F7F7] border border-[#EBEBEB] shrink-0 flex items-center justify-center text-[#222222] mb-1">
-                {otherUser?.profilePicture ? (
-                  <img src={otherUser.profilePicture} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-[11px] font-bold">{otherUser?.name?.[0]?.toUpperCase() || "U"}</span>
-                )}
-              </div>
-              <div className="bg-[#F7F7F7] border border-[#EBEBEB] px-4 py-4 rounded-2xl rounded-bl-sm shadow-sm flex items-center justify-center h-[46px] mb-1">
-                <div className="flex gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-[#717171] rounded-full animate-bounce" />
-                  <span className="w-1.5 h-1.5 bg-[#717171] rounded-full animate-bounce" style={{ animationDelay: '0.15s' }} />
-                  <span className="w-1.5 h-1.5 bg-[#717171] rounded-full animate-bounce" style={{ animationDelay: '0.3s' }} />
-                </div>
-              </div>
-            </div>
-          )}
-        </>
       )}
-
-      <div ref={messagesEndRef} />
+      <div className="space-y-1.5">
+        {messages.map((m, i) => {
+          const prev = messages[i - 1];
+          const next = messages[i + 1];
+          const mine = senderOf(m) === me;
+          const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
+          // The time and the face once per group of messages close together
+          const last = !next || senderOf(next) !== senderOf(m) || Date.parse(next.createdAt) - Date.parse(m.createdAt) > 300_000;
+          const oldVoice = m.content?.startsWith('VOICE_MESSAGE:');
+          const failed = m.status === 'failed';
+          return (
+            <Fragment key={m._id}>
+              {newDay && <p className="pb-3 pt-5 text-center text-[12px] font-semibold text-ink-muted first-letter:uppercase">{day(m.createdAt)}</p>}
+              <div className={cn('flex items-end gap-2', mine && 'justify-end', last && 'pb-3')}>
+                {!mine && <span className="w-8 shrink-0">{last && <Person name={other?.name ?? ''} photo={other?.profilePicture} size={32} />}</span>}
+                <div className={cn('flex max-w-[78%] flex-col gap-1.5 md:max-w-[66%]', mine ? 'items-end' : 'items-start', m.status === 'sending' && 'opacity-60')}>
+                  {!!m.attachments?.length && <Attached m={m} />}
+                  {(oldVoice || m.content) && <p className={cn('whitespace-pre-wrap break-words rounded-[22px] px-4 py-2.5 text-[15px] leading-[1.45] [overflow-wrap:anywhere]', mine ? 'bg-ink text-white' : 'bg-surface-hover', last && (mine ? 'rounded-br-md' : 'rounded-bl-md'), oldVoice && 'italic opacity-70')}>{oldVoice ? C.voiceGone : m.content}</p>}
+                  {failed ? <button type="button" onClick={() => onRetry(m)} className="text-[12px] font-semibold text-destructive">{t('chat.not_delivered')}</button>
+                    : last && <span className="text-[11px] text-ink-muted">{m.status === 'sending' ? t('chat.sending') : new Date(m.createdAt).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}{m.isEdited && ` · ${t('chat.edited')}`}{mine && m._id === lastMine && m.status === 'read' && ` · ${t('chat.seen')}`}</span>}
+                </div>
+              </div>
+            </Fragment>
+          );
+        })}
+        {typing && <div className="flex items-end gap-2"><Person name={other?.name ?? ''} photo={other?.profilePicture} size={32} /><span className="flex h-10 items-center gap-1.5 rounded-[22px] bg-surface-hover px-4" aria-label={t('chat.typing')}>{[0, 0.15, 0.3].map((d) => <span key={d} className="h-1.5 w-1.5 animate-bounce rounded-full bg-ink-muted" style={{ animationDelay: `${d}s` }} />)}</span></div>}
+      </div>
+      <div ref={end} />
     </div>
   );
 }

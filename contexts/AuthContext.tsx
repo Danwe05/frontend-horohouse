@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { authService, AuthTokens } from '@/lib/auth';
@@ -10,6 +11,8 @@ interface AuthContextType {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  /** The server has answered who this is (or couldn't): role and team access are current */
+  accessChecked: boolean;
   login: (tokens: AuthTokens) => void;
   logout: () => Promise<void>;
   refreshAuth: () => Promise<void>;
@@ -25,6 +28,7 @@ interface AuthProviderProps {
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [accessChecked, setAccessChecked] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
   const [token, setToken] = useState<string | null>(() =>
@@ -39,7 +43,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         const skipVerification = localStorage.getItem('skipVerification');
 
         if (skipVerification === 'true') {
-          console.log('🔐 OAuth callback detected - skipping token verification');
           localStorage.removeItem('skipVerification');
 
           const storedUser = authService.getStoredUser();
@@ -56,7 +59,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
         if (storedUser && accessToken) {
           // Check if token is expired first (local check, no API call)
           if (authService.isTokenExpired()) {
-            console.log('🔄 Token expired, attempting refresh...');
             const refreshedTokens = await authService.refreshToken();
             if (refreshedTokens) {
               setUser(refreshedTokens.user as User);
@@ -66,7 +68,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
             }
           } else {
             // Token is valid locally, set user without API verification
-            console.log('✅ Token valid, setting user');
             setUser(storedUser);
             setToken(authService.getAccessToken());
 
@@ -92,6 +93,28 @@ export function AuthProvider({ children }: AuthProviderProps) {
     initializeAuth();
   }, []);
 
+  // The saved account can be out of date (role changed, team access given or removed): take the
+  // server's answer. Runs again for each new token, which also renews the server's session cookie.
+  useEffect(() => {
+    if (isLoading) return;
+    if (!user) { setAccessChecked(true); return; }
+    let live = true;
+    setAccessChecked(false);
+    authService.confirmAccess().then((who) => {
+      if (!live) return;
+      if (who) {
+        setUser((u) => {
+          if (!u) return u;
+          const next = { ...u, role: who.role as User['role'], staffPermissions: who.staffPermissions };
+          localStorage.setItem('user', JSON.stringify(next));
+          return next;
+        });
+      }
+      setAccessChecked(true);
+    });
+    return () => { live = false; };
+  }, [isLoading, user?.id, token]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Auto-refresh token when it's about to expire
   useEffect(() => {
     if (!user) return;
@@ -113,7 +136,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [user]);
 
   const login = (tokens: AuthTokens) => {
-    console.log('🔐 AuthContext.login called with user:', tokens.user);
     setUser(tokens.user as User);
     setToken(tokens.accessToken);
   };
@@ -162,6 +184,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     token,
     isAuthenticated: !!user,
     isLoading,
+    accessChecked,
     login,
     logout,
     refreshAuth,
@@ -204,7 +227,7 @@ export function withAuth<P extends object>(
     if (isLoading) {
       return (
         <div className="min-h-screen flex items-center justify-center">
-          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-gray-900"></div>
+          <Loader size="large" />
         </div>
       );
     }

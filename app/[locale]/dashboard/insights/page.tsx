@@ -1,14 +1,14 @@
 "use client";
 
+import { done, failed } from '@/components/feedback/notify';
+import { Loader } from '@/components/brand/Loader';
 import { useState, useEffect, useCallback, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
-  Plus, Search, MoreHorizontal, Eye, Edit2, Trash2,
-  Star, StarOff, Clock, CheckCircle2, FileText, AlertCircle,
-  Archive, TrendingUp, X, Newspaper,
-  RefreshCw, BookOpen,
-} from "lucide-react";
+  Plus, Search, MoreHorizontal, Eye, Edit2, Trash2, Star, StarOff, Clock, CheckCircle2,
+  FileText, AlertCircle, Archive, TrendingUp, X, Newspaper, RefreshCw, BookOpen,
+} from '@/components/icons';
 import { AppSidebar } from '@/components/dashboard/Sidebar';
 import { NavDash } from '@/components/dashboard/NavDash';
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
@@ -59,11 +59,11 @@ interface Meta {
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG: Record<PostStatus, { label: string; icon: any; dot: string; bg: string; text: string }> = {
-  published: { label: "Published", icon: CheckCircle2, dot: "bg-emerald-500", bg: "bg-emerald-50",  text: "text-emerald-700" },
-  draft:     { label: "Draft",     icon: FileText,     dot: "bg-gray-400",    bg: "bg-gray-100",    text: "text-gray-600"   },
-  review:    { label: "In Review", icon: AlertCircle,  dot: "bg-amber-500",   bg: "bg-amber-50",    text: "text-amber-700"  },
-  scheduled: { label: "Scheduled", icon: Clock,        dot: "bg-blue-500",    bg: "bg-blue-50",     text: "text-blue-700"   },
-  archived:  { label: "Archived",  icon: Archive,      dot: "bg-red-400",     bg: "bg-red-50",      text: "text-red-600"    },
+  published: { label: "Published", icon: CheckCircle2, dot: "bg-[#008A05]", bg: "bg-[#EAF6EE]",  text: "text-[#0B7A37]" },
+  draft:     { label: "Draft",     icon: FileText,     dot: "bg-ink-faint",    bg: "bg-surface-hover",    text: "text-ink-soft"   },
+  review:    { label: "In Review", icon: AlertCircle,  dot: "bg-[#E0912F]",   bg: "bg-[#FFF5E6]",    text: "text-[#B25E02]"  },
+  scheduled: { label: "Scheduled", icon: Clock,        dot: "bg-ink",    bg: "bg-surface-hover",     text: "text-ink"   },
+  archived:  { label: "Archived",  icon: Archive,      dot: "bg-destructive",     bg: "bg-[#FDF0EE]",      text: "text-destructive"    },
 };
 
 const POST_TYPE_LABELS: Record<PostType, string> = {
@@ -95,13 +95,13 @@ function StatCard({ label, value, icon: Icon, color }: {
   label: string; value: number | string; icon: any; color: string;
 }) {
   return (
-    <div className="bg-white border border-[#EBEBEB] rounded-2xl p-5 flex items-center gap-4">
-      <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0", color)}>
+    <div className="bg-white border border-line rounded-[24px] p-5 flex items-center gap-4">
+      <div className={cn("w-10 h-10 rounded-2xl flex items-center justify-center shrink-0", color)}>
         <Icon className="w-5 h-5" />
       </div>
       <div>
-        <p className="text-2xl font-semibold text-[#222222] leading-none">{value}</p>
-        <p className="text-[13px] text-[#717171] mt-1">{label}</p>
+        <p className="text-2xl font-semibold text-ink leading-none">{value}</p>
+        <p className="text-[13px] text-ink-muted mt-1">{label}</p>
       </div>
     </div>
   );
@@ -124,24 +124,24 @@ function StatusBadge({ status }: { status: PostStatus }) {
 function EmptyState({ hasFilters, onClear }: { hasFilters: boolean; onClear: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
-      <div className="w-16 h-16 bg-[#F7F7F7] rounded-2xl flex items-center justify-center mb-4">
-        <Newspaper className="w-8 h-8 text-[#BBBBBB]" />
+      <div className="w-16 h-16 bg-surface-alt rounded-[24px] flex items-center justify-center mb-4">
+        <Newspaper className="w-8 h-8 text-ink-faint" />
       </div>
-      <p className="text-[17px] font-semibold text-[#222222]">
+      <p className="text-[17px] font-semibold text-ink">
         {hasFilters ? "No articles match your filters" : "No articles yet"}
       </p>
-      <p className="text-[14px] text-[#717171] mt-1.5 max-w-sm">
+      <p className="text-[14px] text-ink-muted mt-1.5 max-w-sm">
         {hasFilters
           ? "Try adjusting your search or filters to find what you're looking for."
           : "Get started by creating your first insight article."}
       </p>
       {hasFilters ? (
-        <button onClick={onClear} className="mt-5 text-[14px] font-semibold text-blue-600 hover:underline">
+        <button onClick={onClear} className="mt-5 text-[14px] font-semibold text-ink hover:underline">
           Clear all filters
         </button>
       ) : (
         <Link href="/dashboard/insights/new">
-          <Button className="mt-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl h-11 px-5 font-semibold text-[14px]">
+          <Button className="mt-5 bg-ink hover:bg-black text-white rounded-full h-11 px-5 font-semibold text-[14px]">
             <Plus className="w-4 h-4 mr-2" /> Write your first article
           </Button>
         </Link>
@@ -220,9 +220,10 @@ function InsightsCMSContent() {
     setActionLoading(id + "-publish");
     try {
       await insightsAdminApi.publish(id);
+      done('Article published', 'Article publié');
       fetchPosts(true);
     } catch (err) {
-      console.error("[InsightsCMS] publish:", err);
+      failed(err);
     } finally {
       setActionLoading(null);
     }
@@ -232,9 +233,10 @@ function InsightsCMSContent() {
     setActionLoading(post._id + "-feature");
     try {
       await insightsAdminApi.toggleFeatured(post._id, !post.isFeatured);
+      done(post.isFeatured ? 'No longer featured' : 'Article featured', post.isFeatured ? "Retiré de la une" : 'Article mis à la une');
       fetchPosts(true);
     } catch (err) {
-      console.error("[InsightsCMS] toggleFeatured:", err);
+      failed(err);
     } finally {
       setActionLoading(null);
     }
@@ -246,10 +248,11 @@ function InsightsCMSContent() {
     try {
       await insightsAdminApi.delete(deleteTarget._id);
       setDeleteTarget(null);
+      done('Article deleted', 'Article supprimé');
       fetchPosts(true);
       fetchStats();
     } catch (err) {
-      console.error("[InsightsCMS] delete:", err);
+      failed(err);
     } finally {
       setActionLoading(null);
     }
@@ -262,17 +265,17 @@ function InsightsCMSContent() {
   const hasFilters = search !== "" || status !== "all" || postType !== "all";
 
   return (
-    <div className="flex-1 min-h-screen bg-[#F7F7F7]">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="flex-1 min-h-screen bg-white">
+      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
         {/* ── Page Header ──────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between mb-8">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-blue-600 mb-1.5">
+            <p className="text-[12px] font-semibold tracking-[0.16em]  text-ink mb-1.5">
               Content Management
             </p>
-            <h1 className="text-3xl font-semibold text-[#222222] tracking-tight">Insights</h1>
-            <p className="text-[14px] text-[#717171] mt-1">
+            <h1 className="text-ink text-[28px] font-bold leading-tight tracking-[-0.03em] md:text-[34px]">Insights</h1>
+            <p className="text-[14px] text-ink-muted mt-1">
               Manage articles, market reports, and editorial content.
             </p>
           </div>
@@ -280,12 +283,12 @@ function InsightsCMSContent() {
             <button
               onClick={() => fetchPosts(true)}
               disabled={isRefreshing}
-              className="w-10 h-10 flex items-center justify-center rounded-xl border border-[#DDDDDD] bg-white hover:bg-[#F7F7F7] text-[#717171] transition-colors"
+              className="w-10 h-10 flex items-center justify-center rounded-full border border-line-strong bg-white hover:bg-surface-alt text-ink-muted transition-colors"
             >
-              <RefreshCw className={cn("w-4 h-4", isRefreshing && "animate-spin")} />
+              {isRefreshing ? <Loader className="text-current" /> : <RefreshCw className="w-4 h-4" />}
             </button>
             <Link href="/dashboard/insights/new">
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white h-10 px-5 rounded-xl font-semibold text-[14px] gap-2">
+              <Button className="bg-ink hover:bg-black text-white h-10 px-5 rounded-full font-semibold text-[14px] gap-2">
                 <Plus className="w-4 h-4" /> New Article
               </Button>
             </Link>
@@ -295,36 +298,36 @@ function InsightsCMSContent() {
         {/* ── Stats Row ────────────────────────────────────────────────────── */}
         {stats && (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
-            <StatCard label="Total"     value={stats.total}     icon={BookOpen}     color="bg-gray-100 text-gray-600" />
-            <StatCard label="Published" value={stats.published} icon={CheckCircle2} color="bg-emerald-100 text-emerald-600" />
-            <StatCard label="Drafts"    value={stats.draft}     icon={FileText}     color="bg-gray-100 text-gray-500" />
-            <StatCard label="In Review" value={stats.review}    icon={AlertCircle}  color="bg-amber-100 text-amber-600" />
-            <StatCard label="Featured"  value={stats.featured}  icon={Star}         color="bg-yellow-100 text-yellow-600" />
-            <StatCard label="Trending"  value={stats.trending}  icon={TrendingUp}   color="bg-blue-100 text-blue-600" />
+            <StatCard label="Total"     value={stats.total}     icon={BookOpen}     color="bg-surface-hover text-ink-soft" />
+            <StatCard label="Published" value={stats.published} icon={CheckCircle2} color="bg-[#EAF6EE] text-[#0B7A37]" />
+            <StatCard label="Drafts"    value={stats.draft}     icon={FileText}     color="bg-surface-hover text-ink-muted" />
+            <StatCard label="In Review" value={stats.review}    icon={AlertCircle}  color="bg-[#FFF5E6] text-[#B25E02]" />
+            <StatCard label="Featured"  value={stats.featured}  icon={Star}         color="bg-[#FFF5E6] text-[#B25E02]" />
+            <StatCard label="Trending"  value={stats.trending}  icon={TrendingUp}   color="bg-surface-hover text-ink" />
           </div>
         )}
 
         {/* ── Filters Bar ──────────────────────────────────────────────────── */}
-        <div className="bg-white border border-[#EBEBEB] rounded-2xl p-4 mb-4 flex flex-col sm:flex-row gap-3">
+        <div className="bg-white border border-line rounded-[24px] p-4 mb-4 flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#BBBBBB]" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-faint" />
             <input
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search articles..."
-              className="w-full pl-10 pr-4 h-10 bg-[#F7F7F7] border border-transparent rounded-xl text-[14px] text-[#222222] placeholder:text-[#BBBBBB] focus:outline-none focus:bg-white focus:border-blue-600 transition-all"
+              className="w-full pl-10 pr-4 h-10 bg-surface-alt border border-transparent rounded-2xl text-[14px] text-ink placeholder:text-ink-faint focus:outline-none focus:bg-white focus:border-ink transition-all"
             />
             {search && (
-              <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#BBBBBB] hover:text-[#717171]">
+              <button onClick={() => setSearch("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-faint hover:text-ink-muted">
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
           <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-            <SelectTrigger className="w-full sm:w-[160px] h-10 rounded-xl border-[#EBEBEB] bg-[#F7F7F7] text-[14px] font-medium text-[#222222] focus:ring-0 focus:border-blue-600">
+            <SelectTrigger className="w-full sm:w-[160px] h-10 rounded-2xl border-line bg-surface-alt text-[14px] font-medium text-ink focus:ring-0 focus:border-ink">
               <SelectValue placeholder="All statuses" />
             </SelectTrigger>
-            <SelectContent className="rounded-xl border-[#EBEBEB]">
+            <SelectContent className="rounded-2xl border-line">
               <SelectItem value="all">All statuses</SelectItem>
               {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                 <SelectItem key={key} value={key}>{cfg.label}</SelectItem>
@@ -332,10 +335,10 @@ function InsightsCMSContent() {
             </SelectContent>
           </Select>
           <Select value={postType} onValueChange={(v) => { setPostType(v); setPage(1); }}>
-            <SelectTrigger className="w-full sm:w-[180px] h-10 rounded-xl border-[#EBEBEB] bg-[#F7F7F7] text-[14px] font-medium text-[#222222] focus:ring-0 focus:border-blue-600">
+            <SelectTrigger className="w-full sm:w-[180px] h-10 rounded-2xl border-line bg-surface-alt text-[14px] font-medium text-ink focus:ring-0 focus:border-ink">
               <SelectValue placeholder="All types" />
             </SelectTrigger>
-            <SelectContent className="rounded-xl border-[#EBEBEB]">
+            <SelectContent className="rounded-2xl border-line">
               <SelectItem value="all">All types</SelectItem>
               {Object.entries(POST_TYPE_LABELS).map(([key, label]) => (
                 <SelectItem key={key} value={key}>{label}</SelectItem>
@@ -343,10 +346,10 @@ function InsightsCMSContent() {
             </SelectContent>
           </Select>
           <Select value={sortBy} onValueChange={(v) => { setSortBy(v); setPage(1); }}>
-            <SelectTrigger className="w-full sm:w-[160px] h-10 rounded-xl border-[#EBEBEB] bg-[#F7F7F7] text-[14px] font-medium text-[#222222] focus:ring-0 focus:border-blue-600">
+            <SelectTrigger className="w-full sm:w-[160px] h-10 rounded-2xl border-line bg-surface-alt text-[14px] font-medium text-ink focus:ring-0 focus:border-ink">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent className="rounded-xl border-[#EBEBEB]">
+            <SelectContent className="rounded-2xl border-line">
               <SelectItem value="createdAt">Newest first</SelectItem>
               <SelectItem value="publishedAt">Recently published</SelectItem>
               <SelectItem value="viewCount">Most viewed</SelectItem>
@@ -354,7 +357,7 @@ function InsightsCMSContent() {
             </SelectContent>
           </Select>
           {hasFilters && (
-            <button onClick={clearFilters} className="flex items-center gap-1.5 text-[13px] font-semibold text-[#717171] hover:text-[#222222] transition-colors whitespace-nowrap px-2">
+            <button onClick={clearFilters} className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-muted hover:text-ink transition-colors whitespace-nowrap px-2">
               <X className="w-3.5 h-3.5" /> Clear
             </button>
           )}
@@ -363,7 +366,7 @@ function InsightsCMSContent() {
         {/* ── Results meta ─────────────────────────────────────────────────── */}
         {!isLoading && (
           <div className="flex items-center justify-between mb-3 px-1">
-            <p className="text-[13px] text-[#717171]">
+            <p className="text-[13px] text-ink-muted">
               {meta.total} {meta.total === 1 ? "article" : "articles"}
               {hasFilters && " found"}
             </p>
@@ -371,17 +374,17 @@ function InsightsCMSContent() {
         )}
 
         {/* ── Table ────────────────────────────────────────────────────────── */}
-        <div className="bg-white border border-[#EBEBEB] rounded-2xl overflow-hidden">
+        <div className="bg-white border border-line rounded-[24px] overflow-hidden">
           {isLoading ? (
-            <div className="divide-y divide-[#F7F7F7]">
+            <div className="divide-y divide-line">
               {Array.from({ length: 8 }).map((_, i) => (
                 <div key={i} className="px-6 py-4 flex gap-4 animate-pulse">
-                  <div className="w-14 h-14 bg-[#F7F7F7] rounded-xl shrink-0" />
+                  <div className="w-14 h-14 bg-surface-alt rounded-2xl shrink-0" />
                   <div className="flex-1 space-y-2">
-                    <div className="h-4 bg-[#F7F7F7] rounded-lg w-2/3" />
-                    <div className="h-3 bg-[#F7F7F7] rounded-lg w-1/3" />
+                    <div className="h-4 bg-surface-alt rounded-2xl w-2/3" />
+                    <div className="h-3 bg-surface-alt rounded-2xl w-1/3" />
                   </div>
-                  <div className="w-24 h-6 bg-[#F7F7F7] rounded-full" />
+                  <div className="w-24 h-6 bg-surface-alt rounded-full" />
                 </div>
               ))}
             </div>
@@ -389,22 +392,22 @@ function InsightsCMSContent() {
             <EmptyState hasFilters={hasFilters} onClear={clearFilters} />
           ) : (
             <>
-              <div className="hidden lg:grid grid-cols-[1fr_160px_120px_100px_80px_48px] gap-4 px-6 py-3 border-b border-[#F7F7F7] bg-[#FAFAFA]">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#BBBBBB]">Article</span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#BBBBBB]">Status</span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#BBBBBB]">Date</span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#BBBBBB]">Views</span>
-                <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#BBBBBB]">Flags</span>
+              <div className="hidden lg:grid grid-cols-[1fr_160px_120px_100px_80px_48px] gap-4 px-6 py-3 border-b border-line bg-surface-alt">
+                <span className="text-[12px] font-semibold  tracking-[0.1em] text-ink-faint">Article</span>
+                <span className="text-[12px] font-semibold  tracking-[0.1em] text-ink-faint">Status</span>
+                <span className="text-[12px] font-semibold  tracking-[0.1em] text-ink-faint">Date</span>
+                <span className="text-[12px] font-semibold  tracking-[0.1em] text-ink-faint">Views</span>
+                <span className="text-[12px] font-semibold  tracking-[0.1em] text-ink-faint">Flags</span>
                 <span />
               </div>
-              <div className="divide-y divide-[#F7F7F7]">
+              <div className="divide-y divide-line">
                 {posts.map((post) => (
                   <PostRow
                     key={post._id}
                     post={post}
                     isAdmin={isAdmin}
                     actionLoading={actionLoading}
-                    onEdit={() => router.push(`/dashboard/insights/${post._id}/edit`)}
+                    onEdit={() => router.push(`/dashboard/insights/new/${post._id}/edit`)}
                     onView={() => window.open(`/insights/${post.slug}`, "_blank")}
                     onPublish={() => handlePublish(post._id)}
                     onToggleFeatured={() => handleToggleFeatured(post)}
@@ -419,14 +422,14 @@ function InsightsCMSContent() {
         {/* ── Pagination ───────────────────────────────────────────────────── */}
         {meta.totalPages > 1 && (
           <div className="flex items-center justify-between mt-6">
-            <p className="text-[13px] text-[#717171]">
+            <p className="text-[13px] text-ink-muted">
               Page {meta.page} of {meta.totalPages}
             </p>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setPage(p => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="h-9 px-4 rounded-xl border border-[#DDDDDD] bg-white text-[13px] font-semibold text-[#222222] hover:bg-[#F7F7F7] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="h-9 px-4 rounded-full border border-line-strong bg-white text-[13px] font-semibold text-ink hover:bg-surface-alt disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Previous
               </button>
@@ -437,10 +440,10 @@ function InsightsCMSContent() {
                     key={p}
                     onClick={() => setPage(p)}
                     className={cn(
-                      "w-9 h-9 rounded-xl text-[13px] font-semibold transition-colors",
+                      "w-9 h-9 rounded-full text-[13px] font-semibold transition-colors",
                       page === p
-                        ? "bg-blue-600 text-white"
-                        : "border border-[#DDDDDD] bg-white text-[#222222] hover:bg-[#F7F7F7]",
+                        ? "bg-ink text-white"
+                        : "border border-line-strong bg-white text-ink hover:bg-surface-alt",
                     )}
                   >
                     {p}
@@ -450,7 +453,7 @@ function InsightsCMSContent() {
               <button
                 onClick={() => setPage(p => Math.min(meta.totalPages, p + 1))}
                 disabled={page >= meta.totalPages}
-                className="h-9 px-4 rounded-xl border border-[#DDDDDD] bg-white text-[13px] font-semibold text-[#222222] hover:bg-[#F7F7F7] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="h-9 px-4 rounded-full border border-line-strong bg-white text-[13px] font-semibold text-ink hover:bg-surface-alt disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 Next
               </button>
@@ -461,27 +464,27 @@ function InsightsCMSContent() {
 
       {/* ── Delete Confirmation ───────────────────────────────────────────── */}
       <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <AlertDialogContent className="sm:max-w-[420px] rounded-2xl border-[#DDDDDD] p-0 overflow-hidden gap-0">
-          <AlertDialogHeader className="px-6 py-6 border-b border-[#EBEBEB]">
-            <AlertDialogTitle className="text-[20px] font-semibold text-[#222222]">
+        <AlertDialogContent className="sm:max-w-[420px] rounded-[24px] border-line p-0 overflow-hidden gap-0">
+          <AlertDialogHeader className="px-6 py-6 border-b border-line">
+            <AlertDialogTitle className="text-[20px] font-semibold text-ink">
               Delete article?
             </AlertDialogTitle>
-            <AlertDialogDescription className="text-[14px] text-[#717171] mt-1.5 leading-relaxed">
-              <span className="font-semibold text-[#222222]">"{deleteTarget?.title}"</span> will be permanently deleted.
+            <AlertDialogDescription className="text-[14px] text-ink-muted mt-1.5 leading-relaxed">
+              <span className="font-semibold text-ink">"{deleteTarget?.title}"</span> will be permanently deleted.
               {deleteTarget?.status === "published" && (
-                <span className="block mt-2 text-amber-600 font-medium">
+                <span className="block mt-2 text-[#B25E02] font-medium">
                   This article is published — deleting it will decrement category and tag counts.
                 </span>
               )}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="px-6 py-4 bg-[#FAFAFA] flex flex-row gap-3 sm:space-x-0">
-            <AlertDialogCancel className="flex-1 h-11 rounded-xl border-[#DDDDDD] text-[14px] font-semibold">
+          <AlertDialogFooter className="px-6 py-4 bg-surface-alt flex flex-row gap-3 sm:space-x-0">
+            <AlertDialogCancel className="flex-1 h-11 rounded-2xl border-line-strong text-[14px] font-semibold">
               Cancel
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="flex-1 h-11 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[14px] font-semibold"
+              className="flex-1 h-11 rounded-2xl bg-destructive hover:bg-[#A32C11] text-white text-[14px] font-semibold"
             >
               {actionLoading ? "Deleting..." : "Delete"}
             </AlertDialogAction>
@@ -503,8 +506,8 @@ export default function InsightsCMSPage() {
           <NavDash />
           <Suspense
             fallback={
-              <div className="flex-1 min-h-screen bg-[#F7F7F7] flex items-center justify-center">
-                <RefreshCw className="w-6 h-6 text-[#BBBBBB] animate-spin" />
+              <div className="flex-1 min-h-screen bg-white flex items-center justify-center">
+                <Loader size="large" />
               </div>
             }
           >
@@ -545,91 +548,91 @@ function PostRow({
     post.status === "published" ? "Published"  : "Created";
 
   return (
-    <div className="px-4 sm:px-6 py-4 hover:bg-[#FAFAFA] transition-colors group">
+    <div className="px-4 sm:px-6 py-4 hover:bg-surface-alt transition-colors group">
       <div className="flex items-center gap-4">
-        <div className="w-14 h-14 rounded-xl bg-[#F7F7F7] shrink-0 overflow-hidden border border-[#EBEBEB]">
+        <div className="w-14 h-14 rounded-2xl bg-surface-alt shrink-0 overflow-hidden border border-line">
           {post.coverImage?.url ? (
             <img src={post.coverImage.url} alt="" className="w-full h-full object-cover" />
           ) : (
             <div className="w-full h-full flex items-center justify-center">
-              <FileText className="w-6 h-6 text-[#BBBBBB]" />
+              <FileText className="w-6 h-6 text-ink-faint" />
             </div>
           )}
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-[15px] font-semibold text-[#222222] truncate leading-snug">
+          <p className="text-[15px] font-semibold text-ink truncate leading-snug">
             {post.title}
           </p>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
-            <span className="text-[12px] text-[#717171]">{post.author?.displayName}</span>
-            <span className="text-[#DDDDDD]">·</span>
-            <span className="text-[12px] text-[#717171]">{post.category?.name}</span>
-            <span className="text-[#DDDDDD]">·</span>
-            <span className="text-[12px] text-[#BBBBBB]">{POST_TYPE_LABELS[post.postType as PostType]}</span>
-            <span className="text-[#DDDDDD]">·</span>
-            <span className="text-[12px] text-[#BBBBBB]">{post.readingTimeMinutes} min read</span>
+            <span className="text-[12px] text-ink-muted">{post.author?.displayName}</span>
+            <span className="text-line-strong">·</span>
+            <span className="text-[12px] text-ink-muted">{post.category?.name}</span>
+            <span className="text-line-strong">·</span>
+            <span className="text-[12px] text-ink-faint">{POST_TYPE_LABELS[post.postType as PostType]}</span>
+            <span className="text-line-strong">·</span>
+            <span className="text-[12px] text-ink-faint">{post.readingTimeMinutes} min read</span>
           </div>
           <div className="flex items-center gap-2 mt-2 lg:hidden">
             <StatusBadge status={post.status as PostStatus} />
-            <span className="text-[12px] text-[#BBBBBB]">{dateLabel} {displayDate}</span>
+            <span className="text-[12px] text-ink-faint">{dateLabel} {displayDate}</span>
           </div>
         </div>
         <div className="hidden lg:block w-[160px] shrink-0">
           <StatusBadge status={post.status as PostStatus} />
         </div>
         <div className="hidden lg:block w-[120px] shrink-0">
-          <p className="text-[13px] text-[#717171]">{displayDate}</p>
-          <p className="text-[11px] text-[#BBBBBB] mt-0.5">{dateLabel}</p>
+          <p className="text-[13px] text-ink-muted">{displayDate}</p>
+          <p className="text-[12px] text-ink-faint mt-0.5">{dateLabel}</p>
         </div>
         <div className="hidden lg:block w-[100px] shrink-0">
           <div className="flex items-center gap-1.5">
-            <Eye className="w-3.5 h-3.5 text-[#BBBBBB]" />
-            <span className="text-[13px] font-medium text-[#717171]">{formatViews(post.viewCount)}</span>
+            <Eye className="w-3.5 h-3.5 text-ink-faint" />
+            <span className="text-[13px] font-medium text-ink-muted">{formatViews(post.viewCount)}</span>
           </div>
         </div>
         <div className="hidden lg:flex w-[80px] shrink-0 items-center gap-1.5">
           {post.isFeatured && (
-            <span title="Featured" className="w-6 h-6 rounded-lg bg-yellow-50 flex items-center justify-center">
-              <Star className="w-3.5 h-3.5 text-yellow-500 fill-yellow-400" />
+            <span title="Featured" className="w-6 h-6 rounded-2xl bg-[#FFF5E6] flex items-center justify-center">
+              <Star className="w-3.5 h-3.5 text-ink fill-ink" />
             </span>
           )}
           {post.isTrending && (
-            <span title="Trending" className="w-6 h-6 rounded-lg bg-blue-50 flex items-center justify-center">
-              <TrendingUp className="w-3.5 h-3.5 text-blue-500" />
+            <span title="Trending" className="w-6 h-6 rounded-2xl bg-surface-hover flex items-center justify-center">
+              <TrendingUp className="w-3.5 h-3.5 text-ink" />
             </span>
           )}
         </div>
         <div className="shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="w-8 h-8 rounded-lg flex items-center justify-center text-[#BBBBBB] hover:bg-[#F7F7F7] hover:text-[#222222] transition-colors focus:outline-none">
+              <button className="w-8 h-8 rounded-full flex items-center justify-center text-ink-faint hover:bg-surface-alt hover:text-ink transition-colors focus:outline-none">
                 <MoreHorizontal className="w-4 h-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52 rounded-xl border-[#DDDDDD] shadow-[0_8px_28px_rgba(0,0,0,0.12)] p-1.5">
-              <DropdownMenuItem onClick={onEdit} className="rounded-lg text-[14px] font-medium cursor-pointer gap-2.5 py-2.5">
-                <Edit2 className="w-4 h-4 text-[#717171]" /> Edit article
+            <DropdownMenuContent align="end" className="w-52 rounded-2xl border-line-strong shadow-float p-1.5">
+              <DropdownMenuItem onClick={onEdit} className="rounded-2xl text-[14px] font-medium cursor-pointer gap-2.5 py-2.5">
+                <Edit2 className="w-4 h-4 text-ink-muted" /> Edit article
               </DropdownMenuItem>
               {post.status === "published" && (
-                <DropdownMenuItem onClick={onView} className="rounded-lg text-[14px] font-medium cursor-pointer gap-2.5 py-2.5">
-                  <Eye className="w-4 h-4 text-[#717171]" /> View live
+                <DropdownMenuItem onClick={onView} className="rounded-2xl text-[14px] font-medium cursor-pointer gap-2.5 py-2.5">
+                  <Eye className="w-4 h-4 text-ink-muted" /> View live
                 </DropdownMenuItem>
               )}
               {isAdmin && post.status !== "published" && post.status !== "archived" && (
-                <DropdownMenuItem onClick={onPublish} disabled={isPublishLoading} className="rounded-lg text-[14px] font-medium cursor-pointer gap-2.5 py-2.5 text-emerald-700">
+                <DropdownMenuItem onClick={onPublish} disabled={isPublishLoading} className="rounded-2xl text-[14px] font-medium cursor-pointer gap-2.5 py-2.5 text-[#0B7A37]">
                   <CheckCircle2 className="w-4 h-4" />
                   {isPublishLoading ? "Publishing..." : "Publish now"}
                 </DropdownMenuItem>
               )}
               {isAdmin && (
-                <DropdownMenuItem onClick={onToggleFeatured} disabled={isFeatureLoading} className="rounded-lg text-[14px] font-medium cursor-pointer gap-2.5 py-2.5">
+                <DropdownMenuItem onClick={onToggleFeatured} disabled={isFeatureLoading} className="rounded-2xl text-[14px] font-medium cursor-pointer gap-2.5 py-2.5">
                   {post.isFeatured
-                    ? <><StarOff className="w-4 h-4 text-[#717171]" /> Remove featured</>
-                    : <><Star    className="w-4 h-4 text-[#717171]" /> Mark as featured</>}
+                    ? <><StarOff className="w-4 h-4 text-ink-muted" /> Remove featured</>
+                    : <><Star    className="w-4 h-4 text-ink-muted" /> Mark as featured</>}
                 </DropdownMenuItem>
               )}
-              <DropdownMenuSeparator className="my-1 bg-[#F7F7F7]" />
-              <DropdownMenuItem onClick={onDelete} disabled={isDeleteLoading} className="rounded-lg text-[14px] font-medium cursor-pointer gap-2.5 py-2.5 text-red-600 focus:bg-red-50 focus:text-red-700">
+              <DropdownMenuSeparator className="my-1 bg-surface-alt" />
+              <DropdownMenuItem onClick={onDelete} disabled={isDeleteLoading} className="rounded-2xl text-[14px] font-medium cursor-pointer gap-2.5 py-2.5 text-destructive focus:bg-[#FDF0EE] focus:text-destructive">
                 <Trash2 className="w-4 h-4" />
                 {isDeleteLoading ? "Deleting..." : "Delete"}
               </DropdownMenuItem>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from '@/components/icons';
 import apiClient from "@/lib/api";
 
 type TourType = "kuula" | "youtube" | "images" | "none";
@@ -58,7 +58,7 @@ export default function TourViewer({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] bg-blue-700 flex flex-col"
+      className="fixed inset-0 z-[9999] bg-black flex flex-col"
       role="dialog"
       aria-modal="true"
       aria-label="Virtual tour"
@@ -125,7 +125,7 @@ export default function TourViewer({
                 <button
                   onClick={prev}
                   disabled={currentIdx === 0}
-                  className="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-blue-700/40 hover:bg-blue-700/60 flex items-center justify-center text-white disabled:opacity-30 transition-colors"
+                  className="absolute left-3 sm:left-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white disabled:opacity-30 transition-colors"
                   aria-label="Previous room"
                 >
                   <ChevronLeft className="h-6 w-6" />
@@ -133,7 +133,7 @@ export default function TourViewer({
                 <button
                   onClick={next}
                   disabled={currentIdx === images.length - 1}
-                  className="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-blue-700/40 hover:bg-blue-700/60 flex items-center justify-center text-white disabled:opacity-30 transition-colors"
+                  className="absolute right-3 sm:right-6 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white disabled:opacity-30 transition-colors"
                   aria-label="Next room"
                 >
                   <ChevronRight className="h-6 w-6" />
@@ -143,7 +143,7 @@ export default function TourViewer({
           </div>
 
           {/* Bottom nav bar */}
-          <div className="flex-none bg-blue-700/80 px-4 py-3 flex items-center justify-between gap-4">
+          <div className="flex-none bg-black/70 px-4 py-3 flex items-center justify-between gap-4">
             {/* Caption */}
             <p className="text-white/70 text-sm truncate flex-1">
               {images[currentIdx].caption ?? ""}

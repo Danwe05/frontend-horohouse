@@ -1,7 +1,8 @@
 // How to delete a HoroHouse account. Google Play asks for this page's address (Data safety form).
 import type { Metadata } from "next";
+import { linkCls, TextPage } from "@/components/info/TextPage";
 
-export const metadata: Metadata = { title: "Delete your account | HoroHouse" };
+export const metadata: Metadata = { title: "Delete your account" };
 
 const EMAIL = "privacy@horohouse.com";
 
@@ -37,29 +38,12 @@ const TEXT = {
 export default async function DeleteAccountPage({ params }: { params: Promise<{ locale: string }> }) {
     const { locale } = await params;
     const t = locale === "fr" ? TEXT.fr : TEXT.en;
-    const h2 = "mt-10 mb-3 text-[20px] font-semibold text-[#222222]";
-    const p = "text-[16px] leading-relaxed text-[#717171]";
     return (
-        <main className="mx-auto max-w-2xl px-6 py-16">
-            <h1 className="text-[32px] font-semibold tracking-tight text-[#222222]">{t.title}</h1>
-
-            <h2 className={h2}>{t.app}</h2>
-            <ol className={`${p} list-decimal space-y-1 pl-5`}>
-                {t.steps.map((s) => <li key={s}>{s}</li>)}
-            </ol>
-
-            <h2 className={h2}>{t.mail}</h2>
-            <p className={p}>
-                {t.mailBody} <a className="font-medium text-[#222222] underline" href={`mailto:${EMAIL}`}>{EMAIL}</a>. {t.mailAfter}
-            </p>
-
-            <h2 className={h2}>{t.goes}</h2>
-            <p className={p}>{t.goesBody}</p>
-
-            <h2 className={h2}>{t.stays}</h2>
-            <p className={p}>{t.staysBody}</p>
-
-            <p className={`${p} mt-8`}>{t.first}</p>
-        </main>
+        <TextPage art="idcard" title={t.title} intro={t.first} parts={[
+            { title: t.app, body: <ol className="list-decimal space-y-1.5 pl-5">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol> },
+            { title: t.mail, body: <p>{t.mailBody} <a className={linkCls} href={`mailto:${EMAIL}`}>{EMAIL}</a>. {t.mailAfter}</p> },
+            { title: t.goes, body: t.goesBody },
+            { title: t.stays, body: t.staysBody },
+        ]} />
     );
 }

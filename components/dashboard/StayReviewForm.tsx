@@ -1,8 +1,9 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import { useState } from 'react';
 import { apiClient } from '@/lib/api';
-import { Star, Loader2, BarChart2, MessageSquare } from 'lucide-react';
+import { Star, BarChart2, MessageSquare } from '@/components/icons';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
@@ -58,7 +59,7 @@ function StarPicker({ value, onChange, size = 24 }: { value: number; onChange: (
                 <Star
                     key={i}
                     size={size}
-                    className={`cursor-pointer transition-colors ${i <= display ? 'fill-amber-400 text-amber-400' : 'text-slate-200 hover:text-amber-200'}`}
+                    className={`cursor-pointer transition-colors ${i <= display ? 'fill-ink text-ink' : 'text-line-strong hover:text-[#B25E02]'}`}
                     onMouseEnter={() => setHovered(i)}
                     onMouseLeave={() => setHovered(0)}
                     onClick={() => onChange(i)}
@@ -128,13 +129,13 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
             <DialogContent className="sm:max-w-lg">
 
                 <DialogHeader>
-                    <DialogTitle className="text-slate-900">
+                    <DialogTitle className="text-ink">
                         <span className="flex items-center gap-2">
                             {icon}
                             {label}
                         </span>
                     </DialogTitle>
-                    <p className="text-sm text-slate-500 mt-0.5">{propertyTitle}</p>
+                    <p className="text-sm text-ink-muted mt-0.5">{propertyTitle}</p>
                 </DialogHeader>
 
                 <div className="flex items-center gap-1.5 mb-2">
@@ -142,7 +143,7 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
                         <div
                             key={s}
                             className={`h-1 flex-1 rounded-full transition-colors ${
-                                step === s ? 'bg-amber-400' : currentStepIndex > i ? 'bg-amber-200' : 'bg-slate-100'
+                                step === s ? 'bg-[#E0912F]' : currentStepIndex > i ? 'bg-[#FFF5E6]' : 'bg-surface-hover'
                             }`}
                         />
                     ))}
@@ -152,7 +153,7 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
                     <div className="flex flex-col items-center gap-4 py-6">
                         <StarPicker value={overall} onChange={setOverall} size={40} />
                         {overall > 0 && (
-                            <p className="text-lg font-semibold text-amber-600 animate-in fade-in">
+                            <p className="text-lg font-semibold text-[#B25E02] animate-in fade-in">
                                 {OVERALL_LABELS[overall]}
                             </p>
                         )}
@@ -164,8 +165,8 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
                         {SUB_RATING_LABELS.map(({ key, label, desc }) => (
                             <div key={key} className="flex items-center justify-between gap-3">
                                 <div>
-                                    <p className="text-sm font-medium text-slate-800">{label}</p>
-                                    <p className="text-xs text-slate-400">{desc}</p>
+                                    <p className="text-sm font-medium text-ink">{label}</p>
+                                    <p className="text-xs text-ink-faint">{desc}</p>
                                 </div>
                                 <StarPicker value={sub[key]} onChange={(v) => setSub(s => ({ ...s, [key]: v }))} size={18} />
                             </div>
@@ -175,7 +176,7 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
 
                 {step === 'comment' && (
                     <div className="py-2 space-y-3">
-                        <p className="text-sm text-slate-600">
+                        <p className="text-sm text-ink-soft">
                             Share your experience to help other travellers. You can also skip this step.
                         </p>
                         <Textarea
@@ -183,15 +184,15 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
                             value={comment}
                             onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setComment(e.target.value)}
                             rows={5}
-                            className={`resize-none ${commentTooShort ? 'border-red-400 focus-visible:ring-red-400' : ''}`}
+                            className={`resize-none ${commentTooShort ? 'border-destructive focus-visible:ring-destructive' : ''}`}
                             autoFocus
                         />
                         <div className="flex items-center justify-between">
                             {commentTooShort
-                                ? <p className="text-xs text-red-500">At least {COMMENT_MIN_LENGTH} characters required</p>
+                                ? <p className="text-xs text-destructive">At least {COMMENT_MIN_LENGTH} characters required</p>
                                 : <span />
                             }
-                            <p className="text-xs text-slate-400 ml-auto">{comment.length}/1000</p>
+                            <p className="text-xs text-ink-faint ml-auto">{comment.length}/1000</p>
                         </div>
                     </div>
                 )}
@@ -203,24 +204,24 @@ export default function StayReviewForm({ open, onClose, bookingId, propertyId, p
                         </Button>
                     )}
                     {step === 'overall' && (
-                        <Button className="flex-1 bg-amber-500 hover:bg-amber-600" disabled={overall === 0} onClick={() => setStep('sub')}>
+                        <Button className="flex-1 bg-[#E0912F] hover:bg-[#8F4B00]" disabled={overall === 0} onClick={() => setStep('sub')}>
                             Next: Rate Details
                         </Button>
                     )}
                     {step === 'sub' && (
-                        <Button className="flex-1 bg-amber-500 hover:bg-amber-600" onClick={() => setStep('comment')}>
+                        <Button className="flex-1 bg-[#E0912F] hover:bg-[#8F4B00]" onClick={() => setStep('comment')}>
                             {allSubRated ? 'Next: Add Comment' : 'Skip Details'}
                         </Button>
                     )}
                     {step === 'comment' && (
                         <Button
-                            className="flex-1 bg-amber-500 hover:bg-amber-600"
+                            className="flex-1 bg-[#E0912F] hover:bg-[#8F4B00]"
                             onClick={handleSubmit}
                             disabled={submitting || commentTooShort}
                         >
                             {submitting ? (
                                 <>
-                                    <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                                    <Loader className="text-current mr-1" />
                                     Submitting…
                                 </>
                             ) : (

@@ -1,7 +1,8 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import { useEffect, useState } from 'react';
-import { Mic, MicOff, Video, VideoOff, PhoneOff, Maximize2, Minimize2, Loader2 } from 'lucide-react';
+import { Mic, MicOff, Video, VideoOff, PhoneOff, Maximize2, Minimize2 } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { cn } from '@/lib/utils';
@@ -142,7 +143,7 @@ export function VideoCallOverlay({
                   </AvatarFallback>
                 </Avatar>
              </div>
-             {callStatus === 'connecting' && <Loader2 className="w-6 h-6 text-white/40 animate-spin" />}
+             {callStatus === 'connecting' && <Loader size="large" />}
           </div>
         )}
 

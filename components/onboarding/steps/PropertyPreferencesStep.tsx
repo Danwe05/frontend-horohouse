@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOnboarding } from '@/contexts/OnboardingContext';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { onboardingApi } from '@/lib/onboarding-api';
-import { Loader2 } from 'lucide-react';
+
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
@@ -129,10 +130,10 @@ export function PropertyPreferencesStep() {
           transition={{ duration: 0.4 }}
         >
           <div className="mb-10">
-            <h2 className="text-[32px] sm:text-[36px] font-semibold text-[#222222] tracking-tight mb-2">
+            <h2 className="text-[32px] sm:text-[36px] font-semibold text-ink tracking-tight mb-2">
               Property preferences
             </h2>
-            <p className="text-[16px] text-[#717171]">
+            <p className="text-[16px] text-ink-muted">
               Tell us what kind of properties you're looking for.
             </p>
           </div>
@@ -141,10 +142,10 @@ export function PropertyPreferencesStep() {
 
             {/* Property Types */}
             <div>
-              <Label className="text-[18px] font-semibold text-[#222222] mb-1 block">
+              <Label className="text-[18px] font-semibold text-ink mb-1 block">
                 Property types <span className="text-[#C2410C]">*</span>
               </Label>
-              <p className="text-[15px] text-[#717171] mb-4">Select all that apply.</p>
+              <p className="text-[15px] text-ink-muted mb-4">Select all that apply.</p>
               
               <div className="flex flex-wrap gap-3">
                 {PROPERTY_TYPES.map((type) => {
@@ -156,8 +157,8 @@ export function PropertyPreferencesStep() {
                       className={cn(
                         "px-5 py-2.5 rounded-full border text-[15px] font-medium transition-all cursor-pointer whitespace-nowrap",
                         isSelected
-                          ? "bg-[#F7F7F7] border-[#222222] text-[#222222] ring-1 ring-[#222222]"
-                          : "bg-white border-[#DDDDDD] text-[#222222] hover:border-[#222222]"
+                          ? "bg-surface-alt border-ink text-ink ring-1 ring-ink"
+                          : "bg-white border-line text-ink hover:border-ink"
                       )}
                     >
                       {type}
@@ -167,10 +168,10 @@ export function PropertyPreferencesStep() {
               </div>
             </div>
 
-            <div className="border-t border-[#DDDDDD] pt-8 grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-8">
+            <div className="border-t border-line pt-8 grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-8">
               {/* Bedrooms */}
               <div>
-                <Label className="text-[18px] font-semibold text-[#222222] mb-4 block">
+                <Label className="text-[18px] font-semibold text-ink mb-4 block">
                   Bedrooms
                 </Label>
                 <div className="flex flex-wrap gap-3">
@@ -183,8 +184,8 @@ export function PropertyPreferencesStep() {
                         className={cn(
                           "w-14 h-14 rounded-full border text-[15px] font-medium transition-all cursor-pointer flex items-center justify-center",
                           isSelected
-                            ? "bg-[#F7F7F7] border-[#222222] text-[#222222] ring-1 ring-[#222222]"
-                            : "bg-white border-[#DDDDDD] text-[#222222] hover:border-[#222222]"
+                            ? "bg-surface-alt border-ink text-ink ring-1 ring-ink"
+                            : "bg-white border-line text-ink hover:border-ink"
                         )}
                       >
                         {bedroom}+
@@ -196,7 +197,7 @@ export function PropertyPreferencesStep() {
 
               {/* Bathrooms */}
               <div>
-                <Label className="text-[18px] font-semibold text-[#222222] mb-4 block">
+                <Label className="text-[18px] font-semibold text-ink mb-4 block">
                   Bathrooms
                 </Label>
                 <div className="flex flex-wrap gap-3">
@@ -209,8 +210,8 @@ export function PropertyPreferencesStep() {
                         className={cn(
                           "w-14 h-14 rounded-full border text-[15px] font-medium transition-all cursor-pointer flex items-center justify-center",
                           isSelected
-                            ? "bg-[#F7F7F7] border-[#222222] text-[#222222] ring-1 ring-[#222222]"
-                            : "bg-white border-[#DDDDDD] text-[#222222] hover:border-[#222222]"
+                            ? "bg-surface-alt border-ink text-ink ring-1 ring-ink"
+                            : "bg-white border-line text-ink hover:border-ink"
                         )}
                       >
                         {bathroom}+
@@ -222,8 +223,8 @@ export function PropertyPreferencesStep() {
             </div>
 
             {/* Features */}
-            <div className="border-t border-[#DDDDDD] pt-8">
-              <Label className="text-[18px] font-semibold text-[#222222] mb-4 block">
+            <div className="border-t border-line pt-8">
+              <Label className="text-[18px] font-semibold text-ink mb-4 block">
                 Amenities & Features
               </Label>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -237,9 +238,9 @@ export function PropertyPreferencesStep() {
                       <Checkbox
                         checked={isSelected}
                         onCheckedChange={() => handleFeatureChange(feature)}
-                        className="w-6 h-6 border-[#B0B0B0] text-[#222222] data-[state=checked]:bg-[#222222] data-[state=checked]:border-[#222222] rounded shadow-none group-hover:border-[#222222] transition-colors"
+                        className="w-6 h-6 border-field text-ink data-[state=checked]:bg-ink data-[state=checked]:border-ink rounded shadow-none group-hover:border-ink transition-colors"
                       />
-                      <span className="text-[15px] font-normal text-[#222222]">{feature}</span>
+                      <span className="text-[15px] font-normal text-ink">{feature}</span>
                     </Label>
                   );
                 })}
@@ -251,21 +252,21 @@ export function PropertyPreferencesStep() {
       </div>
 
       {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#DDDDDD] p-4 sm:p-6 z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4 sm:p-6 z-50">
         <div className="max-w-[850px] mx-auto flex items-center justify-between">
           <button
             onClick={prevStep}
-            className="text-[16px] font-semibold text-[#222222] underline hover:text-[#717171] transition-colors focus:outline-none"
+            className="text-[16px] font-semibold text-ink underline hover:text-ink-muted transition-colors focus:outline-none"
           >
             Back
           </button>
           <Button
             onClick={handleNext}
             disabled={isLoading || preferences.propertyType.length === 0}
-            className="h-12 px-8 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
+            className="h-12 px-8 rounded-full bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
           >
             {isLoading ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Loader className="text-current" />
             ) : (
               "Next"
             )}

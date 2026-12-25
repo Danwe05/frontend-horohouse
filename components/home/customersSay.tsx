@@ -1,87 +1,81 @@
 'use client';
 
-import React from 'react';
+// Real guest reviews of stays (4 and 5 stars, with a written comment). The section stays hidden
+// until there are at least three, rather than showing made-up ones.
+import React, { useEffect, useState } from 'react';
+import { Star } from '@/components/icons';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Star } from 'lucide-react';
+import apiClient from '@/lib/api';
+import { sized } from '@/lib/img';
 
-const getCustomers = (t: any) => [
-  {
-    name: 'Jean-Marc T.',
-    location: 'Lagos, Nigeria',
-    date: 'February 2026',
-    text: `"${t.customersSay?.['0']?.text || "As an agent, I love the visibility and leads I get from HoroHouse. It's easy to use, and the support team is always available."}"`,
-    img: 'https://images.unsplash.com/photo-1531384441138-2736e62e0919?w=150&h=150&fit=crop&crop=face',
-  },
-  {
-    name: 'Julienne N.',
-    location: 'Yaoundé, Cameroon',
-    date: 'January 2026',
-    text: `"${t.customersSay?.['1']?.text || "I finally found a platform that understands the African market. HoroHouse helped me find a home in Yaoundé in just 3 days."}"`,
-    img: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?w=150&h=150&fit=crop&crop=face',
-  },
-  {
-    name: 'Fatima S.',
-    location: 'Abidjan, Ivory Coast',
-    date: 'December 2025',
-    text: `"${t.customersSay?.['2']?.text || "Clean interface, verified listings, and great customer service. Just waiting for the mobile app to drop!"}"`,
-    img: 'https://images.unsplash.com/photo-1567532939604-b6b5b0db2604?w=150&h=150&fit=crop&crop=face',
-  },
-  {
-    name: 'Ali K.',
-    location: 'Nairobi, Kenya',
-    date: 'November 2025',
-    text: `"${t.customersSay?.['3']?.text || "Fantastic platform! Helped me find an apartment quickly and easily. Highly recommended."}"`,
-    img: 'https://images.unsplash.com/photo-1522529599102-193c0d76b5b6?w=150&h=150&fit=crop&crop=face',
-  },
-];
+interface HomeReview {
+  _id: string;
+  rating: number;
+  comment?: string;
+  createdAt: string;
+  userName?: string;
+  userId?: { name?: string; profilePicture?: string } | string | null;
+}
+
+const firstNameAndInitial = (name?: string) => {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '';
+  return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1][0]}.` : parts[0];
+};
 
 export default function CustomersSay() {
-  const { t, language } = useLanguage();
-  const customers = getCustomers(t);
+  const { language } = useLanguage();
   const isRtl = language === 'ar';
+  const fr = language === 'fr';
+  const [reviews, setReviews] = useState<HomeReview[]>([]);
+
+  useEffect(() => {
+    let live = true;
+    apiClient
+      .request({ method: 'GET', url: '/reviews', params: { reviewType: 'stay', minRating: 4, limit: 20, sortBy: 'createdAt', sortOrder: 'desc' } })
+      .then((r: any) => {
+        const list: HomeReview[] = (r?.reviews ?? r?.data?.reviews ?? []).filter((x: HomeReview) => (x.comment ?? '').trim().length >= 20);
+        if (live) setReviews(list.slice(0, 8));
+      })
+      .catch(() => undefined);
+    return () => { live = false; };
+  }, []);
+
+  if (reviews.length < 3) return null;
 
   return (
-    <div className="bg-white py-12 px-6 lg:px-10" dir={isRtl ? 'rtl' : 'ltr'}>
-      <section className="max-w-[1600px] mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <h2 className="text-[22px] font-semibold text-[#222222] tracking-tight">
-            Guest favorites and reviews
-          </h2>
-        </div>
-
-        <div className="flex overflow-x-auto gap-4 snap-x pb-4 scrollbar-hide">
-          {customers.map((customer, idx) => (
-            <div 
-              key={idx} 
-              className="flex flex-col snap-start shrink-0 w-[300px] md:w-[380px] p-6 lg:p-8 rounded-2xl border border-[#DDDDDD] bg-white hover:shadow-md transition-shadow duration-300 h-[280px]"
-            >
-              <div className="flex items-center gap-1 mb-4">
-                {[...Array(5)].map((_, i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-[#222222] text-[#222222]" />
-                ))}
-              </div>
-              <p className="text-[15px] text-[#222222] leading-relaxed mb-auto line-clamp-4">
-                {customer.text}
-              </p>
-              <div className="flex items-center gap-4 mt-6">
-                <img 
-                  src={customer.img} 
-                  alt={customer.name} 
-                  className="w-12 h-12 rounded-full object-cover shrink-0" 
-                />
-                <div>
-                  <h4 className="font-semibold text-[15px] text-[#222222] leading-tight">{customer.name}</h4>
-                  <p className="text-[13px] text-[#717171]">{customer.location} · {customer.date}</p>
+    <div className="px-5 py-10 md:px-10 md:py-14" dir={isRtl ? 'rtl' : 'ltr'}>
+      <section className="mx-auto max-w-[1440px]">
+        <h2 className="mb-6 text-[20px] font-semibold tracking-[-0.01em] text-ink md:text-[22px]">
+          {fr ? 'Ce que disent nos voyageurs' : 'What guests say'}
+        </h2>
+        <div className="flex overflow-x-auto -mx-5 gap-4 snap-x snap-mandatory scroll-px-5 px-5 pb-2 [scrollbar-width:none] md:mx-0 md:px-0 [&::-webkit-scrollbar]:hidden">
+          {reviews.map((r) => {
+            const user = typeof r.userId === 'object' && r.userId ? r.userId : null;
+            const name = firstNameAndInitial(user?.name ?? r.userName) || (fr ? 'Voyageur' : 'Guest');
+            const date = new Date(r.createdAt).toLocaleDateString(fr ? 'fr-FR' : 'en-GB', { month: 'long', year: 'numeric' });
+            return (
+              <div key={r._id} className="flex flex-col snap-start shrink-0 w-[300px] md:w-[380px] p-6 lg:p-8 rounded-3xl border border-line bg-white h-[260px]">
+                <div className="flex items-center gap-1 mb-4" aria-label={`${r.rating}/5`}>
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star key={i} className={`w-3.5 h-3.5 ${i < Math.round(r.rating) ? 'fill-[#FFC107] text-[#FFC107]' : 'text-line-strong'}`} />
+                  ))}
+                </div>
+                <p className="text-[15px] text-ink leading-relaxed flex-1 line-clamp-5">“{r.comment!.trim()}”</p>
+                <div className="flex items-center gap-3 mt-4">
+                  {user?.profilePicture
+                    ? <img src={sized(user.profilePicture, 96)} alt="" loading="lazy" decoding="async" className="w-10 h-10 rounded-full object-cover" />
+                    : <span className="w-10 h-10 rounded-full bg-surface-hover flex items-center justify-center text-[15px] font-semibold">{name[0]}</span>}
+                  <div>
+                    <p className="text-[15px] font-semibold text-ink">{name}</p>
+                    <p className="text-[13px] text-ink-muted">{date}</p>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
-      <style jsx global>{`
-        .scrollbar-hide::-webkit-scrollbar { display: none; }
-        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
-      `}</style>
     </div>
   );
 }

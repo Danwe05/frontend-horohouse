@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   const description = dictionary?.auth?.login?.signInToContinue || 'Sign in to continue to your account';
   
   return {
-    title: `${title} | HoroHouse`,
+    title,
     description,
   };
 }

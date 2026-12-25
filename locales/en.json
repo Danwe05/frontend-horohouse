@@ -218,7 +218,7 @@
   "topListing": {
     "mostViewed": "Most Viewed Properties",
     "topListings": "Top 15 Listings",
-      "description": "Discover our selection of top listings.",
+    "description": "Discover our selection of top listings.",
     "propertiesAvailable": "{{count}} property",
     "propertiesAvailable_plural": "{{count}} properties",
     "seeAll": "See all Properties",
@@ -1089,7 +1089,22 @@
       "leaseDetails": "Lease Details",
       "globalBookings": "Global Bookings",
       "manageBookings": "Manage Bookings",
-      "myBookings": "My Bookings"
+      "myBookings": "My Bookings",
+      "boosts": "Boost a listing",
+      "hostTools": "Host tools",
+      "scholarships": "Scholarships",
+      "essentials": "Essentials",
+      "languages": "Languages",
+      "stayProblems": "Stay problems",
+      "supportInbox": "Support inbox",
+      "publishForHost": "Publish for a host",
+      "team": "Team",
+      "paymentsReview": "Payments & cautions",
+      "withdrawals": "Withdrawals",
+      "adminScholarships": "Scholarships",
+      "adminLanguages": "Language courses",
+      "adminEssentials": "Essentials shops",
+      "sendNotification": "Send a notification"
     },
     "badges": {
       "new": "New",

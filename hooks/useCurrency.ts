@@ -37,7 +37,9 @@ interface UseCurrencyReturn {
 }
 
 export function useCurrency(): UseCurrencyReturn {
-  const { currency } = useLanguage();
+  const { currency, language } = useLanguage();
+  // The site's language, not the device's: "45 000 FCFA" in French, "FCFA 45,000" in English
+  const locale = language === 'fr' ? 'fr-FR' : 'en-US';
 
   const rate = EXCHANGE_RATES[currency] ?? 1;
   const currencyInfo = CURRENCIES.find((c) => c.value === currency);
@@ -74,14 +76,14 @@ export function useCurrency(): UseCurrencyReturn {
     }
 
     try {
-      return new Intl.NumberFormat(undefined, {
+      return new Intl.NumberFormat(locale, {
         style: 'currency',
         currency,
         maximumFractionDigits: currency === 'XAF' ? 0 : 2,
         minimumFractionDigits: 0,
       }).format(converted);
     } catch {
-      return `${symbol}${converted.toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+      return `${symbol}${converted.toLocaleString(locale, { maximumFractionDigits: 0 })}`;
     }
   };
 

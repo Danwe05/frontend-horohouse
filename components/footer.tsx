@@ -1,283 +1,183 @@
 'use client';
 
-import React, { useState } from 'react';
-import { FaInstagram, FaYoutube, FaLinkedin, FaFacebook, FaTiktok } from "react-icons/fa6";
-import { Loader2, CheckCircle2, XCircle, Globe } from 'lucide-react';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+// Site footer: the app and its stores first, then every part of the site, help, payments and news.
+import { useState } from 'react';
+import Link from 'next/link';
+import { toast } from 'sonner';
+import { StoreBadge } from '@/components/app/StoreBadge';
+import { Loader } from '@/components/brand/Loader';
+import { Globe, Instagram, Linkedin, Mail, MessageCircle, Phone, Tiktok } from '@/components/icons';
+import LanguageCurrencyModal from '@/components/layout/LanguageCurrencyModal';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { getLocalizedHref } from '@/lib/i18n';
 import apiClient from '@/lib/api';
+import { getLocalizedHref, languages } from '@/lib/i18n';
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/lib/support';
 
-const socialLinks = [
-  { icon: FaFacebook, href: "https://facebook.com/horohouse", label: "Facebook" },
-  { icon: FaTiktok, href: "https://www.tiktok.com/@horohouseofficiel", label: "TikTok" },
-  { icon: FaInstagram, href: "https://instagram.com/horohouse", label: "Instagram" },
-  { icon: FaYoutube, href: "https://youtube.com/horohouse", label: "YouTube" },
-  { icon: FaLinkedin, href: "https://linkedin.com/company/horohouse", label: "LinkedIn" },
+// Only HoroHouse's own pages: facebook.com/horohouse and instagram.com/horohouse belong to other people
+const SOCIAL = [
+  { icon: Instagram, href: 'https://www.instagram.com/horohouseofficiel', label: 'Instagram' },
+  { icon: Tiktok, href: 'https://www.tiktok.com/@horohouseofficiel', label: 'TikTok' },
+  { icon: Linkedin, href: 'https://linkedin.com/company/horohouse', label: 'LinkedIn' },
 ];
+const PAY = [['mtn', 'MTN Mobile Money'], ['orange-money', 'Orange Money'], ['visa', 'Visa']];
 
-type AlertState = {
-  open: boolean;
-  title: string;
-  description: string;
-  isError: boolean;
+const TEXT = {
+  en: {
+    appTitle: 'HoroHouse in your pocket', appBody: 'Book, pay and talk to hosts from your phone. The app is free, for iPhone and Android.', scan: 'Scan with your phone’s camera', web: 'Web app', webTop: 'Use it in your browser',
+    discover: 'Discover', stays: 'Short stays', hotels: 'Hotels', rentals: 'Homes to rent', halls: 'Event halls', campus: 'Student homes', roommates: 'Roommates',
+    towns: 'Popular searches', staysIn: 'Stays in', rentIn: 'Rentals in', studios: 'Furnished studios', all: 'All listings',
+    you: 'Your space', trips: 'Your trips', saved: 'Saved homes', seen: 'Recently viewed', account: 'Your account',
+    support: 'Support', help: 'Help centre', contact: 'Contact us', cookies: 'Cookies', deleteAccount: 'Delete my account',
+    hosting: 'Hosting', listPlace: 'List your place', hostDashboard: 'Host dashboard', agents: 'Find an agent', fees: 'Service fees',
+    about: 'About us', articles: 'Articles', scholarships: 'Scholarships', essentials: 'Essentials', languages: 'Languages',
+    talk: 'Talk to us', call: 'Call us', pay: 'Ways to pay', follow: 'Follow us',
+    news: 'Stay in the loop', newsDesc: 'New homes and offers in your city, once in a while.', email: 'Email address', subscribe: 'Subscribe',
+    badEmail: 'Enter a valid email address.', subscribed: 'You are subscribed.', failed: 'That did not work. Try again.',
+    terms: 'Terms', privacy: 'Privacy', sitemap: 'Sitemap',
+  },
+  fr: {
+    appTitle: 'HoroHouse dans votre poche', appBody: 'Réservez, payez et parlez aux hôtes depuis votre téléphone. L’application est gratuite, sur iPhone et Android.', scan: 'Scannez avec l’appareil photo de votre téléphone', web: 'Application web', webTop: 'Dans votre navigateur',
+    discover: 'Découvrir', stays: 'Courts séjours', hotels: 'Hôtels', rentals: 'Logements à louer', halls: 'Salles de fête', campus: 'Logements étudiants', roommates: 'Colocataires',
+    towns: 'Recherches populaires', staysIn: 'Séjours à', rentIn: 'Locations à', studios: 'Studios meublés', all: 'Toutes les annonces',
+    you: 'Votre espace', trips: 'Vos voyages', saved: 'Vos favoris', seen: 'Vus récemment', account: 'Votre compte',
+    support: 'Assistance', help: 'Centre d’aide', contact: 'Nous contacter', cookies: 'Cookies', deleteAccount: 'Supprimer mon compte',
+    hosting: 'Accueil de voyageurs', listPlace: 'Publier un logement', hostDashboard: 'Espace hôte', agents: 'Trouver un agent', fees: 'Frais de service',
+    about: 'À propos', articles: 'Articles', scholarships: 'Bourses', essentials: 'Essentiels', languages: 'Langues',
+    talk: 'Nous parler', call: 'Nous appeler', pay: 'Moyens de paiement', follow: 'Nous suivre',
+    news: 'Restez informé', newsDesc: 'Nouveaux logements et offres dans votre ville, de temps en temps.', email: 'Adresse e-mail', subscribe: 'S’abonner',
+    badEmail: 'Entrez une adresse e-mail valide.', subscribed: 'Vous êtes abonné.', failed: 'Cela n’a pas marché. Réessayez.',
+    terms: 'Conditions', privacy: 'Confidentialité', sitemap: 'Plan du site',
+  },
 };
 
 export default function Footer() {
-  const { t, language } = useLanguage();
-  const _t = t as any;
-
+  const { language } = useLanguage();
+  const lang = language === 'fr' ? 'fr' : 'en';
+  const t = TEXT[lang];
+  const href = (h: string) => getLocalizedHref(h, language);
   const [email, setEmail] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [alert, setAlert] = useState<AlertState>({
-    open: false,
-    title: '',
-    description: '',
-    isError: false,
-  });
+  const [busy, setBusy] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
 
-  const showAlert = (title: string, description: string, isError = false) => {
-    setAlert({ open: true, title, description, isError });
-  };
-
-  const handleSubscribe = async () => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!email || !emailRegex.test(email)) {
-      showAlert('Invalid email', 'Please enter a valid email address.', true);
-      return;
-    }
-
-    setIsLoading(true);
+  const subscribe = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast.error(t.badEmail); return; }
+    setBusy(true);
     try {
-      const data = await apiClient.subscribeNewsletter(email);
-      showAlert('Subscribed!', data.message || 'You are now subscribed to our newsletter.');
+      await apiClient.subscribeNewsletter(email);
+      toast.success(t.subscribed);
       setEmail('');
     } catch (err: any) {
-      showAlert(
-        'Subscription failed',
-        err?.response?.data?.message || 'Something went wrong. Please try again.',
-        true
-      );
+      toast.error(err?.response?.data?.message || t.failed);
     } finally {
-      setIsLoading(false);
+      setBusy(false);
     }
   };
 
-  const footerSections = [
-    {
-      title: _t.footer?.sections?.realEstate?.title || "Real Estate",
-      links: [
-        { text: _t.footer?.sections?.realEstate?.browseAll || "Browse all homes", href: "/properties" },
-        { text: _t.footer?.sections?.realEstate?.cameroon || "Cameroon real estate", href: "/properties?country=Cameroon" },
-        { text: _t.footer?.sections?.realEstate?.nigeria || "Nigeria real estate", href: "/properties?country=Nigeria" },
-        { text: _t.footer?.sections?.realEstate?.ghana || "Ghana real estate", href: "/properties?country=Ghana" },
-        { text: _t.footer?.sections?.realEstate?.zambia || "Zambia real estate", href: "/properties?country=Zambia" },
-        { text: _t.footer?.sections?.realEstate?.kenya || "Kenya real estate", href: "/properties?country=Kenya" },
-        { text: _t.footer?.sections?.realEstate?.southAfrica || "South Africa real estate", href: "/properties?country=South%20Africa" },
-      ],
-    },
-    {
-      title: _t.footer?.sections?.rentals?.title || "Rentals",
-      links: [
-        { text: _t.footer?.sections?.rentals?.buildings || "Rental buildings", href: "/properties?listingType=rent" },
-        { text: _t.footer?.sections?.rentals?.garoua || "Garoua for rent", href: "/properties?listingType=rent&city=Garoua" },
-        { text: _t.footer?.sections?.rentals?.kribi || "Kribi for rent", href: "/properties?listingType=rent&city=Kribi" },
-        { text: _t.footer?.sections?.rentals?.maroua || "Maroua for rent", href: "/properties?listingType=rent&city=Maroua" },
-        { text: _t.footer?.sections?.rentals?.lagos || "Lagos for rent", href: "/properties?listingType=rent&city=Lagos" },
-        { text: _t.footer?.sections?.rentals?.abuja || "Abuja for rent", href: "/properties?listingType=rent&city=Abuja" },
-        { text: _t.footer?.sections?.rentals?.douala || "Douala for rent", href: "/properties?listingType=rent&city=Douala" },
-      ],
-    },
-    {
-      title: _t.footer?.sections?.company?.title || "Company",
-      links: [
-        { text: _t.footer?.sections?.company?.about || "About", href: "/about" },
-        { text: _t.footer?.sections?.company?.properties || "Properties", href: "/properties" },
-        { text: _t.footer?.sections?.company?.community || "Community", href: "/community" },
-        { text: _t.footer?.sections?.company?.blog || "Insights", href: "/insights" },
-        { text: _t.footer?.sections?.company?.support || "Customer support", href: "/support" },
-        { text: _t.footer?.sections?.company?.terms || "Terms and conditions", href: "/terms" },
-        { text: _t.footer?.sections?.company?.privacy || "Privacy policy", href: "/privacy" },
-      ],
-    },
+  const columns = [
+    { title: t.discover, links: [[t.stays, '/stays'], [t.hotels, '/hotels'], [t.rentals, '/rent'], [t.halls, '/event-halls'], [t.campus, '/students'], [t.roommates, '/students/roommates']] },
+    { title: t.towns, links: [[`${t.staysIn} Yaoundé`, '/stays/yaounde'], [`${t.staysIn} Douala`, '/stays/douala'], [`${t.rentIn} Yaoundé`, '/rent/yaounde'], [`${t.rentIn} Douala`, '/rent/douala'], [t.studios, '/stays/studio'], [t.all, '/properties']] },
+    { title: t.you, links: [[t.trips, '/trips'], [t.saved, '/wishlists'], [t.seen, '/viewed-properties'], [t.account, '/account']] },
+    { title: t.hosting, links: [[t.listPlace, '/dashboard/propertyForm'], [t.hostDashboard, '/dashboard'], [t.agents, '/agents'], [t.fees, '/fees']] },
+    { title: t.support, links: [[t.help, '/support'], [t.contact, '/support#contact'], [t.cookies, '/cookies'], [t.deleteAccount, '/delete-account']] },
+    { title: 'HoroHouse', links: [[t.about, '/about'], [t.articles, '/insights'], [t.scholarships, '/students/scholarships'], [t.essentials, '/essentials'], [t.languages, '/languages']] },
   ];
+  const small = 'mb-3 text-[15px] font-semibold';
+  const reach = 'inline-flex items-center gap-2.5 text-[15px] text-ink-soft hover:underline';
 
   return (
-    <div dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      {/* Alert Dialog */}
-      <AlertDialog open={alert.open} onOpenChange={(open) => setAlert((prev) => ({ ...prev, open }))}>
-        <AlertDialogContent className="bg-white border-[#DDDDDD] shadow-xl rounded-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className={`flex items-center gap-2 ${alert.isError ? 'text-[#C13515]' : 'text-[#008A05]'}`}>
-              {alert.isError
-                ? <XCircle className="w-5 h-5 shrink-0" />
-                : <CheckCircle2 className="w-5 h-5 shrink-0" />
-              }
-              {alert.title}
-            </AlertDialogTitle>
-            <AlertDialogDescription className="text-[#222222]">{alert.description}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogAction
-              onClick={() => setAlert((prev) => ({ ...prev, open: false }))}
-              className="bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
-            >
-              OK
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Airbnb Style Footer Wrapper */}
-      <footer className="bg-[#F7F7F7] text-[#222222] border-t border-[#DDDDDD]">
-        <div className="max-w-7xl mx-auto px-6 md:px-10 py-12">
-
-          {/* Main Content Grid (4 Columns like Airbnb) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-[#DDDDDD]">
-
-            {/* Standard Link Sections */}
-            {footerSections.map((section, sectionIndex) => (
-              <div key={sectionIndex}>
-                <h4 className="font-semibold text-sm mb-4">
-                  {section.title}
-                </h4>
-                <ul className="space-y-3">
-                  {section.links.map((link, linkIndex) => (
-                    <li key={linkIndex}>
-                      <a
-                        href={getLocalizedHref(link.href, language)}
-                        className="text-sm text-[#222222] hover:underline transition-all"
-                      >
-                        {link.text}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-
-            {/* 4th Column: Stay Updated & Contact (Integrated into the grid) */}
-            <div>
-              <h4 className="font-semibold text-sm mb-4">
-                {_t.footer?.stayUpdated || "Stay Updated"}
-              </h4>
-              <p className="text-sm text-[#222222] mb-3">
-                {_t.footer?.subscribeDesc || "Subscribe for the latest premium property listings."}
-              </p>
-              <div className="flex flex-col gap-2 mb-8">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSubscribe()}
-                  placeholder={_t.footer?.enterEmail || "Email address"}
-                  disabled={isLoading}
-                  className="w-full px-4 py-2.5 rounded-lg border border-[#B0B0B0] bg-white text-sm text-[#222222] placeholder:text-[#717171] focus:outline-none focus:ring-2 focus:ring-[#222222] focus:border-transparent transition-all disabled:opacity-50"
-                />
-                <button
-                  onClick={handleSubscribe}
-                  disabled={isLoading}
-                  className="w-full py-2.5 bg-[#155dfc] hover:bg-[#0e59fa] text-white font-semibold rounded-lg transition-colors duration-200 disabled:opacity-50 flex items-center justify-center"
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    _t.footer?.subscribe || 'Subscribe'
-                  )}
-                </button>
-              </div>
-
-              {/* Minimal Contact Us */}
-              <h4 className="font-semibold text-sm mb-4">
-                {_t.footer?.contact?.title || "Contact Us"}
-              </h4>
-              <ul className="space-y-3 text-sm">
-                <li>
-                  <a href="mailto:contact@horohouse.com" className="hover:underline">
-                    {_t.footer?.contact?.email || "contact@horohouse.com"}
-                  </a>
-                </li>
-                <li>
-                  <span className="text-[#222222]">
-                    {_t.footer?.contact?.phone || "+237 695 451 646"}
-                  </span>
-                </li>
-                <li>
-                  <span className="text-[#222222]">
-                    {_t.footer?.contact?.address || "Awae, Yaoundé, Cameroon"}
-                  </span>
-                </li>
-              </ul>
+    <footer className="border-t border-line bg-surface-alt text-ink" dir={language === 'ar' ? 'rtl' : 'ltr'}>
+      <div className="mx-auto max-w-[1440px] px-5 md:px-10">
+        <section id="get-app" aria-label={t.appTitle} className="mt-10 flex scroll-mt-28 flex-col gap-8 rounded-[28px] bg-white p-6 shadow-soft ring-1 ring-line sm:p-8 md:flex-row md:items-center md:justify-between md:p-10">
+          <div className="min-w-0">
+            <div className="flex items-center gap-4">
+              <img src="/stores/app-icon.png" alt="" width={64} height={64} loading="lazy" className="h-16 w-16 shrink-0 rounded-[15px] shadow-card" />
+              <h2 className="text-[24px] font-bold leading-tight tracking-[-0.03em] md:text-[30px]">{t.appTitle}</h2>
+            </div>
+            <p className="mt-4 max-w-[520px] text-[16px] leading-6 text-ink-muted">{t.appBody}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <StoreBadge store="ios" lang={lang} height={52} />
+              <StoreBadge store="android" lang={lang} height={52} />
+              <Link href={href('/')} className="inline-flex h-[52px] items-center gap-3 rounded-lg border border-ink bg-white px-4 transition-colors hover:bg-surface-hover">
+                <Globe className="h-7 w-7" strokeWidth={1.5} />
+                <span className="leading-tight"><span className="block text-[11px]">{t.webTop}</span><span className="block text-[18px] font-semibold tracking-[-0.01em]">{t.web}</span></span>
+              </Link>
             </div>
           </div>
+          <div className="hidden shrink-0 flex-col items-center gap-3 lg:flex">
+            <img src="/stores/get-app-qr.svg" alt="" width={132} height={132} loading="lazy" className="h-[132px] w-[132px]" />
+            <p className="max-w-[170px] text-center text-[13px] leading-[18px] text-ink-muted">{t.scan}</p>
+          </div>
+        </section>
 
-          {/* Bottom Bar: Copyright, Links, Language, Socials */}
-          <div className="flex flex-col-reverse lg:flex-row justify-between items-center lg:items-end pt-6 gap-6">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:grid-cols-3 xl:grid-cols-6">
+          {columns.map((col) => (
+            <nav key={col.title} aria-label={col.title}>
+              <h3 className="mb-4 text-[15px] font-semibold">{col.title}</h3>
+              <ul className="space-y-3.5">
+                {col.links.map(([label, to]) => (
+                  <li key={to}><Link href={href(to)} className="text-[15px] text-ink-soft hover:underline">{label}</Link></li>
+                ))}
+              </ul>
+            </nav>
+          ))}
+        </div>
 
-            {/* Left Side: Copyright and Legal Links */}
-            <div className="flex flex-wrap justify-center lg:justify-start items-center gap-x-2 gap-y-1 text-sm text-[#222222]">
-              <span>© {new Date().getFullYear()} HoroHouse, Inc.</span>
-              <span className="hidden sm:inline">·</span>
-              {/* Brand slogan: the same in every language */}
-              <span className="font-semibold text-[#155dfc]">Votre toit, notre mission.</span>
-              <span className="hidden sm:inline">·</span>
-              <a href={getLocalizedHref("/terms", language)} className="hover:underline">
-                {_t.footer?.termsOfService || "Terms"}
-              </a>
-              <span className="hidden sm:inline">·</span>
-              <a href={getLocalizedHref("/sitemap", language)} className="hover:underline">
-                Sitemap
-              </a>
-              <span className="hidden sm:inline">·</span>
-              <a href={getLocalizedHref("/privacy", language)} className="hover:underline">
-                {_t.footer?.privacyPolicy || "Privacy"}
-              </a>
-              <span className="hidden sm:inline">·</span>
-              <a href={getLocalizedHref("/cookies", language)} className="hover:underline">
-                {_t.footer?.cookiePolicy || "Your Privacy Choices"}
-              </a>
+        <div className="grid grid-cols-1 gap-10 border-t border-line py-10 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.4fr]">
+          <div>
+            <h3 className={small}>{t.talk}</h3>
+            <ul className="space-y-3">
+              <li><a href={`https://wa.me/${SUPPORT_PHONE.slice(1)}`} target="_blank" rel="noopener noreferrer" className={reach}><MessageCircle className="h-[18px] w-[18px]" />WhatsApp</a></li>
+              <li><a href={`tel:${SUPPORT_PHONE}`} className={reach}><Phone className="h-[18px] w-[18px]" />{t.call}</a></li>
+              <li><a href={`mailto:${SUPPORT_EMAIL}`} className={reach}><Mail className="h-[18px] w-[18px]" />{SUPPORT_EMAIL}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3 className={small}>{t.pay}</h3>
+            <ul className="flex flex-wrap gap-2.5">
+              {PAY.map(([file, name]) => <li key={file} className="flex h-11 w-[68px] items-center justify-center rounded-xl bg-white p-2 ring-1 ring-line"><img src={`/payments/${file}.png`} alt={name} loading="lazy" className="max-h-full max-w-full object-contain" /></li>)}
+            </ul>
+            <h3 className={`${small} mt-7`}>{t.follow}</h3>
+            <div className="flex gap-2.5">
+              {SOCIAL.map(({ icon: Icon, href: link, label }) => (
+                <a key={label} href={link} aria-label={label} title={label} target="_blank" rel="noopener noreferrer" className="flex h-11 w-11 items-center justify-center rounded-full bg-white ring-1 ring-line transition-colors hover:bg-surface-hover"><Icon className="h-5 w-5" /></a>
+              ))}
             </div>
-
-            {/* Right Side: Localisation and Socials */}
-            <div className="flex items-center gap-6 text-[#222222] font-semibold text-sm">
-              <div className="flex items-center gap-4 cursor-pointer">
-                <div className="flex items-center gap-2 hover:underline">
-                  <Globe className="w-5 h-5" />
-                  <span>English (US)</span>
-                </div>
-                <div className="hover:underline">
-                  <span>$ USD</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3">
-                {socialLinks.map((social, index) => {
-                  const Icon = social.icon;
-                  return (
-                    <a
-                      key={index}
-                      href={social.href}
-                      aria-label={social.label}
-                      className="hover:text-black transition-colors"
-                    >
-                      <Icon className="text-[1.3rem]" />
-                    </a>
-                  );
-                })}
-              </div>
-            </div>
-
+          </div>
+          <div className="md:col-span-2 xl:col-span-1">
+            <h3 className="mb-2 text-[15px] font-semibold">{t.news}</h3>
+            <p className="mb-4 text-[14px] leading-relaxed text-ink-muted">{t.newsDesc}</p>
+            <form onSubmit={subscribe} noValidate className="flex flex-col gap-2.5 sm:flex-row">
+              <label className="sr-only" htmlFor="footer-email">{t.email}</label>
+              <input id="footer-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.email} disabled={busy}
+                className="h-12 w-full min-w-0 rounded-xl border border-field bg-white px-4 text-[16px] text-ink outline-none placeholder:text-ink-faint focus:border-ink focus:ring-1 focus:ring-ink disabled:opacity-60" />
+              <button type="submit" disabled={busy} className="flex h-12 shrink-0 items-center justify-center rounded-xl bg-ink px-6 text-[15px] font-semibold text-white transition-colors hover:bg-black disabled:opacity-60">
+                {busy ? <Loader className="text-current" /> : t.subscribe}
+              </button>
+            </form>
           </div>
         </div>
-      </footer>
-    </div>
+
+        <div className="flex flex-col-reverse gap-5 border-t border-line py-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-soft">
+            <span>© {new Date().getFullYear()} HoroHouse</span>
+            <span aria-hidden>·</span>
+            {/* Brand slogan: the same in every language */}
+            <span className="font-medium text-ink">Votre toit, notre mission.</span>
+            <span aria-hidden>·</span>
+            <Link href={href('/terms')} className="hover:underline">{t.terms}</Link>
+            <span aria-hidden>·</span>
+            <Link href={href('/privacy')} className="hover:underline">{t.privacy}</Link>
+            <span aria-hidden>·</span>
+            <a href="/sitemap.xml" className="hover:underline">{t.sitemap}</a>
+          </div>
+          <button type="button" onClick={() => setLangOpen(true)} className="flex items-center gap-2 self-start text-[14px] font-semibold hover:underline">
+            <Globe className="h-4 w-4" strokeWidth={1.75} />
+            {languages[language as keyof typeof languages]?.name ?? 'English'} · FCFA
+          </button>
+        </div>
+      </div>
+      <LanguageCurrencyModal isOpen={langOpen} onClose={() => setLangOpen(false)} />
+    </footer>
   );
 }

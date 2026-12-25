@@ -10,14 +10,9 @@ const ConditionalNavbar = () => {
   const normalizedPath = pathname?.replace(/^\/[a-zA-Z]{2}(-[a-zA-Z]{2})?(?=\/|$)/, '') || pathname;
 
   // Hide navbar on auth pages
-  const hideNavbar = normalizedPath?.startsWith('/auth/login') ||
-    normalizedPath?.startsWith('/auth/register') ||
+  const hideNavbar = normalizedPath?.startsWith('/auth/') ||
     normalizedPath?.startsWith('/dashboard') ||
-    normalizedPath?.startsWith('/auth/forgot-password') ||
-    normalizedPath?.startsWith('/auth/reset-password') ||
-    normalizedPath?.startsWith('/onboarding') ||
-    normalizedPath === '/auth/login' ||
-    normalizedPath === '/auth/register';
+    normalizedPath?.startsWith('/onboarding');
 
   if (hideNavbar) {
     return null;

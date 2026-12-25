@@ -1,205 +1,130 @@
-import React from "react";
-import { Mic, Paperclip, Send, Smile, Zap } from "lucide-react";
-import { Input } from "../ui/input";
-import { cn } from "@/lib/utils";
-import { useLanguage } from '@/contexts/LanguageContext';
+'use client';
 
-interface ChatInputAreaProps {
-  inputValue: string;
-  setInputValue: (val: string) => void;
-  isRecording: boolean;
-  isConnected: boolean;
-  showQuickMessages: boolean;
-  setShowQuickMessages: (val: boolean) => void;
-  handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  handleKeyPress: (e: React.KeyboardEvent) => void;
-  handleSendMessage: () => void;
-  startRecording: () => void;
-  stopRecording: () => void;
-  sendVoiceMessage: () => void;
-  audioBlob: Blob | null;
-  recordingTime: number;
-  quickMessagesList: string[];
-  selectedFiles: File[];
-  setSelectedFiles: (files: File[]) => void;
-  isUploading: boolean;
-}
+// Text, photos or files (5 at most) and voice messages.
+import { Loader } from '@/components/brand/Loader';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUp, FileText, Mic, Plus, Square, Trash2, X } from '@/components/icons';
+import { toast } from 'sonner';
+import { useChatContext } from '@/contexts/ChatContext';
+import { useAppText } from '@/lib/app-text';
+import { cn } from '@/lib/utils';
+import { QuickReplies } from './QuickReplies';
+import { CHAT } from './text';
 
-export function ChatInputArea({
-  inputValue,
-  setInputValue,
-  isRecording,
-  isConnected,
-  showQuickMessages,
-  setShowQuickMessages,
-  handleInputChange,
-  handleKeyPress,
-  handleSendMessage,
-  startRecording,
-  stopRecording,
-  sendVoiceMessage,
-  audioBlob,
-  recordingTime,
-  quickMessagesList,
-  selectedFiles,
-  setSelectedFiles,
-  isUploading,
-}: ChatInputAreaProps) {
-  const { t } = useLanguage();
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+const ACCEPT = 'image/*,video/*,audio/*,application/pdf';
+const MAX_FILES = 5;
+const MAX_BYTES = 15 * 1024 * 1024;
+const round = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-40';
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      const filesArray = Array.from(e.target.files);
-      setSelectedFiles([...selectedFiles, ...filesArray]);
-    }
-    // clear input so same file can be selected again
-    e.target.value = "";
+export function ChatInputArea({ conversationId, text, setText, onSend, quick }: { /** Hosts: their saved answers, for this guest */ quick?: { guestId?: string; propertyId?: string }; conversationId: string; text: string; setText: (s: string) => void; onSend: (s: string) => void }) {
+  const { t, lang } = useAppText();
+  const C = CHAT[lang];
+  const { sendFiles, startTyping, stopTyping } = useChatContext();
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [voice, setVoice] = useState<File | null>(null);
+  const [seconds, setSeconds] = useState<number | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+  const typing = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const previews = useMemo(() => files.map((f) => (f.type.startsWith('image/') ? URL.createObjectURL(f) : null)), [files]);
+  useEffect(() => () => previews.forEach((u) => u && URL.revokeObjectURL(u)), [previews]);
+  const voiceUrl = useMemo(() => (voice ? URL.createObjectURL(voice) : null), [voice]);
+  useEffect(() => () => { if (voiceUrl) URL.revokeObjectURL(voiceUrl); }, [voiceUrl]);
+  // Grows with the text, up to about five lines
+  useEffect(() => { const a = area.current; if (a) { a.style.height = 'auto'; a.style.height = `${Math.min(a.scrollHeight, 140)}px`; } }, [text]);
+  useEffect(() => {
+    if (seconds === null) return;
+    const i = setInterval(() => setSeconds((s) => (s === null ? s : s + 1)), 1000);
+    return () => clearInterval(i);
+  }, [seconds === null]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the conversation: microphone off, "typing" off
+  useEffect(() => () => {
+    if (typing.current) { clearTimeout(typing.current); stopTyping(conversationId); }
+    const r = recorder.current;
+    if (r) { r.onstop = null; if (r.state !== 'inactive') r.stop(); r.stream.getTracks().forEach((x) => x.stop()); }
+  }, [conversationId, stopTyping]);
+
+  const change = (v: string) => {
+    setText(v);
+    if (typing.current) clearTimeout(typing.current); else startTyping(conversationId);
+    typing.current = setTimeout(() => { typing.current = null; stopTyping(conversationId); }, 1500);
   };
-
-  const removeFile = (index: number) => {
-    const newFiles = [...selectedFiles];
-    newFiles.splice(index, 1);
-    setSelectedFiles(newFiles);
+  const pick = (l: FileList | null) => {
+    const all = [...files, ...Array.from(l ?? [])];
+    const good = all.filter((f) => f.size <= MAX_BYTES && /^(image|video|audio)\/|^application\/pdf$/.test(f.type)).slice(0, MAX_FILES);
+    if (good.length < all.length) toast.error(C.tooBig);
+    setFiles(good);
   };
+  const record = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const r = new MediaRecorder(stream);
+      const parts: Blob[] = [];
+      r.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+      r.onstop = () => {
+        const type = (r.mimeType || 'audio/webm').split(';')[0];
+        stream.getTracks().forEach((x) => x.stop());
+        recorder.current = null;
+        setSeconds(null);
+        setVoice(new File(parts, `voice.${type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'}`, { type }));
+      };
+      recorder.current = r;
+      r.start();
+      setSeconds(0);
+    } catch { toast.error(C.micDenied); }
+  };
+  const send = async () => {
+    const content = text.trim();
+    if (busy) return;
+    if (!files.length && !voice) { if (content) { setText(''); onSend(content); } return; }
+    setBusy(true);
+    try {
+      await sendFiles(conversationId, voice ? [voice] : files, content || undefined);
+      setFiles([]); setVoice(null); setText('');
+    } catch (e: any) { toast.error(e?.response?.data?.message ?? C.filesFailed); } finally { setBusy(false); }
+  };
+  const ready = !!text.trim() || files.length > 0 || !!voice;
 
   return (
-    <div className="px-6 py-4 bg-white border-t border-[#EBEBEB] shrink-0">
-      {/* File Preview Area */}
-      {selectedFiles.length > 0 && (
-        <div className="flex gap-2 mb-3 overflow-x-auto pb-2 custom-scrollbar">
-          {selectedFiles.map((file, idx) => (
-            <div key={idx} className="relative flex items-center justify-center w-16 h-16 rounded-lg border border-[#EBEBEB] bg-[#F7F7F7] shrink-0 group">
-              {file.type.startsWith('image/') ? (
-                <img src={URL.createObjectURL(file)} alt="preview" className="w-full h-full object-cover rounded-lg" />
-              ) : (
-                <div className="text-[10px] font-semibold text-[#717171] uppercase">{file.name.split('.').pop()}</div>
-              )}
-              <button 
-                className="absolute -top-1 -right-1 w-5 h-5 bg-black text-white rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                onClick={() => removeFile(idx)}
-              >
-                &times;
-              </button>
+    <div className="shrink-0 border-t border-line bg-white px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 md:px-6">
+      {files.length > 0 && (
+        <div className="mb-3 flex gap-3 overflow-x-auto pt-2">
+          {files.map((f, i) => (
+            <div key={`${f.name}-${i}`} className="relative h-[72px] w-[72px] shrink-0">
+              {previews[i] ? <img src={previews[i]!} alt="" className="h-full w-full rounded-2xl object-cover" /> : <span className="flex h-full w-full flex-col items-center justify-center gap-1 rounded-2xl bg-surface-hover px-1 text-[10px]"><FileText className="h-5 w-5" /><span className="w-full truncate text-center">{f.name}</span></span>}
+              <button type="button" onClick={() => setFiles(files.filter((_, n) => n !== i))} aria-label={C.removeFile} className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink text-white"><X className="h-3.5 w-3.5" /></button>
             </div>
           ))}
         </div>
       )}
-
-      <div className="flex items-center gap-3">
-        <input 
-          type="file" 
-          multiple 
-          className="hidden" 
-          ref={fileInputRef} 
-          onChange={handleFileSelect} 
-        />
-        
-        <div className="relative flex items-center shrink-0">
-          <button 
-            className={cn(
-              "w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors focus:outline-none",
-              showQuickMessages ? "text-[#222222] bg-[#F7F7F7]" : "text-[#717171] hover:text-[#222222] hover:bg-[#F7F7F7]"
-            )}
-            onClick={() => setShowQuickMessages(!showQuickMessages)}
-            title="Quick replies"
-          >
-            <Zap className="w-5 h-5 stroke-[2]" />
-          </button>
-
-          {showQuickMessages && (
-            <div className="absolute bottom-14 left-0 w-72 bg-white border border-[#EBEBEB] rounded-2xl shadow-[0_6px_16px_rgba(0,0,0,0.12)] overflow-hidden z-50">
-              <div className="px-4 py-3 border-b border-[#EBEBEB] bg-[#F7F7F7]">
-                <h4 className="text-[14px] font-bold text-[#222222]">Quick replies</h4>
-              </div>
-              <div className="max-h-[280px] overflow-y-auto custom-scrollbar">
-                {quickMessagesList.map((msg, idx) => (
-                  <button 
-                    key={idx}
-                    className="w-full text-left px-4 py-3.5 text-[14px] text-[#222222] hover:bg-[#F7F7F7] border-b border-[#EBEBEB] last:border-0 transition-colors focus:outline-none"
-                    onClick={() => {
-                      setInputValue(msg);
-                      setShowQuickMessages(false);
-                    }}
-                  >
-                    <span className="line-clamp-2 leading-relaxed">{msg}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        <button aria-label={t('a11y.attach')} 
-          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-[#717171] hover:text-[#222222] hover:bg-[#F7F7F7] transition-colors focus:outline-none"
-          onClick={() => fileInputRef.current?.click()}
-        >
-          <Paperclip className="w-5 h-5 stroke-[2]" />
-        </button>
-
-        <button
-          className={cn(
-            "w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors focus:outline-none",
-            isRecording ? "text-[#C2293F] bg-[#FFF8F6]" : "text-[#717171] hover:text-[#222222] hover:bg-[#F7F7F7]"
-          )}
-          onMouseDown={startRecording}
-          onMouseUp={stopRecording}
-          title="Hold to record voice message"
-        >
-          <Mic className="w-5 h-5 stroke-[2]" />
-        </button>
-
-        <div className="flex-1 relative">
-          {audioBlob ? (
-            <div className="flex items-center gap-3 bg-[#F7F7F7] border border-[#EBEBEB] rounded-full px-4 py-2">
-              <div className="w-2 h-2 rounded-full bg-[#C2293F] animate-pulse" />
-              <span className="text-[14px] font-medium text-[#222222]">
-                {Math.floor(recordingTime / 60)}:{(recordingTime % 60).toString().padStart(2, '0')}
-              </span>
-              <span className="text-[13px] text-[#717171] ml-2">Voice message ready to send</span>
-            </div>
-          ) : (
-            <>
-              <Input
-                value={inputValue}
-                onChange={handleInputChange}
-                onKeyDown={handleKeyPress}
-                disabled={!isConnected}
-                placeholder={isConnected ? "Message..." : "Reconnecting..."}
-                className="w-full bg-[#F7F7F7] border-[#EBEBEB] focus:border-[#222222] rounded-full pl-4 pr-10 py-[18px] text-[15px] transition-colors"
-              />
-              <button aria-label={t('a11y.emoji')} className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full flex items-center justify-center text-[#717171] hover:text-[#222222] transition-colors">
-                <Smile className="w-5 h-5 stroke-[2]" />
-              </button>
-            </>
-          )}
-        </div>
-
-        {audioBlob ? (
-          <button aria-label={t('a11y.send')}
-            className="w-12 h-12 rounded-full bg-[#222222] hover:bg-black text-white shrink-0 flex items-center justify-center transition-transform active:scale-95 focus:outline-none"
-            onClick={sendVoiceMessage}
-            disabled={isUploading}
-          >
-            <Send className="w-5 h-5 stroke-[2] ml-0.5" />
-          </button>
+      <div className="flex items-end gap-2">
+        {seconds !== null ? (
+          <><span className="flex h-11 flex-1 items-center gap-3 rounded-full bg-surface-hover px-5 text-[15px] font-semibold tabular-nums"><span className="h-2.5 w-2.5 animate-pulse rounded-full bg-destructive" />{clock(seconds)}</span>
+            <button type="button" onClick={() => recorder.current?.stop()} aria-label={C.stop} title={C.stop} className={cn(round, 'bg-ink text-white')}><Square className="h-4 w-4 fill-current" /></button></>
         ) : (
-          <button
-            className={cn(
-              "w-12 h-12 rounded-full shrink-0 flex items-center justify-center transition-transform focus:outline-none",
-              (inputValue.trim() || selectedFiles.length > 0) && isConnected && !isUploading
-                ? "bg-[#222222] hover:bg-black text-white active:scale-95" 
-                : "bg-[#F7F7F7] text-[#DDDDDD] cursor-not-allowed"
-            )}
-            onClick={handleSendMessage}
-            disabled={(!inputValue.trim() && selectedFiles.length === 0) || !isConnected || isUploading}
-          >
-            {isUploading ? (
-              <div className="w-5 h-5 border-2 border-white rounded-full border-t-transparent animate-spin ml-0.5" />
+          <>
+            {voice ? (
+              <><button type="button" onClick={() => setVoice(null)} disabled={busy} aria-label={C.discard} title={C.discard} className={cn(round, 'bg-surface-hover hover:bg-line')}><Trash2 className="h-[18px] w-[18px]" /></button>
+                <audio src={voiceUrl!} controls className="h-11 min-w-0 flex-1" /></>
             ) : (
-              <Send className="w-5 h-5 stroke-[2] ml-0.5" />
+              <>
+                <input ref={picker} type="file" multiple accept={ACCEPT} className="hidden" onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
+                <button type="button" onClick={() => picker.current?.click()} disabled={busy} aria-label={C.attach} title={C.attach} className={cn(round, 'bg-surface-hover hover:bg-line')}><Plus className="h-5 w-5" /></button>
+                {quick && <QuickReplies {...quick} className={cn(round, 'bg-surface-hover hover:bg-line')} onPick={(s) => { setText(text.trim() ? `${text.trimEnd()}\n${s}` : s); area.current?.focus(); }} />}
+                <textarea
+                  ref={area} rows={1} value={text} maxLength={5000} onChange={(e) => change(e.target.value)} placeholder={t('chat.placeholder')} aria-label={t('chat.input_a11y')}
+                  onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); void send(); } }}
+                  className="max-h-[140px] min-h-11 flex-1 resize-none rounded-[22px] border border-line-strong bg-white px-4 py-[10px] text-[16px] leading-[22px] outline-none placeholder:text-ink-faint focus:border-ink"
+                />
+              </>
             )}
-          </button>
+            {ready ? <button type="button" onClick={() => void send()} disabled={busy} aria-label={t('chat.send')} className={cn(round, 'bg-ink text-white hover:bg-black')}>{busy ? <Loader className="text-current" /> : <ArrowUp className="h-5 w-5" />}</button>
+              : <button type="button" onClick={() => void record()} aria-label={C.record} title={C.record} className={cn(round, 'bg-surface-hover hover:bg-line')}><Mic className="h-5 w-5" /></button>}
+          </>
         )}
       </div>
     </div>

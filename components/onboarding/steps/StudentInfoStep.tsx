@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { useState } from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Loader2 } from 'lucide-react';
+
 import { motion } from 'framer-motion';
 
 // ─── Data ─────────────────────────────────────────────────────────────────────
@@ -102,8 +103,8 @@ export function StudentInfoStep() {
     setForm((prev) => ({ ...prev, [key]: value }));
 
   // Airbnb input styling
-  const inputClasses = "flex h-14 w-full rounded-xl border border-[#B0B0B0] bg-white px-4 py-2 text-[16px] text-[#222222] placeholder:text-[#717171] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#222222] focus-visible:border-transparent transition-all";
-  const selectClasses = "h-14 w-full rounded-xl border-[#B0B0B0] text-[16px] text-[#222222] focus:ring-[#222222]";
+  const inputClasses = "flex h-14 w-full rounded-2xl border border-field bg-white px-4 py-2 text-[16px] text-ink placeholder:text-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink focus-visible:border-transparent transition-all";
+  const selectClasses = "h-14 w-full rounded-2xl border-field text-[16px] text-ink focus:ring-ink";
 
   return (
     <div className="flex flex-col h-full">
@@ -116,10 +117,10 @@ export function StudentInfoStep() {
           transition={{ duration: 0.4 }}
         >
           <div className="mb-10">
-            <h2 className="text-[32px] sm:text-[36px] font-semibold text-[#222222] tracking-tight mb-2">
+            <h2 className="text-[32px] sm:text-[36px] font-semibold text-ink tracking-tight mb-2">
               Your university details
             </h2>
-            <p className="text-[16px] text-[#717171]">
+            <p className="text-[16px] text-ink-muted">
               This helps link your account to student-only housing.
             </p>
           </div>
@@ -128,14 +129,14 @@ export function StudentInfoStep() {
 
             {/* University */}
             <div className="space-y-2">
-              <Label className="text-[15px] font-medium text-[#222222]">
+              <Label className="text-[15px] font-medium text-ink">
                 University <span className="text-[#C2410C]">*</span>
               </Label>
               <Select value={form.universityName} onValueChange={set('universityName')}>
                 <SelectTrigger className={selectClasses}>
                   <SelectValue placeholder="Select your university" />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-[#DDDDDD] max-h-64">
+                <SelectContent className="rounded-2xl border-line max-h-64">
                   {CAMEROON_UNIVERSITIES.map((u) => (
                     <SelectItem key={u} value={u} className="cursor-pointer py-3">
                       {u}
@@ -157,14 +158,14 @@ export function StudentInfoStep() {
             {/* Campus city + campus name row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label className="text-[15px] font-medium text-[#222222]">
+                <Label className="text-[15px] font-medium text-ink">
                   Campus city <span className="text-[#C2410C]">*</span>
                 </Label>
                 <Select value={form.campusCity} onValueChange={set('campusCity')}>
                   <SelectTrigger className={selectClasses}>
                     <SelectValue placeholder="Select city" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-[#DDDDDD]">
+                  <SelectContent className="rounded-2xl border-line">
                     {CAMPUS_CITIES.map((c) => (
                       <SelectItem key={c} value={c} className="cursor-pointer py-3">
                         {c}
@@ -175,7 +176,7 @@ export function StudentInfoStep() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[15px] font-medium text-[#222222]">
+                <Label className="text-[15px] font-medium text-ink">
                   Campus / site name
                 </Label>
                 <Input
@@ -188,15 +189,15 @@ export function StudentInfoStep() {
             </div>
 
             {/* Faculty */}
-            <div className="space-y-2 pt-4 border-t border-[#EBEBEB]">
-              <Label className="text-[15px] font-medium text-[#222222]">
+            <div className="space-y-2 pt-4 border-t border-line">
+              <Label className="text-[15px] font-medium text-ink">
                 Faculty / department
               </Label>
               <Select value={form.faculty} onValueChange={set('faculty')}>
                 <SelectTrigger className={selectClasses}>
                   <SelectValue placeholder="Select your faculty (optional)" />
                 </SelectTrigger>
-                <SelectContent className="rounded-xl border-[#DDDDDD] max-h-64">
+                <SelectContent className="rounded-2xl border-line max-h-64">
                   {FACULTIES.map((f) => (
                     <SelectItem key={f} value={f} className="cursor-pointer py-3">
                       {f}
@@ -209,14 +210,14 @@ export function StudentInfoStep() {
             {/* Study level + year row */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <Label className="text-[15px] font-medium text-[#222222]">
+                <Label className="text-[15px] font-medium text-ink">
                   Study level <span className="text-[#C2410C]">*</span>
                 </Label>
                 <Select value={form.studyLevel} onValueChange={set('studyLevel')}>
                   <SelectTrigger className={selectClasses}>
                     <SelectValue placeholder="Select level" />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-[#DDDDDD]">
+                  <SelectContent className="rounded-2xl border-line">
                     {STUDY_LEVELS.map((l) => (
                       <SelectItem key={l.value} value={l.value} className="cursor-pointer py-3">
                         {l.label}
@@ -227,7 +228,7 @@ export function StudentInfoStep() {
               </div>
 
               <div className="space-y-2">
-                <Label className="text-[15px] font-medium text-[#222222]">
+                <Label className="text-[15px] font-medium text-ink">
                   Enrollment year
                 </Label>
                 <Select
@@ -237,7 +238,7 @@ export function StudentInfoStep() {
                   <SelectTrigger className={selectClasses}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-[#DDDDDD] max-h-48">
+                  <SelectContent className="rounded-2xl border-line max-h-48">
                     {Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i).map((y) => (
                       <SelectItem key={y} value={String(y)} className="cursor-pointer py-3">
                         {y}
@@ -253,20 +254,20 @@ export function StudentInfoStep() {
       </div>
 
       {/* Fixed Bottom Bar */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-[#DDDDDD] p-4 sm:p-6 z-50">
+      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-line p-4 sm:p-6 z-50">
         <div className="max-w-[850px] mx-auto flex items-center justify-between">
           <button
             onClick={prevStep}
-            className="text-[16px] font-semibold text-[#222222] underline hover:text-[#717171] transition-colors focus:outline-none"
+            className="text-[16px] font-semibold text-ink underline hover:text-ink-muted transition-colors focus:outline-none"
           >
             Back
           </button>
           <Button
             onClick={handleNext}
             disabled={isLoading || !isValid}
-            className="h-12 px-8 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
+            className="h-12 px-8 rounded-full bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors disabled:opacity-50"
           >
-            {isLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Next"}
+            {isLoading ? <Loader className="text-current" /> : "Next"}
           </Button>
         </div>
       </div>

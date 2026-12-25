@@ -1,42 +1,41 @@
 'use client';
 
-import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { getLocalizedHref } from '@/lib/i18n';
+import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { Empty } from '@/components/account/ui';
+import { Loader } from '@/components/brand/Loader';
+import { useAuth } from '@/contexts/AuthContext';
+import { canOpen, isAdminPage } from '@/lib/access';
+import { useAppText } from '@/lib/app-text';
+
+const TEXT = {
+  en: { title: 'We can’t find this page', sub: 'The link may be old, or the page may have moved.', back: 'Go to the home page' },
+  fr: { title: 'Cette page est introuvable', sub: 'Le lien est peut-être ancien, ou la page a changé d’adresse.', back: 'Aller à l’accueil' },
+};
+const TRIED = 'hh_admin_retry';
 
 export default function NotFound() {
-  const params = useParams();
-  const locale = (params?.locale as string) || 'en';
+  const path = usePathname() ?? '';
+  const { user, isLoading, accessChecked } = useAuth();
+  const { lang } = useAppText();
+  const T = TEXT[lang];
+  const [reopening, setReopening] = useState(false);
+
+  // An admin whose server session had run out (a bookmark, the next morning): AuthContext has just
+  // renewed it, so ask for the page again. Once per half minute, so a real refusal stays a refusal.
+  useEffect(() => {
+    if (isLoading || !accessChecked || !user || !isAdminPage(path)) return;
+    if (!canOpen(path, { role: user.role, staffPermissions: user.staffPermissions ?? [] })) return;
+    if (Date.now() - Number(sessionStorage.getItem(TRIED) ?? 0) < 30_000) return;
+    sessionStorage.setItem(TRIED, String(Date.now()));
+    setReopening(true);
+    window.location.reload();
+  }, [isLoading, accessChecked, user, path]);
+
+  if (reopening) return <div className="flex min-h-[100dvh] items-center justify-center bg-white"><Loader size="large" /></div>;
   return (
-    <div className="flex flex-col items-center justify-center min-h-[100dvh] w-full bg-white px-6 font-sans selection:bg-blue-100">
-      <div className="max-w-md w-full text-center space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-        
-        {/* Massive 404 Typography */}
-        <h1 className="text-[120px] leading-none font-bold text-blue-600 tracking-tighter">
-          404
-        </h1>
-        
-        {/* Clean  Headline */}
-        <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#222222]">
-          We can't seem to find that page.
-        </h2>
-        
-        {/* Subtle Description */}
-        <p className="text-base text-[#717171] leading-relaxed">
-          The link you followed may be broken, or the page may have been removed. Let's get you back to finding your perfect place.
-        </p>
-        
-        {/* Primary Action */}
-        <div className="pt-6">
-          <Link
-            href={getLocalizedHref("/", locale as any)}
-            className="inline-flex items-center justify-center px-10 py-4 bg-blue-600 text-white rounded-full font-semibold text-base hover:bg-blue-700 transition-all active:scale-[0.98]"
-          >
-            Back to Home
-          </Link>
-        </div>
-        
-      </div>
-    </div>
+    <main className="flex min-h-[80dvh] items-center bg-white px-6 text-ink">
+      <Empty art="trip-map" title={T.title} sub={T.sub} action={T.back} href={`/${path.split('/')[1] || 'en'}`} />
+    </main>
   );
 }

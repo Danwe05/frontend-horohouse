@@ -1,5 +1,6 @@
 'use client';
 
+import { Loader } from '@/components/brand/Loader';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
@@ -15,7 +16,7 @@ import { StudentIdUploadStep } from './steps/StudentIdUploadStep';
 import { StudentCompletionStep } from './steps/StudentCompletionStep';
 import { CompletionStep } from './steps/CompletionStep';
 import { onboardingApi } from '@/lib/onboarding-api';
-import { Loader2, AlertCircle } from 'lucide-react';
+import { AlertCircle } from '@/components/icons';
 import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
@@ -69,8 +70,8 @@ export function OnboardingFlow() {
     if (isInitializing) {
       return (
         <div className="flex flex-col items-center justify-center min-h-[400px] h-full">
-          <Loader2 className="h-8 w-8 animate-spin text-[#222222] mb-4 stroke-[2.5]" />
-          <p className="text-[15px] font-semibold text-[#222222]">Setting things up...</p>
+          <Loader size="large" className="mb-4" />
+          <p className="text-[15px] font-semibold text-ink">Setting things up...</p>
         </div>
       );
     }
@@ -120,11 +121,11 @@ export function OnboardingFlow() {
           <div className="w-16 h-16 rounded-full bg-[#FFF7ED] flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="h-8 w-8 text-[#C2410C] stroke-[2]" />
           </div>
-          <h2 className="text-[26px] font-semibold text-[#222222] mb-3 tracking-tight">Something went wrong</h2>
-          <p className="text-[16px] text-[#717171] mb-8">{state.error}</p>
+          <h2 className="text-[26px] font-semibold text-ink mb-3 tracking-tight">Something went wrong</h2>
+          <p className="text-[16px] text-ink-muted mb-8">{state.error}</p>
           <button
             onClick={() => window.location.reload()}
-            className="w-full h-12 rounded-lg bg-[#222222] hover:bg-black text-white font-semibold text-[16px] transition-colors"
+            className="w-full h-12 rounded-lg bg-ink hover:bg-black text-white font-semibold text-[16px] transition-colors"
           >
             Try again
           </button>

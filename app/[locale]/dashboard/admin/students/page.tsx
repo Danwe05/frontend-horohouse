@@ -1,737 +1,120 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
+// Student cards to check, campus ambassadors, and the "approved for students" badge of homes.
+// Same tabs as the app.
+import Link from 'next/link';
+import { useState } from 'react';
+import { AdminShell, Tabs } from '@/components/admin/AdminShell';
+import { Act, Body, Contact, More, SearchBox, Tag, askForm, black, card, red, soft, useLoad, usePages, useSlow, useTx, type Tone } from '@/components/admin/kit';
+import { Face, Tile } from '@/components/dashboard/home/parts';
+import { done } from '@/components/feedback/notify';
+import { useCurrency } from '@/hooks/useCurrency';
 import { apiClient } from '@/lib/api';
-import { useAuth } from '@/contexts/AuthContext';
-import { useRouter } from 'next/navigation';
-import {
-  GraduationCap, Search, Filter, ChevronLeft, ChevronRight,
-  X, Check, AlertTriangle, Phone, Mail, Calendar, Loader2,
-  RefreshCw, CheckCircle2, XCircle, Clock, ShieldCheck,
-  Eye, ImageIcon, Users, MoreVertical, MapPin, BookOpen,
-  Award, LucideIcon,
-} from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
-
-interface StudentProfile {
-  _id: string;
-  userId: {
-    _id: string;
-    name: string;
-    email?: string;
-    phoneNumber: string;
-    profilePicture?: string;
-  };
-  universityName: string;
-  campusName: string;
-  campusCity: string;
-  faculty?: string;
-  studyLevel?: string;
-  verificationStatus: VerificationStatus;
-  verificationSubmittedAt?: string;
-  verificationReviewedAt?: string;
-  verificationRejectionReason?: string;
-  studentIdUrl?: string;
-  isAmbassador: boolean;
-  ambassadorCode?: string;
-  roommateProfileId?: string;
-  createdAt: string;
-}
-
-interface StudentStats {
-  total: number;
-  byVerificationStatus: Record<string, number>;
-  byCampusCity: Array<{ city: string; count: number }>;
-  ambassadors: number;
-  seekingRoommate: number;
-}
-
-// ─── Status config ────────────────────────────────────────────────────────────
-
-const STATUS_CFG: Record<VerificationStatus, {
-  label: string; icon: LucideIcon;
-  badge: string; row: string;
-}> = {
-  unverified: { label: 'Unverified', icon: XCircle, badge: 'bg-[#EBEBEB] text-[#717171]', row: '' },
-  pending: { label: 'Pending', icon: Clock, badge: 'bg-amber-100 text-amber-700', row: 'bg-amber-50/30' },
-  verified: { label: 'Verified', icon: CheckCircle2, badge: 'bg-emerald-100 text-emerald-700', row: '' },
-  rejected: { label: 'Rejected', icon: XCircle, badge: 'bg-red-100 text-red-600', row: 'bg-red-50/20' },
-};
-
-function StatusBadge({ status }: { status: VerificationStatus }) {
-  const cfg = STATUS_CFG[status] ?? STATUS_CFG.unverified;
-  const Icon = cfg.icon;
-  return (
-    <span className={cn('inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold', cfg.badge)}>
-      <Icon className="w-3 h-3" />
-      {cfg.label}
-    </span>
-  );
-}
-
-function StatCard({ label, value, icon: Icon, color }: {
-  label: string; value: number | string; icon: LucideIcon; color: string;
-}) {
-  return (
-    <Card className="border-none -sm ring-1 ring-slate-200/60 hover:-md transition-all duration-300 group">
-      <CardContent className="p-5 flex items-center gap-4">
-        <div className={cn('p-3 rounded-2xl transition-transform group-hover:scale-110 duration-300', color)}>
-          <Icon className="w-5 h-5" />
-        </div>
-        <div>
-          <p className="text-[14px] font-semibold text-[#222222]">{label}</p>
-          <p className="text-2xl font-bold text-[#222222] mt-0.5">{value}</p>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-// ─── ID Image Modal ───────────────────────────────────────────────────────────
-
-function IdImageModal({ url, name, onClose }: { url: string; name: string; onClose: () => void }) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-blue-700/70 backdrop-blur-sm" onClick={onClose} />
-      <div className="relative bg-white rounded-2xl -2xl overflow-hidden max-w-lg w-full animate-in fade-in slide-in-from-bottom-4 duration-300">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#EBEBEB]">
-          <div>
-            <h2 className="text-base font-bold text-[#222222]">Student ID</h2>
-            <p className="text-xs text-[#717171] mt-0.5">{name}</p>
-          </div>
-          <button onClick={onClose} className="p-2 rounded-lg hover:bg-[#EBEBEB] text-[#B0B0B0] transition-colors cursor-pointer">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="p-4 bg-[#F7F7F7]">
-          <img src={url} alt="Student ID" className="w-full rounded-2xl object-contain max-h-[60vh]" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Review Modal ─────────────────────────────────────────────────────────────
-
-function ReviewModal({
-  profile,
-  onClose,
-  onReviewed,
-}: {
-  profile: StudentProfile;
-  onClose: () => void;
-  onReviewed: () => void;
-}) {
-  const [decision, setDecision] = useState<'verified' | 'rejected' | null>(null);
-  const [rejectionReason, setRejectionReason] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-  const [showId, setShowId] = useState(false);
-
-  const canSubmit =
-    decision === 'verified' ||
-    (decision === 'rejected' && rejectionReason.trim().length >= 5);
-
-  const handleSubmit = async () => {
-    if (!decision) return;
-    setSaving(true);
-    setError('');
-    try {
-      await apiClient.adminReviewStudentId(profile._id, {
-        decision,
-        ...(decision === 'rejected' ? { rejectionReason: rejectionReason.trim() } : {}),
-      });
-      onReviewed();
-      onClose();
-    } catch (e: any) {
-      setError(e?.response?.data?.message ?? 'Failed to submit review.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const user = profile.userId;
-
-  return (
-    <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-        <div className="absolute inset-0 bg-blue-700/40 backdrop-blur-sm" onClick={onClose} />
-
-        <div className="relative bg-white rounded-2xl -2xl w-full max-w-lg overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-          {/* Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-[#EBEBEB] bg-gradient-to-r from-slate-50 to-white">
-            <div>
-              <h2 className="text-lg font-bold text-[#222222]">Review Student ID</h2>
-              <p className="text-xs text-[#717171] mt-0.5">Approve or reject the submitted university ID</p>
-            </div>
-            <button onClick={onClose} className="p-2 rounded-lg hover:bg-[#EBEBEB] text-[#B0B0B0] transition-colors cursor-pointer">
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          <div className="px-6 py-5 space-y-5">
-            {error && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 text-red-700 text-sm">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0" />{error}
-              </div>
-            )}
-
-            {/* Student info */}
-            <div className="flex items-center gap-3 p-4 bg-[#F7F7F7] rounded-2xl border border-[#EBEBEB]">
-              <div className="w-11 h-11 rounded-full overflow-hidden ring-2 ring-white -sm flex-shrink-0 bg-slate-200">
-                {user?.profilePicture ? (
-                  <img src={user.profilePicture} alt={user.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[#717171] font-bold text-sm">
-                    {user?.name?.charAt(0).toUpperCase()}
-                  </div>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-[#222222] truncate">{user?.name}</p>
-                <p className="text-xs text-[#717171] truncate">{user?.email || user?.phoneNumber}</p>
-              </div>
-              <StatusBadge status={profile.verificationStatus} />
-            </div>
-
-            {/* Profile details */}
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { icon: GraduationCap, label: 'University', value: profile.universityName },
-                { icon: MapPin, label: 'City', value: profile.campusCity },
-                { icon: BookOpen, label: 'Faculty', value: profile.faculty || '—' },
-                { icon: Award, label: 'Level', value: profile.studyLevel || '—' },
-              ].map(({ icon: Icon, label, value }) => (
-                <div key={label} className="bg-[#F7F7F7] rounded-2xl p-3 border border-[#EBEBEB]">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <Icon className="w-3 h-3 text-[#B0B0B0]" />
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-[#B0B0B0]">{label}</p>
-                  </div>
-                  <p className="text-sm font-medium text-[#222222] truncate">{value}</p>
-                </div>
-              ))}
-            </div>
-
-            {/* Submitted at */}
-            {profile.verificationSubmittedAt && (
-              <p className="text-xs text-[#B0B0B0] flex items-center gap-1.5">
-                <Calendar className="w-3 h-3" />
-                Submitted {new Date(profile.verificationSubmittedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              </p>
-            )}
-
-            {/* View ID button */}
-            {profile.studentIdUrl ? (
-              <button
-                onClick={() => setShowId(true)}
-                className="w-full flex items-center justify-center gap-2 p-3.5 border-1 border-dashed border-slate-300 rounded-2xl text-sm font-semibold text-[#717171] hover:border-blue-400 hover:text-[#222222] hover:bg-[#F7F7F7]/30 transition-all cursor-pointer"
-              >
-                <ImageIcon className="w-4 h-4" />
-                View Student ID Photo
-              </button>
-            ) : (
-              <div className="w-full flex items-center justify-center gap-2 p-3.5 bg-[#F7F7F7] border border-[#DDDDDD] rounded-2xl text-sm text-[#B0B0B0]">
-                <ImageIcon className="w-4 h-4" />
-                No ID photo uploaded
-              </div>
-            )}
-
-            {/* Decision buttons */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                onClick={() => setDecision('verified')}
-                className={cn(
-                  'flex flex-col items-center gap-2 p-4 rounded-2xl border-1 transition-all duration-200 cursor-pointer',
-                  decision === 'verified'
-                    ? 'border-emerald-400 bg-emerald-50 text-emerald-700'
-                    : 'border-[#DDDDDD] bg-[#F7F7F7] text-[#717171] hover:border-emerald-300 hover:bg-emerald-50/40'
-                )}
-              >
-                <CheckCircle2 className={cn('w-6 h-6', decision === 'verified' ? 'text-emerald-600' : 'text-[#B0B0B0]')} />
-                <span className="text-sm font-bold">Approve</span>
-                <span className="text-[10px] text-center leading-tight opacity-70">
-                  Student gets full access
-                </span>
-              </button>
-              <button
-                onClick={() => setDecision('rejected')}
-                className={cn(
-                  'flex flex-col items-center gap-2 p-4 rounded-2xl border-1 transition-all duration-200 cursor-pointer',
-                  decision === 'rejected'
-                    ? 'border-red-400 bg-red-50 text-red-700'
-                    : 'border-[#DDDDDD] bg-[#F7F7F7] text-[#717171] hover:border-red-300 hover:bg-red-50/40'
-                )}
-              >
-                <XCircle className={cn('w-6 h-6', decision === 'rejected' ? 'text-red-500' : 'text-[#B0B0B0]')} />
-                <span className="text-sm font-bold">Reject</span>
-                <span className="text-[10px] text-center leading-tight opacity-70">
-                  Ask them to resubmit
-                </span>
-              </button>
-            </div>
-
-            {/* Rejection reason */}
-            {decision === 'rejected' && (
-              <div className="space-y-1.5">
-                <label className="text-[14px] font-semibold text-[#222222]">
-                  Rejection Reason <span className="text-red-500">*</span>
-                </label>
-                <textarea
-                  value={rejectionReason}
-                  onChange={e => setRejectionReason(e.target.value)}
-                  placeholder="e.g. ID photo is blurry or expired. Please upload a clear, valid student card."
-                  rows={3}
-                  className="w-full px-3 py-2.5 text-sm border border-[#DDDDDD] rounded-2xl focus:outline-none focus:ring-2 focus:ring-red-300 focus:border-red-400 resize-none bg-[#F7F7F7]"
-                />
-                <p className="text-[10px] text-[#B0B0B0]">This message will be shown to the student. Min 5 characters.</p>
-              </div>
-            )}
-          </div>
-
-          {/* Footer */}
-          <div className="flex gap-3 px-6 py-4 border-t border-[#EBEBEB] bg-[#F7F7F7]">
-            <Button variant="outline" onClick={onClose} className="flex-1" disabled={saving}>
-              Cancel
-            </Button>
-            <Button
-              onClick={handleSubmit}
-              disabled={!canSubmit || saving}
-              className={cn(
-                'flex-1',
-                decision === 'verified' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-red-600 hover:bg-red-700'
-              )}
-            >
-              {saving
-                ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Submitting…</>
-                : decision === 'verified'
-                  ? <><CheckCircle2 className="w-4 h-4 mr-2" />Approve ID</>
-                  : decision === 'rejected'
-                    ? <><XCircle className="w-4 h-4 mr-2" />Reject ID</>
-                    : 'Select a decision'
-              }
-            </Button>
-          </div>
-        </div>
-      </div>
-
-      {showId && profile.studentIdUrl && (
-        <IdImageModal
-          url={profile.studentIdUrl}
-          name={profile.userId?.name}
-          onClose={() => setShowId(false)}
-        />
-      )}
-    </>
-  );
-}
-
-// ─── Row action menu ──────────────────────────────────────────────────────────
-
-function ActionMenu({ profile, onReview, onViewId }: {
-  profile: StudentProfile;
-  onReview: () => void;
-  onViewId: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  return (
-    <div className="relative" ref={ref}>
-      <button
-        onClick={() => setOpen(v => !v)}
-        className="p-1.5 rounded-md hover:bg-[#EBEBEB] text-[#B0B0B0] hover:text-[#717171] transition-colors cursor-pointer"
-      >
-        <MoreVertical className="w-4 h-4" />
-      </button>
-      {open && (
-        <div className="absolute right-0 mt-1 w-44 bg-white rounded-2xl -xl border border-[#EBEBEB] py-1 z-30 animate-in fade-in slide-in-from-top-2 duration-150">
-          {profile.studentIdUrl && (
-            <button
-              onClick={() => { setOpen(false); onViewId(); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-[#222222] hover:bg-[#F7F7F7] transition-colors cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" /> View ID Photo
-            </button>
-          )}
-          {profile.verificationStatus === 'pending' && (
-            <>
-              <div className="h-px bg-[#EBEBEB] my-1" />
-              <button
-                onClick={() => { setOpen(false); onReview(); }}
-                className="w-full flex items-center gap-2.5 px-3 py-2 text-sm text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
-              >
-                <ShieldCheck className="w-3.5 h-3.5" /> Review ID
-              </button>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Main page ────────────────────────────────────────────────────────────────
+type T = 'pending' | 'verified' | 'rejected' | 'ambassadors' | 'homes';
 
 export default function AdminStudentsPage() {
-  const { user: currentUser } = useAuth();
-  const router = useRouter();
+  const { tx, time, lang, locale } = useTx();
+  const { formatMoney } = useCurrency();
+  const [tab, setTab] = useState<T>('pending');
+  const [q, setQ] = useState('');
+  const city = useSlow(q.trim());
+  const stats = useLoad<any>(async () => { const r: any = await apiClient.adminGetStudentProfileStats(); return r?.data ?? r; });
+  const list = usePages<any>(async (page) => {
+    if (tab === 'homes') {
+      const r: any = await apiClient.request({ method: 'GET', url: '/student-properties/search', params: { sortBy: 'createdAt', sortOrder: 'desc', limit: 50, page, ...(city ? { city } : {}) } });
+      const b = r?.data?.properties ? r.data : r;
+      return { items: b?.properties ?? [], total: b?.total, pages: b?.totalPages };
+    }
+    const r: any = await apiClient.adminGetStudentProfiles({ page, limit: 30, campusCity: city || undefined, ...(tab === 'ambassadors' ? { isAmbassador: true } : { verificationStatus: tab }) });
+    return { items: r?.profiles ?? [], total: r?.total, pages: r?.totalPages };
+  }, `${tab}|${city}`);
+  const num = (n?: number) => (n == null ? '–' : n.toLocaleString(locale));
+  const s = stats.data;
+  const out = (id: string) => { list.setItems((l) => l && l.filter((x) => x._id !== id)); stats.reload(); };
 
-  useEffect(() => {
-    if (currentUser && currentUser.role !== 'admin') router.push('/dashboard');
-  }, [currentUser, router]);
-
-  const [stats, setStats] = useState<StudentStats | null>(null);
-  const [profiles, setProfiles] = useState<StudentProfile[]>([]);
-  const [total, setTotal] = useState(0);
-  const [totalPages, setTotalPages] = useState(1);
-  const [page, setPage] = useState(1);
-  const [limit] = useState(10);
-  const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('pending');
-  const [loadingStats, setLoadingStats] = useState(true);
-  const [loadingProfiles, setLoadingProfiles] = useState(true);
-  const [reviewProfile, setReviewProfile] = useState<StudentProfile | null>(null);
-  const [viewIdProfile, setViewIdProfile] = useState<StudentProfile | null>(null);
-
-  const searchTimer = useRef<NodeJS.Timeout | undefined>(undefined);
-
-  const fetchStats = useCallback(async () => {
-    try {
-      const data = await apiClient.adminGetStudentProfileStats();
-      setStats(data);
-    } catch (e) { console.error(e); }
-    finally { setLoadingStats(false); }
-  }, []);
-
-  const fetchProfiles = useCallback(async (p = page) => {
-    setLoadingProfiles(true);
-    try {
-      const params: any = { page: p, limit };
-      if (statusFilter !== 'all') params.verificationStatus = statusFilter;
-      if (search.trim()) params.campusCity = search.trim(); // server supports campusCity search
-      const data = await apiClient.adminGetStudentProfiles(params);
-      setProfiles(data.profiles ?? []);
-      setTotal(data.total ?? 0);
-      setTotalPages(data.totalPages ?? 1);
-      setPage(data.page ?? p);
-    } catch (e) { console.error(e); }
-    finally { setLoadingProfiles(false); }
-  }, [page, limit, search, statusFilter]);
-
-  useEffect(() => { fetchStats(); }, []);
-  useEffect(() => {
-    clearTimeout(searchTimer.current);
-    searchTimer.current = setTimeout(() => { setPage(1); fetchProfiles(1); }, 400);
-    return () => clearTimeout(searchTimer.current);
-  }, [search, statusFilter]);
-  useEffect(() => { fetchProfiles(page); }, [page]);
-
-  const pendingCount = stats?.byVerificationStatus?.['pending'] ?? 0;
-
-  const SkeletonRow = () => (
-    <tr className="animate-pulse">
-      {[...Array(7)].map((_, i) => (
-        <td key={i} className="px-4 py-3.5">
-          <div className="h-4 bg-slate-200 rounded-md" style={{ width: `${55 + (i * 9) % 40}%` }} />
-        </td>
-      ))}
-    </tr>
-  );
+  const approve = async (p: any) => { await apiClient.adminReviewStudentId(p._id, { decision: 'verified' }); done('Student confirmed', 'Étudiant confirmé'); out(p._id); };
+  const refuse = (p: any) => askForm({
+    title: tx('Refuse this student card', 'Refuser cette carte d’étudiant'), yes: tx('Refuse', 'Refuser'), danger: true,
+    fields: [{ key: 'reason', label: tx('Reason (the student will see it)', 'Motif (l’étudiant le verra)'), kind: 'area', required: true, min: 5, max: 500, placeholder: tx('For example: the photo is blurry', 'Par exemple : la photo est floue') }],
+    run: async (v) => { await apiClient.adminReviewStudentId(p._id, { decision: 'rejected', rejectionReason: v.reason }); done('Card refused', 'Carte refusée'); out(p._id); },
+  });
+  const appoint = (p: any) => askForm({
+    title: tx('Make campus ambassador', 'Nommer ambassadeur du campus'), yes: tx('Appoint', 'Nommer'),
+    fields: [{ key: 'code', label: tx('The code they’ll share', 'Le code à partager'), required: true, min: 4, max: 30, placeholder: 'PAUL-UY1', hint: tx('Letters, numbers and dashes, for example their name and campus.', 'Lettres, chiffres et tirets, par exemple son nom et son campus.') }],
+    run: async (v) => { await apiClient.adminGrantAmbassador(p._id, v.code.toUpperCase()); done('Ambassador appointed', 'Ambassadeur nommé'); list.reload(); stats.reload(); },
+  });
+  const badge = async (h: any, on: boolean) => {
+    await (on ? apiClient.adminGrantStudentApproved(h._id) : apiClient.adminRevokeStudentApproved(h._id));
+    if (on) done('Home approved for students', 'Logement approuvé pour les étudiants'); else done('Badge removed', 'Badge retiré');
+    list.setItems((l) => l && l.map((x) => (x._id === h._id ? { ...x, studentDetails: { ...x.studentDetails, isStudentApproved: on } } : x)));
+  };
+  const word: Record<string, [string, Tone]> = { pending: [tx('To check', 'À vérifier'), 'wait'], verified: [tx('Confirmed', 'Confirmé'), 'good'], rejected: [tx('Refused', 'Refusé'), 'bad'], unverified: [tx('No card yet', 'Pas encore de carte'), 'plain'] };
+  const none: Record<T, string> = {
+    pending: tx('No student card to check', 'Aucune carte à vérifier'), verified: tx('No confirmed student yet', 'Aucun étudiant confirmé'), rejected: tx('No refused card', 'Aucune carte refusée'),
+    ambassadors: tx('No campus ambassador yet', 'Aucun ambassadeur pour le moment'), homes: tx('No home in the student programme yet', 'Aucun logement dans le programme étudiant'),
+  };
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full bg-white font-sans text-[#222222]">
-        <AppSidebar />
-        <SidebarInset className="bg-transparent">
-          <NavDash />
-          <div className="p-4 md:p-6 lg:p-8 space-y-6">
-
-            {/* ── Header ── */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2.5 mb-1">
-                  <div className="p-2 bg-[#F7F7F7] rounded-lg">
-                    <GraduationCap className="w-5 h-5 text-[#222222]" />
-                  </div>
-                  <h1 className="text-[32px] font-bold tracking-tight mb-2 text-[#222222]">Student Verification</h1>
-                  {pendingCount > 0 && (
-                    <Badge className="bg-amber-100 text-amber-700 border-none text-xs">
-                      {pendingCount} pending
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-[#717171] text-sm">Review and approve student ID submissions.</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => { fetchStats(); fetchProfiles(page); }}
-                className="self-start sm:self-auto"
-              >
-                <RefreshCw className="w-4 h-4 mr-2" /> Refresh
-              </Button>
-            </div>
-
-            {/* ── Stats ── */}
-            {loadingStats ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 animate-pulse">
-                {[...Array(4)].map((_, i) => <div key={i} className="h-24 bg-slate-200 rounded-2xl" />)}
-              </div>
-            ) : stats ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <StatCard label="Total Students" value={stats.total} icon={Users} color="bg-[#F7F7F7] text-[#222222]" />
-                <StatCard label="Pending Review" value={stats.byVerificationStatus?.['pending'] ?? 0} icon={Clock} color="bg-amber-50 text-amber-600" />
-                <StatCard label="Verified" value={stats.byVerificationStatus?.['verified'] ?? 0} icon={CheckCircle2} color="bg-emerald-50 text-emerald-600" />
-                <StatCard label="Ambassadors" value={stats.ambassadors} icon={Award} color="bg-[#F7F7F7] text-[#222222]" />
-              </div>
-            ) : null}
-
-            {/* ── Filters ── */}
-            <div className="flex flex-col sm:flex-row gap-3">
-              <div className="relative flex-1 max-w-sm">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#B0B0B0] pointer-events-none" />
-                <Input
-                  placeholder="Search by campus city…"
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  className="pl-9 bg-white border-[#DDDDDD] -sm"
-                />
-                {search && (
-                  <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#B0B0B0] hover:text-[#717171] cursor-pointer">
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              <Select value={statusFilter} onValueChange={v => { setStatusFilter(v); setPage(1); }}>
-                <SelectTrigger className="w-full sm:w-[180px] bg-white border-[#DDDDDD] -sm">
-                  <Filter className="w-4 h-4 mr-2 text-[#B0B0B0]" />
-                  <SelectValue placeholder="Filter status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="pending">Pending Review</SelectItem>
-                  <SelectItem value="verified">Verified</SelectItem>
-                  <SelectItem value="rejected">Rejected</SelectItem>
-                  <SelectItem value="unverified">Unverified</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* ── Table ── */}
-            <div className="bg-white rounded-2xl border border-[#DDDDDD] -sm overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b border-[#EBEBEB] bg-[#F7F7F7]">
-                      <th className="text-left px-4 py-3 text-[14px] font-semibold text-[#222222]">Student</th>
-                      <th className="text-left px-4 py-3 text-[14px] font-semibold text-[#222222]">University</th>
-                      <th className="text-left px-4 py-3 text-[14px] font-semibold text-[#222222]">Contact</th>
-                      <th className="text-left px-4 py-3 text-[14px] font-semibold text-[#222222]">Status</th>
-                      <th className="text-left px-4 py-3 text-[14px] font-semibold text-[#222222]">Submitted</th>
-                      <th className="text-left px-4 py-3 text-[14px] font-semibold text-[#222222]">ID Photo</th>
-                      <th className="px-4 py-3 w-10" />
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-50">
-                    {loadingProfiles ? (
-                      [...Array(6)].map((_, i) => <SkeletonRow key={i} />)
-                    ) : profiles.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className="py-16 text-center">
-                          <GraduationCap className="w-12 h-12 mx-auto text-[#B0B0B0] mb-3" />
-                          <p className="text-[#717171] font-semibold">No student profiles found</p>
-                          <p className="text-[#B0B0B0] text-xs mt-1">Try changing the status filter.</p>
-                        </td>
-                      </tr>
-                    ) : profiles.map(p => {
-                      const user = p.userId;
-                      const cfg = STATUS_CFG[p.verificationStatus] ?? STATUS_CFG.unverified;
-                      const avatarSrc = user?.profilePicture ||
-                        `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(user?.name ?? 'user')}&backgroundColor=ffdfbf`;
-
-                      return (
-                        <tr key={p._id} className={cn('hover:bg-[#F7F7F7] transition-colors duration-150', cfg.row)}>
-
-                          {/* Student */}
-                          <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-3">
-                              <div className="w-9 h-9 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-white -sm">
-                                <img src={avatarSrc} alt={user?.name} className="w-full h-full object-cover" />
-                              </div>
-                              <div className="min-w-0">
-                                <p className="font-semibold text-[#222222] truncate max-w-[140px]">{user?.name ?? '—'}</p>
-                                {p.isAmbassador && (
-                                  <span className="inline-flex items-center gap-1 text-[10px] bg-[#F7F7F7] text-[#222222] font-semibold px-1.5 py-0.5 rounded-full">
-                                    <Award className="w-2.5 h-2.5" /> Ambassador
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-
-                          {/* University */}
-                          <td className="px-4 py-3.5">
-                            <p className="font-medium text-[#222222] text-xs truncate max-w-[160px]">{p.universityName}</p>
-                            <p className="text-[11px] text-[#B0B0B0] flex items-center gap-1 mt-0.5">
-                              <MapPin className="w-2.5 h-2.5" />{p.campusCity}
-                              {p.studyLevel && ` · ${p.studyLevel}`}
-                            </p>
-                          </td>
-
-                          {/* Contact */}
-                          <td className="px-4 py-3.5">
-                            <div className="space-y-0.5">
-                              {user?.email && (
-                                <div className="flex items-center gap-1.5 text-[#717171] text-xs">
-                                  <Mail className="w-3 h-3 text-[#B0B0B0] flex-shrink-0" />
-                                  <span className="truncate max-w-[160px]">{user.email}</span>
-                                </div>
-                              )}
-                              {user?.phoneNumber && (
-                                <div className="flex items-center gap-1.5 text-[#717171] text-xs">
-                                  <Phone className="w-3 h-3 text-[#B0B0B0] flex-shrink-0" />
-                                  {user.phoneNumber}
-                                </div>
-                              )}
-                            </div>
-                          </td>
-
-                          {/* Status */}
-                          <td className="px-4 py-3.5">
-                            <StatusBadge status={p.verificationStatus} />
-                            {p.verificationStatus === 'rejected' && p.verificationRejectionReason && (
-                              <p className="text-[10px] text-red-500 mt-1 max-w-[140px] truncate" title={p.verificationRejectionReason}>
-                                {p.verificationRejectionReason}
-                              </p>
-                            )}
-                          </td>
-
-                          {/* Submitted */}
-                          <td className="px-4 py-3.5">
-                            {p.verificationSubmittedAt ? (
-                              <div className="flex items-center gap-1.5 text-[#717171] text-xs">
-                                <Calendar className="w-3 h-3 text-[#B0B0B0]" />
-                                {new Date(p.verificationSubmittedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                              </div>
-                            ) : (
-                              <span className="text-xs text-[#B0B0B0]">—</span>
-                            )}
-                          </td>
-
-                          {/* ID Photo */}
-                          <td className="px-4 py-3.5">
-                            {p.studentIdUrl ? (
-                              <button
-                                onClick={() => setViewIdProfile(p)}
-                                className="flex items-center gap-1.5 text-xs text-[#222222] hover:text-[#222222] font-semibold hover:underline cursor-pointer transition-colors"
-                              >
-                                <ImageIcon className="w-3.5 h-3.5" /> View
-                              </button>
-                            ) : (
-                              <span className="text-xs text-[#B0B0B0]">No photo</span>
-                            )}
-                          </td>
-
-                          {/* Actions */}
-                          <td className="px-4 py-3.5">
-                            <div className="flex items-center gap-2">
-                              {p.verificationStatus === 'pending' && (
-                                <Button
-                                  size="sm"
-                                  className="h-7 px-3 text-xs bg-amber-500 hover:bg-amber-600 text-white"
-                                  onClick={() => setReviewProfile(p)}
-                                >
-                                  Review
-                                </Button>
-                              )}
-                              <ActionMenu
-                                profile={p}
-                                onReview={() => setReviewProfile(p)}
-                                onViewId={() => setViewIdProfile(p)}
-                              />
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Pagination */}
-              {!loadingProfiles && profiles.length > 0 && (
-                <div className="flex items-center justify-between px-4 py-3 border-t border-[#EBEBEB] bg-[#F7F7F7]">
-                  <p className="text-xs text-[#717171]">
-                    Showing <span className="font-semibold text-[#222222]">{(page - 1) * limit + 1}–{Math.min(page * limit, total)}</span> of <span className="font-semibold text-[#222222]">{total}</span> profiles
-                  </p>
-                  <div className="flex items-center gap-1.5">
-                    <Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage(p => Math.max(1, p - 1))} className="h-8 w-8 p-0">
-                      <ChevronLeft className="w-4 h-4" />
-                    </Button>
-                    {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                      let pg: number;
-                      if (totalPages <= 5) pg = i + 1;
-                      else if (page <= 3) pg = i + 1;
-                      else if (page >= totalPages - 2) pg = totalPages - 4 + i;
-                      else pg = page - 2 + i;
-                      return (
-                        <button
-                          key={pg}
-                          onClick={() => setPage(pg)}
-                          className={cn(
-                            'h-8 w-8 rounded-md text-xs font-semibold transition-colors cursor-pointer',
-                            pg === page ? 'bg-[#222222] text-white' : 'text-[#717171] hover:bg-slate-200'
-                          )}
-                        >{pg}</button>
-                      );
-                    })}
-                    <Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="h-8 w-8 p-0">
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </SidebarInset>
+    <AdminShell title={tx('Students', 'Étudiants')} sub={tx('Check student cards, appoint campus ambassadors and approve homes.', 'Vérifiez les cartes, nommez des ambassadeurs et approuvez des logements.')} area="students">
+      <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <Tile art="cap" label={tx('Student profiles', 'Profils étudiants')} value={num(s?.total)} />
+        <Tile art="idcard" label={tx('Cards to check', 'Cartes à vérifier')} value={num(s && (s.byVerificationStatus?.pending ?? 0))} alert={!!s?.byVerificationStatus?.pending} />
+        <Tile art="trophy" label={tx('Ambassadors', 'Ambassadeurs')} value={num(s?.ambassadors)} />
+        <Tile art="people" label={tx('Looking for a roommate', 'Cherchent un colocataire')} value={num(s?.seekingRoommate)} />
       </div>
-
-      {/* Modals */}
-      {reviewProfile && (
-        <ReviewModal
-          profile={reviewProfile}
-          onClose={() => setReviewProfile(null)}
-          onReviewed={() => { fetchStats(); fetchProfiles(page); }}
-        />
-      )}
-      {viewIdProfile?.studentIdUrl && (
-        <IdImageModal
-          url={viewIdProfile.studentIdUrl}
-          name={viewIdProfile.userId?.name}
-          onClose={() => setViewIdProfile(null)}
-        />
-      )}
-    </SidebarProvider>
+      <Tabs<T> value={tab} onChange={setTab} items={[
+        { key: 'pending', label: tx('To check', 'À vérifier'), count: s?.byVerificationStatus?.pending }, { key: 'verified', label: tx('Confirmed', 'Confirmés') }, { key: 'rejected', label: tx('Refused', 'Refusés') },
+        { key: 'ambassadors', label: tx('Ambassadors', 'Ambassadeurs') }, { key: 'homes', label: tx('Homes', 'Logements') },
+      ]} />
+      <SearchBox value={q} onChange={setQ} placeholder={tx('Campus town, e.g. Yaoundé', 'Ville du campus, ex. Yaoundé')} className="mb-6" />
+      <Body of={list} none={!list.items?.length} art={tab === 'homes' ? 'house' : tab === 'ambassadors' ? 'trophy' : 'cap'} empty={none[tab]}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {list.items?.map((p) => {
+            if (tab === 'homes') {
+              const d = p.studentDetails ?? {}; const ok = !!d.isStudentApproved;
+              return (
+                <article key={p._id} className={card}>
+                  <div className="flex items-start justify-between gap-3"><Link href={`/${lang}/properties/${p._id}`} className="min-w-0 text-[17px] font-semibold hover:underline">{p.title}</Link>{ok && <Tag tone="good">{tx('Approved', 'Approuvé')}</Tag>}</div>
+                  <p className="mt-1 text-[14px] text-ink-muted">{[d.nearestCampus, p.city].filter(Boolean).join(' · ')}</p>
+                  <p className="text-[14px]">{[d.pricePerPersonMonthly && `${formatMoney(d.pricePerPersonMonthly)} / ${tx('person', 'personne')}`, d.totalBeds && tx(`${d.availableBeds ?? 0} of ${d.totalBeds} beds free`, `${d.availableBeds ?? 0} lits libres sur ${d.totalBeds}`)].filter(Boolean).join(' · ')}</p>
+                  <div className="mt-4">{ok ? <Act run={() => badge(p, false)}>{tx('Remove the badge', 'Retirer le badge')}</Act> : <Act run={() => badge(p, true)} className={black}>{tx('Approve for students', 'Approuver pour les étudiants')}</Act>}</div>
+                </article>
+              );
+            }
+            const u = typeof p.userId === 'object' ? p.userId : null; const w = word[p.verificationStatus];
+            return (
+              <article key={p._id} className={card}>
+                <div className="flex items-start gap-4">
+                  <Face name={u?.name ?? '?'} photo={u?.profilePicture} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[17px] font-semibold">{u?.name ?? '–'}</p>
+                    <p className="text-[14px] text-ink-muted">{u && <Contact of={{ phoneNumber: u.phoneNumber, email: u.email }} />}</p>
+                    <p className="mt-1 text-[14px]">{[p.universityName, p.faculty, p.studyLevel, p.campusCity].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  {w && <Tag tone={w[1]}>{w[0]}</Tag>}
+                </div>
+                {tab === 'pending' && (
+                  <>
+                    {p.studentIdUrl
+                      ? <a href={p.studentIdUrl} target="_blank" rel="noopener noreferrer" className="mt-4 block overflow-hidden rounded-[20px] bg-surface-alt"><img src={p.studentIdUrl} alt={tx('Student card photo', 'Photo de la carte d’étudiant')} loading="lazy" className="h-[240px] w-full object-contain" /></a>
+                      : <p className="mt-4 rounded-[20px] bg-surface-alt p-5 text-[14px] text-ink-muted">{tx('No photo was sent.', 'Aucune photo envoyée.')}</p>}
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                      <Act run={() => approve(p)} className={black}>{tx('Confirm', 'Confirmer')}</Act>
+                      <button type="button" onClick={() => refuse(p)} className={red}>{tx('Refuse', 'Refuser')}</button>
+                      {p.verificationSubmittedAt && <span className="ml-auto text-[13px] text-ink-muted">{time(p.verificationSubmittedAt)}</span>}
+                    </div>
+                  </>
+                )}
+                {tab !== 'pending' && (p.isAmbassador
+                  ? <p className="mt-4 text-[14px] font-semibold text-[#0B7A37]">{tx(`Ambassador · ${p.ambassadorCode} · ${p.referralCount ?? 0} rewarded referrals · ${formatMoney(p.ambassadorEarnings ?? 0)}`, `Ambassadeur · ${p.ambassadorCode} · ${p.referralCount ?? 0} parrainages récompensés · ${formatMoney(p.ambassadorEarnings ?? 0)}`)}</p>
+                  : tab === 'verified' && <button type="button" onClick={() => appoint(p)} className={`${soft} mt-4`}>{tx('Make ambassador', 'Nommer ambassadeur')}</button>)}
+              </article>
+            );
+          })}
+        </div>
+        <More list={list} />
+      </Body>
+    </AdminShell>
   );
 }

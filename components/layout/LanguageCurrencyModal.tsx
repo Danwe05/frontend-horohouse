@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Globe, DollarSign, Check } from 'lucide-react';
+import { X, Globe, DollarSign, Check } from '@/components/icons';
 import { useLanguage, CURRENCIES } from '@/contexts/LanguageContext';
 import { languages, Language } from '@/lib/i18n';
 import type { Variants } from 'framer-motion';
@@ -51,14 +51,14 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
         initial="hidden" animate="visible" exit="exit"
         className="fixed top-20 left-1/2 -translate-x-1/2 w-[92%] sm:w-full max-w-2xl z-[101] px-2 sm:px-0"
       >
-        <div className="bg-white rounded-3xl border border-[#DDDDDD] shadow-[0_20px_60px_rgba(0,0,0,0.18)] overflow-hidden flex flex-col">
+        <div className="bg-white rounded-[28px] border border-line shadow-[0_20px_60px_rgba(0,0,0,0.18)] overflow-hidden flex flex-col">
 
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-5 border-b border-[#EBEBEB]">
-            <h2 className="text-[17px] font-bold text-[#222222]">Preferences</h2>
+          <div className="flex items-center justify-between px-6 py-5 border-b border-line">
+            <h2 className="text-[17px] font-bold text-ink">Preferences</h2>
             <button
               onClick={onClose}
-              className="w-8 h-8 rounded-full flex items-center justify-center text-[#222222] hover:bg-[#F7F7F7] transition-colors"
+              className="w-8 h-8 rounded-full flex items-center justify-center text-ink hover:bg-surface-alt transition-colors"
               aria-label="Close"
             >
               <X className="w-4 h-4" />
@@ -66,19 +66,19 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-0 px-6 pt-4 border-b border-[#EBEBEB]">
+          <div className="flex gap-0 px-6 pt-4 border-b border-line">
             {(['language', 'currency'] as const).map((tab) => {
               const active = activeTab === tab;
               return (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
-                  className={`relative pb-3 px-1 mr-6 text-[15px] font-semibold transition-colors ${active ? 'text-[#222222]' : 'text-[#717171] hover:text-[#222222]'
+                  className={`relative pb-3 px-1 mr-6 text-[15px] font-semibold transition-colors ${active ? 'text-ink' : 'text-ink-muted hover:text-ink'
                     }`}
                 >
                   {tab === 'language' ? 'Language' : 'Currency'}
                   {active && (
-                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full" />
+                    <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-ink rounded-full" />
                   )}
                 </button>
               );
@@ -90,7 +90,7 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
 
             {activeTab === 'language' && (
               <div>
-                <p className="text-[14px] text-[#717171] mb-5">
+                <p className="text-[14px] text-ink-muted mb-5">
                   Choose your preferred language for the Horo House experience.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -101,23 +101,23 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
                         key={key}
                         onClick={() => handleLanguageSelect(key as Language)}
                         className={`flex items-center justify-between px-4 py-3.5 rounded-xl border transition-all duration-150 text-left ${selected
-                          ? 'border-blue-600 bg-white'
-                          : 'border-[#DDDDDD] hover:border-blue-600 bg-white'
+                          ? 'border-ink bg-white'
+                          : 'border-line hover:border-ink bg-white'
                           }`}
                       >
                         <div className="flex items-center gap-3">
                           <img
                             src={lang.flag}
                             alt={lang.name}
-                            className="w-9 h-9 rounded-full object-cover border border-[#EBEBEB]"
+                            className="w-9 h-9 rounded-full object-cover border border-line"
                             loading="lazy"
                           />
-                          <span className={`text-[15px] font-semibold ${selected ? 'text-[#222222]' : 'text-[#484848]'}`}>
+                          <span className={`text-[15px] font-semibold ${selected ? 'text-ink' : 'text-ink-muted'}`}>
                             {lang.name}
                           </span>
                         </div>
                         {selected && (
-                          <div className="w-5 h-5 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                          <div className="w-5 h-5 rounded-full bg-ink flex items-center justify-center flex-shrink-0">
                             <Check className="w-3 h-3 text-white stroke-[2.5]" />
                           </div>
                         )}
@@ -130,7 +130,7 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
 
             {activeTab === 'currency' && (
               <div>
-                <p className="text-[14px] text-[#717171] mb-5">
+                <p className="text-[14px] text-ink-muted mb-5">
                   Select the currency you'd like to use for prices and estimates.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -142,19 +142,19 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
                         onClick={() => handleCurrencySelect(c.value)}
                         className={`flex items-center justify-between px-4 py-3.5 rounded-xl border transition-all duration-150 text-left ${selected
                           ? 'border-[#1A56DB] bg-[#EFF6FF]'
-                          : 'border-[#DDDDDD] hover:border-blue-600 bg-white'
+                          : 'border-line hover:border-ink bg-white'
                           }`}
                       >
                         <div className="flex items-center gap-3">
-                          <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-[16px] flex-shrink-0 ${selected ? 'bg-[#1A56DB] text-white' : 'bg-[#F7F7F7] text-[#484848]'
+                          <div className={`w-9 h-9 rounded-full flex items-center justify-center font-bold text-[16px] flex-shrink-0 ${selected ? 'bg-[#1A56DB] text-white' : 'bg-surface-alt text-ink-muted'
                             }`}>
                             {c.symbol}
                           </div>
                           <div className="flex flex-col leading-tight">
-                            <span className={`text-[15px] font-semibold ${selected ? 'text-[#1A56DB]' : 'text-[#484848]'}`}>
+                            <span className={`text-[15px] font-semibold ${selected ? 'text-[#1A56DB]' : 'text-ink-muted'}`}>
                               {c.value}
                             </span>
-                            <span className={`text-[12px] ${selected ? 'text-[#1A56DB]/70' : 'text-[#717171]'}`}>
+                            <span className={`text-[13px] ${selected ? 'text-[#1A56DB]/70' : 'text-ink-muted'}`}>
                               {c.label.replace(`${c.value} `, '')}
                             </span>
                           </div>
@@ -173,10 +173,10 @@ export default function LanguageCurrencyModal({ isOpen, onClose }: LanguageCurre
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 border-t border-[#EBEBEB] flex justify-end">
+          <div className="px-6 py-4 border-t border-line flex justify-end">
             <button
               onClick={onClose}
-              className="px-6 py-2.5 rounded-xl bg-blue-600 text-white text-[14px] font-semibold hover:bg-[#444444] transition-colors"
+              className="px-6 py-2.5 rounded-2xl bg-ink text-white text-[14px] font-semibold hover:bg-[#444444] transition-colors"
             >
               Done
             </button>

@@ -99,6 +99,8 @@ export interface InsightPost {
   tags?: InsightTag[];
   status: PostStatus;
   postType: PostType;
+  /** The language it is written in; none on older articles, which are in English */
+  lang?: 'en' | 'fr';
   coverImage?: InsightCoverImage;
   seo?: InsightSEO;
   neighborhood?: InsightNeighborhood;

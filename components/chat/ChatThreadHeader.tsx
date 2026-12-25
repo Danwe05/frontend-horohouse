@@ -1,86 +1,58 @@
-import React from "react";
-import { ArrowLeft, MapPin, MoreVertical, Video } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useLanguage } from "@/contexts/LanguageContext";
+'use client';
 
-interface ChatThreadHeaderProps {
-  otherUser: any;
-  activeConversation: any;
-  isOtherUserOnline: boolean;
-  callStatus: string;
-  onBack?: () => void;
-  onStartVideoCall: () => void;
-}
+import { useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, Ban, Home, MoreHorizontal, Trash2, Video } from '@/components/icons';
+import { toast } from 'sonner';
+import { Confirm } from '@/components/account/ui';
+import { Person } from '@/components/property/listing/parts';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useChatContext } from '@/contexts/ChatContext';
+import { useLanguage } from '@/contexts/LanguageContext';
+import apiClient from '@/lib/api';
+import { useAppText } from '@/lib/app-text';
+import { listingHref } from '@/lib/wishlists';
+import { CHAT } from './text';
 
-export function ChatThreadHeader({
-  otherUser,
-  activeConversation,
-  isOtherUserOnline,
-  callStatus,
-  onBack,
-  onStartVideoCall,
-}: ChatThreadHeaderProps) {
-  const router = useRouter();
-  const { t } = useLanguage();
-  const s = (t as any)?.messages || {};
+const round = 'flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface-hover hover:bg-line disabled:opacity-40';
+
+export function ChatThreadHeader({ other, online, typing, canCall, onBack, onCall }: { other: any; online: boolean; typing: boolean; canCall: boolean; onBack: () => void; onCall: () => void }) {
+  const { t, lang } = useAppText();
+  const { language } = useLanguage();
+  const C = CHAT[lang];
+  const { activeConversation, deleteConversation } = useChatContext();
+  const [ask, setAsk] = useState<'block' | 'delete' | null>(null);
+  const place = activeConversation?.propertyId;
+  const name = other?.name ?? t('chat.user');
+
+  const block = async () => {
+    try { await apiClient.request({ method: 'POST', url: `/chat/blocks/${other._id}`, data: {} }); toast.success(C.blocked); setAsk(null); }
+    catch (e: any) { toast.error(e?.response?.data?.message ?? C.blockFailed); }
+  };
+  const remove = async () => {
+    try { await deleteConversation(activeConversation!._id); toast.success(t('chat.conv_deleted')); setAsk(null); onBack(); }
+    catch { toast.error(t('chat.delete_conv_failed')); }
+  };
 
   return (
-    <div className="px-6 py-4 bg-white border-b border-[#EBEBEB] flex items-center justify-between shrink-0">
-      <div className="flex items-center gap-4">
-        {onBack && (
-          <button aria-label={t('a11y.back')} 
-            className="md:hidden p-2 -ml-2 rounded-full hover:bg-[#F7F7F7] text-[#222222] transition-colors focus:outline-none" 
-            onClick={onBack}
-          >
-            <ArrowLeft className="w-5 h-5 stroke-[2]" />
-          </button>
-        )}
-        <div className="relative shrink-0">
-          <div className="w-12 h-12 rounded-full overflow-hidden bg-[#F7F7F7] border border-[#DDDDDD] flex items-center justify-center text-[#222222]">
-            {otherUser?.profilePicture ? (
-              <img src={otherUser.profilePicture} alt={otherUser.name} className="w-full h-full object-cover" />
-            ) : (
-              <span className="text-[16px] font-bold">{otherUser?.name?.[0]?.toUpperCase() || "U"}</span>
-            )}
-          </div>
-          {isOtherUserOnline && (
-            <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-[#008A05] border-2 border-white rounded-full" />
-          )}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <h2 className="text-[16px] font-semibold text-[#222222] truncate">
-              {otherUser?.name || (s.unknownUser || "Unknown User")}
-            </h2>
-          </div>
-          {activeConversation?.propertyId?._id ? (
-            <button
-              onClick={() => router.push(`/properties/${activeConversation.propertyId?._id}`)}
-              className="flex items-center gap-1.5 text-[13px] text-[#717171] hover:text-[#222222] transition-colors text-left truncate max-w-full focus:outline-none"
-            >
-              <MapPin className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{activeConversation.propertyId?.title}</span>
-            </button>
-          ) : (
-            <p className="text-[13px] text-[#717171] truncate">
-              {isOtherUserOnline ? 'Active now' : 'Offline'}
-            </p>
-          )}
-        </div>
+    <header className="flex shrink-0 items-center gap-3 border-b border-line bg-white px-4 py-3 md:px-6">
+      <button type="button" onClick={onBack} aria-label={t('chat.go_back')} className={`${round} md:hidden`}><ArrowLeft className="h-5 w-5" /></button>
+      <Person name={name} photo={other?.profilePicture} size={44} />
+      <div className="min-w-0 flex-1">
+        <h2 className="truncate text-[17px] font-bold leading-tight">{name}</h2>
+        <p className="truncate text-[13px] text-ink-muted">{typing ? t('chat.typing') : online ? C.online : place?.title ?? ''}</p>
       </div>
-      <div className="flex items-center gap-1 shrink-0">
-        <button
-          className="w-10 h-10 rounded-full flex items-center justify-center text-[#222222] hover:bg-[#F7F7F7] transition-colors disabled:opacity-50 focus:outline-none"
-          onClick={onStartVideoCall}
-          disabled={!isOtherUserOnline || callStatus !== 'idle'}
-          title={isOtherUserOnline ? "Start video call" : "User is offline"}
-        >
-          <Video className="w-5 h-5 stroke-[2]" />
-        </button>
-        <button aria-label={t('a11y.more')} className="w-10 h-10 rounded-full flex items-center justify-center text-[#222222] hover:bg-[#F7F7F7] transition-colors focus:outline-none">
-          <MoreVertical className="w-5 h-5 stroke-[2]" />
-        </button>
-      </div>
-    </div>
+      <button type="button" onClick={onCall} disabled={!canCall} title={online ? C.call : C.callOff} aria-label={C.call} className={round}><Video className="h-5 w-5" /></button>
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label={t('chat.more')} className={round}><MoreHorizontal className="h-5 w-5" /></DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="z-[80]">
+          {place?._id && <DropdownMenuItem asChild><Link href={listingHref(language, place)}><Home className="mr-2 h-4 w-4" />{t('chat.view_listing')}</Link></DropdownMenuItem>}
+          {other?._id && <DropdownMenuItem onClick={() => setAsk('block')}><Ban className="mr-2 h-4 w-4" />{C.block}</DropdownMenuItem>}
+          <DropdownMenuItem onClick={() => setAsk('delete')} className="text-destructive"><Trash2 className="mr-2 h-4 w-4" />{t('chat.delete_conv')}</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Confirm open={ask === 'block'} onClose={() => setAsk(null)} title={C.blockTitle(name)} body={C.blockBody} yes={C.block} danger onYes={block} />
+      <Confirm open={ask === 'delete'} onClose={() => setAsk(null)} title={t('chat.delete_conv_title')} body={t('chat.delete_conv_body')} yes={t('chat.delete')} danger onYes={remove} />
+    </header>
   );
 }

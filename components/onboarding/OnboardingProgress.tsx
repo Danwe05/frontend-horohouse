@@ -4,7 +4,7 @@ import React from 'react';
 import { useOnboarding } from '@/contexts/OnboardingContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
-import { Check } from 'lucide-react';
+import { Check } from '@/components/icons';
 import { cn } from '@/lib/utils';
 
 export function OnboardingProgress() {
@@ -51,10 +51,10 @@ export function OnboardingProgress() {
       <div className="relative flex items-center justify-between mt-2">
         
         {/* Background line */}
-        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-[#EBEBEB] z-0 overflow-hidden">
+        <div className="absolute left-0 top-1/2 -translate-y-1/2 w-full h-1 bg-line z-0 overflow-hidden">
           {/* Active line */}
           <motion.div
-            className="h-full bg-[#222222]"
+            className="h-full bg-ink"
             initial={{ width: 0 }}
             animate={{ width: `${progress}%` }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -77,7 +77,7 @@ export function OnboardingProgress() {
                 }}
                 className={cn(
                   "w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center border-[2px] transition-colors duration-300",
-                  isActive || isCompleted ? "text-white" : "text-[#717171]"
+                  isActive || isCompleted ? "text-white" : "text-ink-muted"
                 )}
               >
                 {isCompleted ? (
@@ -93,7 +93,7 @@ export function OnboardingProgress() {
               <div className="absolute top-12 w-32 text-center hidden sm:block">
                 <span className={cn(
                   "text-[13px] font-semibold transition-colors duration-300",
-                  isActive ? "text-[#222222]" : isCompleted ? "text-[#222222]" : "text-[#717171]"
+                  isActive ? "text-ink" : isCompleted ? "text-ink" : "text-ink-muted"
                 )}>
                   {getStepTitle(stepNumber)}
                 </span>
