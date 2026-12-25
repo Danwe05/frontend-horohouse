@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import { AlertCircle, Star, X } from '@/components/icons';
 import { useRouter } from 'next/navigation';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAppText } from '@/lib/app-text';
 import { sized } from '@/lib/img';
@@ -43,7 +44,7 @@ export function PlaceHead({ property: p }: { property: any }) {
   const photo = (p.images ?? []).find((i: any) => i.isMain)?.url ?? p.images?.[0]?.url;
   return (
     <div className="flex items-center gap-4 p-5">
-      <span className="flex h-[92px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-alt">{photo ? <img src={sized(photo, 240)} alt="" className="h-full w-full object-cover" /> : <Art name="house" size={60} />}</span>
+      <span className="flex h-[92px] w-[92px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-surface-alt">{photo ? <img src={sized(photo, 240)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="house" size={60} className="text-ink-faint" />}</span>
       <div className="min-w-0">
         <p className="line-clamp-2 text-[17px] font-semibold leading-snug">{capital(p.title)}</p>
         <p className="mt-1 truncate text-[14px] text-ink-muted">{placeLine(p)}</p>
@@ -83,7 +84,7 @@ export function Block({ title, sub, children }: { title?: string; sub?: string; 
 export function ArtRow({ art, title, body, action, size = 48 }: { art: ArtName; title: string; body?: string; action?: ReactNode; size?: number }) {
   return (
     <div className="flex items-center gap-4 py-3">
-      <Art name={art} size={size} />
+      <ArtIcon name={art} size={size} />
       <div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">{title}</p>{body && <p className="mt-0.5 text-[14px] leading-5 text-ink-muted">{body}</p>}</div>
       {action}
     </div>
@@ -91,7 +92,7 @@ export function ArtRow({ art, title, body, action, size = 48 }: { art: ArtName; 
 }
 
 export function Banner({ art, children, action }: { art: ArtName; children: ReactNode; action?: ReactNode }) {
-  return <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-surface-alt px-5 py-4 text-[15px] leading-6"><Art name={art} size={40} /><div className="flex-1">{children}</div>{action}</div>;
+  return <div className="mt-4 flex items-center gap-4 rounded-[20px] bg-surface-alt px-5 py-4 text-[15px] leading-6"><ArtIcon name={art} size={40} /><div className="flex-1">{children}</div>{action}</div>;
 }
 
 export function Notice({ children, className }: { children: ReactNode; className?: string }) {

@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { ChevronRight, ExternalLink, MapPin, Search } from '@/components/icons';
 import { blackBtn, Empty, quietBtn, smallBtn } from '@/components/account/ui';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Sheet } from '@/components/brand/Sheet';
 import ListingRow, { toRowCard, type RowCard } from '@/components/home/ListingRow';
@@ -132,7 +133,7 @@ function Landing({ pill, onPick, onOpen }: { pill: ReactNode; onPick: (p: Place)
         <h1 className="mx-auto max-w-[680px] text-[30px] font-bold leading-[1.12] tracking-[-0.03em] md:text-[42px]">{t('campus.hero_title')}</h1>
         <ul className="mx-auto mt-8 grid max-w-[980px] gap-5 text-left sm:grid-cols-3">
           {trust.map((x) => (
-            <li key={x.title} className="flex items-center gap-3.5"><Art name={x.art} size={52} /><span><span className="block text-[15px] font-semibold">{x.title}</span><span className="block text-[14px] leading-5 text-ink-muted">{x.sub}</span></span></li>
+            <li key={x.title} className="flex items-center gap-3.5"><ArtIcon name={x.art} size={52} /><span><span className="block text-[15px] font-semibold">{x.title}</span><span className="block text-[14px] leading-5 text-ink-muted">{x.sub}</span></span></li>
           ))}
         </ul>
       </div>
@@ -140,7 +141,7 @@ function Landing({ pill, onPick, onOpen }: { pill: ReactNode; onPick: (p: Place)
       {step && (
         <div className={cn(wrap, 'pt-8')}>
           <Link href={`/${lang}/account/student`} className="mx-auto flex max-w-[980px] items-center gap-4 rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card">
-            <Art name="idcard" size={52} />
+            <ArtIcon name="idcard" size={52} />
             <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{step.title}</span><span className="block text-[14px] text-ink-muted">{step.sub}</span></span>
             <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" />
           </Link>
@@ -153,7 +154,7 @@ function Landing({ pill, onPick, onOpen }: { pill: ReactNode; onPick: (p: Place)
           seeAllHref={saved ? `/students?campus=${saved.id}` : undefined}
           empty={(
             <button type="button" onClick={onOpen} className="flex w-full items-center gap-4 rounded-[24px] bg-surface-alt p-5 text-left transition-colors hover:bg-surface-hover">
-              <Art name="cap" size={56} />
+              <ArtIcon name="cap" size={56} />
               <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{saved ? t('campus.empty', { campus: saved.short }) : t('campus.pick_school_title')}</span><span className="block text-[14px] text-ink-muted">{saved ? t('campus.pick_other_sub') : t('campus.pick_school_sub')}</span></span>
               <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" />
             </button>
@@ -170,7 +171,7 @@ function Landing({ pill, onPick, onOpen }: { pill: ReactNode; onPick: (p: Place)
             return (
               <li key={c}>
                 <button type="button" onClick={() => onPick({ city: c })} className="group relative block aspect-square w-full overflow-hidden rounded-[20px] bg-surface-hover">
-                  {photo ? <img src={photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center pb-6"><Art name="school" size={76} /></span>}
+                  {photo ? <img src={photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center pb-6"><ArtIcon name="school" size={76} /></span>}
                   <span className={cn('absolute inset-x-0 bottom-0 px-3 pb-3 pt-10 text-left text-[15px] font-semibold', photo && 'bg-gradient-to-t from-black/70 to-transparent text-white')}>{c}</span>
                 </button>
               </li>
@@ -184,7 +185,7 @@ function Landing({ pill, onPick, onOpen }: { pill: ReactNode; onPick: (p: Place)
         <ul className="grid grid-cols-3 gap-3 md:gap-4 lg:grid-cols-6">
           {more.map((x) => (
             <li key={x.to}>
-              <Link href={`/${lang}${x.to}`} className="flex h-full flex-col items-center gap-2 rounded-[24px] border border-line px-2 py-5 text-center text-[14px] font-semibold leading-5 transition-shadow hover:shadow-card"><Art name={x.art} size={64} />{x.label}</Link>
+              <Link href={`/${lang}${x.to}`} className="flex h-full flex-col items-center gap-2 rounded-[24px] border border-line px-2 py-5 text-center text-[14px] font-semibold leading-5 transition-shadow hover:shadow-card"><ArtIcon name={x.art} size={64} />{x.label}</Link>
             </li>
           ))}
         </ul>
@@ -305,7 +306,7 @@ function Results({ campusId, city, pill }: { campusId: string | null; city: stri
             )
           ) : (
             <>
-              <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5 2xl:grid-cols-6">
+              <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
                 {items ? items.map((c) => <PropertyCard key={c.id} card={c} />) : Array.from({ length: 10 }, (_, i) => <PropertyCardSkeleton key={i} />)}
               </div>
               {items && items.length < total && (

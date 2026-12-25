@@ -6,7 +6,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Check, ChevronDown, Copy, Lock, Phone } from '@/components/icons';
 import { blackBtn, Empty, field, quietBtn, Skeleton, smallBtn } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { confirmAction } from '@/components/feedback/confirm';
@@ -220,14 +221,14 @@ export default function HostPlans() {
     [t('plans.c_support'), (x) => t(x.support === 'dedicated' ? 'plans.c_dedicated' : x.support === 'priority' ? 'plans.c_priority' : 'plans.c_standard')],
     [t('plans.c_payout'), (x) => `${x.payoutHoldHours} h`],
   ];
-  const offerHead = (art: ArtName, title: string, body: string) => <><Art name={art} size={56} /><h3 className="mt-3 text-[18px] font-bold leading-snug tracking-[-0.01em]">{title}</h3><p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{body}</p></>;
+  const offerHead = (art: ArtName, title: string, body: string) => <><ArtIcon name={art} size={56} /><h3 className="mt-3 text-[18px] font-bold leading-snug tracking-[-0.01em]">{title}</h3><p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{body}</p></>;
 
   return (
     <DashPage title={T.title} sub={T.sub}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <section className="rounded-[24px] border border-line p-6">
           <div className="flex items-center gap-4">
-            <Art name="trophy" size={64} />
+            <ArtIcon name="trophy" size={64} />
             <div className="min-w-0 flex-1"><p className="text-[14px] text-ink-muted">{T.yourPlan}</p><p className="text-[28px] font-bold leading-tight tracking-[-0.02em]">{planName(data.plan, T)}</p></div>
             {sub && T.kind[data.kind] && <span className={cn('rounded-full px-3 py-1.5 text-[13px] font-semibold', data.kind === 'paid' ? 'bg-[#EAF6EE] text-[#0B7A37]' : 'bg-surface-hover')}>{T.kind[data.kind]}</span>}
           </div>

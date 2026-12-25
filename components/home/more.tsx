@@ -3,7 +3,8 @@
 // What sits between the home page's listing rows: towns, kinds of homes, and the student shortcuts.
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useLanguage } from '@/contexts/LanguageContext';
 import apiClient from '@/lib/api';
 import { useAppText } from '@/lib/app-text';
@@ -87,7 +88,7 @@ export function ByType({ mode }: { mode: 'short_term' | 'rent' }) {
           {TYPES[mode].map(([type, art]) => (
             <li key={type} className="snap-start">
               <Link href={getLocalizedHref(`/${mode === 'rent' ? 'rent' : 'stays'}/${type}`, language)} className="flex h-full flex-col items-center gap-2 rounded-[22px] bg-surface-alt px-2 py-5 text-center text-[14px] font-semibold text-ink transition-colors hover:bg-surface-hover">
-                <Art name={art} size={56} />{t(`property_types.${type}`)}
+                <ArtIcon name={art} size={56} />{t(`property_types.${type}`)}
               </Link>
             </li>
           ))}
@@ -114,7 +115,7 @@ export function StudentLinks() {
           return (
             <li key={l.to} className="snap-start">
               <Link href={getLocalizedHref(l.to, language)} className="flex h-full items-center gap-4 rounded-[24px] bg-surface-alt p-5 transition-colors hover:bg-surface-hover">
-                <Art name={l.art} size={60} /><span><span className="block text-[16px] font-semibold text-ink">{title}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{sub}</span></span>
+                <ArtIcon name={l.art} size={60} /><span><span className="block text-[16px] font-semibold text-ink">{title}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{sub}</span></span>
               </Link>
             </li>
           );

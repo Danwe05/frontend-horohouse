@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight, Plus } from '@/components/icons';
 import { blackBtn, Empty, LoginFirst, Skeleton, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { LEASE_COLOR, LEASE_TEXT } from '@/components/leases/words';
 import { useAppText } from '@/lib/app-text';
@@ -59,7 +59,7 @@ export default function LeasesPage() {
                     return (
                       <li key={l._id}>
                         <Link href={`/dashboard/leases/${l._id}`} className="flex h-full items-center gap-4 rounded-[24px] border border-line p-4 transition-shadow hover:shadow-card">
-                          {photo ? <img src={sized(photo, 220)} alt="" className="h-[92px] w-[92px] shrink-0 rounded-[18px] object-cover" /> : <span className="flex h-[92px] w-[92px] shrink-0 items-center justify-center rounded-[18px] bg-surface-alt"><Art name="house" size={52} /></span>}
+                          {photo ? <img src={sized(photo, 220)} alt="" className="h-[92px] w-[92px] shrink-0 rounded-[18px] object-cover" /> : <span className="flex h-[92px] w-[92px] shrink-0 items-center justify-center rounded-[18px] bg-surface-alt"><ArtIcon name="house" size={52} className="text-ink-faint" /></span>}
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[17px] font-bold tracking-[-0.01em]">{p?.title ?? t('leases.listing_fallback')}</span>
                             <span className="block truncate text-[14px] text-ink-muted">{side === 'landlord' ? l.tenants.map((x) => x.tenantName).join(', ') : `${xaf(me?.rentShare ?? l.monthlyRent, locale)} / ${t('leases.month')}`}</span>

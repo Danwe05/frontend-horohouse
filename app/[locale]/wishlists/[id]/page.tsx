@@ -108,7 +108,7 @@ export default function WishlistPage() {
             <Link href={`/${locale}/properties`} className="inline-flex mt-6 h-12 px-6 items-center rounded-full border border-ink font-semibold text-ink hover:bg-surface-alt">{T.explore}</Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
             {list.properties.map((p) => {
               const pid = String(p?._id ?? p?.id);
               return (

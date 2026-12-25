@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { AdminShell, Tabs, useTeamAccess } from '@/components/admin/AdminShell';
 import { Body, Contact, Facts, More, Tag, askForm, black, card, red, soft, usePages, useTx, type Tone } from '@/components/admin/kit';
 import { reasonName, roleName } from '@/components/admin/words';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Face } from '@/components/dashboard/home/parts';
 import { done } from '@/components/feedback/notify';
 import { apiClient } from '@/lib/api';
@@ -70,7 +70,7 @@ export default function AdminReportsPage() {
             const about = (
               <>
                 {person ? <Face name={person.name ?? '?'} photo={person.profilePicture} size={56} />
-                  : photo ? <img src={sized(photo, 160)} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white"><Art name="house" size={40} /></span>}
+                  : photo ? <img src={sized(photo, 160)} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white"><ArtIcon name="house" size={40} className="text-ink-faint" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[16px] font-semibold">{person ? person.name ?? person.email ?? '–' : home ? home.title : tx('This listing no longer exists', 'Cette annonce n’existe plus')}</span>
                   <span className="block truncate text-[14px] text-ink-muted">{person ? roleName(person.role, tx) : [home?.city, hidden && tx('hidden', 'masquée')].filter(Boolean).join(' · ')}{person?.isActive === false && ` · ${tx('suspended', 'suspendu')}`}</span>

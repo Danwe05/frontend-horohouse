@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Flag, Heart, Phone, Share2, Star } from '@/components/icons';
 import { toast } from 'sonner';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import HallBookingPanel from '@/components/halls/HallBookingPanel';
 import PropertyGallery from '@/components/property/details/PropertyGallery';
 import ScheduleTourModal from '@/components/property/details/ScheduleTourModal';
@@ -31,7 +31,7 @@ import ListingReviews, { Stars, isFavourite, useReviewSummary } from './ListingR
 import NearbyPlaces from './NearbyPlaces';
 import StayRooms from './StayRooms';
 import ThingsToKnow from './ThingsToKnow';
-import { Facts, Feature, Laurel, LineList, LongText, Person, Section } from './parts';
+import { Facts, Feature, LineList, LongText, Person, Section } from './parts';
 
 // The map library is large: loaded in the browser after the rest of the page
 const MapView = dynamic(() => import('../MapView'), { ssr: false, loading: () => <div className="h-full w-full animate-pulse bg-surface-hover" /> });
@@ -167,7 +167,7 @@ export default function ListingView({ property: p, trail = [] }: { property: any
                 {summary.count > 0 ? (
                   <a href="#reviews" className="mx-auto mt-6 flex max-w-[460px] items-center justify-center divide-x divide-line-strong">
                     <span className="flex flex-1 flex-col items-center gap-1"><b className="text-[18px]">{summary.average.toLocaleString(locale, { maximumFractionDigits: 2 })}</b><Stars value={summary.average} size={11} /></span>
-                    {favourite && <span className="flex flex-1 items-center justify-center gap-1 px-3"><Laurel size={34} /><b className="text-[14px] leading-tight">{t('property_details.guest_favorite')}</b><Laurel size={34} flip /></span>}
+                    {favourite && <span className="flex flex-1 items-center justify-center gap-2 px-3"><ArtIcon name="laurel" size={34} /><b className="text-[14px] leading-tight">{t('property_details.guest_favorite')}</b></span>}
                     <span className="flex flex-1 flex-col items-center"><b className="text-[18px]">{summary.count}</b><span className="text-[12px] text-ink-muted underline underline-offset-2">{t('property_details.reviews_word', { count: summary.count })}</span></span>
                   </a>
                 ) : (
@@ -177,8 +177,8 @@ export default function ListingView({ property: p, trail = [] }: { property: any
 
               {(drop || offer) && (
                 <div className="space-y-3 border-b border-line py-6">
-                  {drop && <div className="flex items-center gap-4 rounded-[20px] bg-surface-alt px-5 py-4"><Art name="tag" size={40} /><p className="text-[15px]"><b className="block text-[16px]">{t('property_details.price_drop')}</b><span className="text-ink-muted line-through">{formatMoney(drop.was)}</span> <b>{formatMoney(n(p.price))}</b> · {t('property_details.save_percent', { percent: drop.percent })}</p></div>}
-                  {offer && <div className="flex items-center gap-4 rounded-[20px] bg-surface-alt px-5 py-4"><Art name="tag" size={40} /><p className="text-[15px] font-semibold">{t('property_details.stay_offer', offer)}</p></div>}
+                  {drop && <div className="flex items-center gap-4 rounded-[20px] bg-surface-alt px-5 py-4"><ArtIcon name="tag" size={40} /><p className="text-[15px]"><b className="block text-[16px]">{t('property_details.price_drop')}</b><span className="text-ink-muted line-through">{formatMoney(drop.was)}</span> <b>{formatMoney(n(p.price))}</b> · {t('property_details.save_percent', { percent: drop.percent })}</p></div>}
+                  {offer && <div className="flex items-center gap-4 rounded-[20px] bg-surface-alt px-5 py-4"><ArtIcon name="tag" size={40} /><p className="text-[15px] font-semibold">{t('property_details.stay_offer', offer)}</p></div>}
                 </div>
               )}
 
@@ -218,7 +218,7 @@ export default function ListingView({ property: p, trail = [] }: { property: any
               )}
               {rent && (
                 <Section>
-                  <div className="flex items-center gap-4"><Art name="calendar" size={52} /><div><h2 className="text-[22px] font-bold tracking-[-0.02em]">{t('viewings.section_title')}</h2><p className="mt-1 text-[15px] text-ink-muted">{t('viewings.section_sub_rent')}</p></div></div>
+                  <div className="flex items-center gap-4"><ArtIcon name="calendar" size={52} /><div><h2 className="text-[22px] font-bold tracking-[-0.02em]">{t('viewings.section_title')}</h2><p className="mt-1 text-[15px] text-ink-muted">{t('viewings.section_sub_rent')}</p></div></div>
                   <div className="mt-5 flex flex-col gap-3 sm:flex-row">
                     <button type="button" onClick={() => (isAuthenticated ? setVisit(true) : login())} className={`${primaryBtn} sm:!w-auto`}>{t('viewings.book_cta_short')}</button>
                     {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={`${softBtn} !bg-[#25D366] !text-white sm:!w-auto`}>{T.whatsapp}</a>}
@@ -247,7 +247,7 @@ export default function ListingView({ property: p, trail = [] }: { property: any
           {stay && (
             <button type="button" onClick={() => setSheet('dates')} className="flex w-full items-center justify-between gap-4 border-b border-line py-7 text-left">
               <span><b className="block text-[20px] font-bold tracking-[-0.02em]">{t('property_details.availability_section')}</b><span className="mt-1 block text-[15px] text-ink-muted">{dates.end ? rangeText(dates, locale) : t('property_details.add_dates_hint')}</span></span>
-              <Art name="calendar" size={44} />
+              <ArtIcon name="calendar" size={44} />
             </button>
           )}
           {stay && <ThingsToKnow property={p} />}

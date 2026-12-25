@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { blackBtn, quietBtn } from '@/components/account/ui';
 import { AdminShell, Tabs, useTeamAccess } from '@/components/admin/AdminShell';
 import { Act, Body, Contact, Facts, More, SearchBox, Tag, askForm, black, red, soft, usePages, useSlow, useTx, type Tone } from '@/components/admin/kit';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { confirmAction } from '@/components/feedback/confirm';
 import { done, failed } from '@/components/feedback/notify';
@@ -122,7 +122,7 @@ export default function AdminListingsPage() {
               <article key={x._id} className="relative min-w-0">
                 <button type="button" onClick={() => { setOpen(x); setShow(true); }} className="block w-full text-left">
                   <span className={cn('block aspect-square overflow-hidden rounded-[20px] bg-line', on && 'ring-2 ring-ink ring-offset-2')}>
-                    {c.images[0] ? <img src={sized(c.images[0], 600)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center bg-surface-alt"><Art name="house" size={72} /></span>}
+                    {c.images[0] ? <img src={sized(c.images[0], 600)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center bg-surface-alt"><ArtIcon name="house" size={72} className="text-ink-faint" /></span>}
                   </span>
                   <span className="mt-2.5 block truncate text-[14px] font-bold">{x.title}</span>
                   <span className="block truncate text-[13px] text-ink-muted">{[kind(x.type), x.city].filter(Boolean).join(' · ')}</span>

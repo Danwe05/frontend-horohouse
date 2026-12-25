@@ -1,6 +1,6 @@
 'use client';
 
-// The app's sign-in look on the website: one white card, a 3D illustration, soft pill fields, an
+// The app's sign-in look on the website: one white card, an icon (3D for success and error), soft pill fields, an
 // outlined Google button and a black main button. Blue stays in the logo.
 import { Loader } from '@/components/brand/Loader';
 import { forwardRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
@@ -8,12 +8,13 @@ import Link from 'next/link';
 import { AlertCircle, ArrowLeft, Eye, EyeOff, Globe } from '@/components/icons';
 import LanguageCurrencyModal from '@/components/layout/LanguageCurrencyModal';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useAppText } from '@/lib/app-text';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 
-export function AuthShell({ title, subtitle, art, onBack, steps, children }: {
-  title: string; subtitle?: string; art?: ArtName; onBack?: () => void; steps?: { current: number; total: number }; children: ReactNode;
+export function AuthShell({ title, subtitle, art, scene, onBack, steps, children }: {
+  title: string; subtitle?: string; art?: ArtName; /** a success or error screen: the 3D illustration instead of the icon */ scene?: boolean; onBack?: () => void; steps?: { current: number; total: number }; children: ReactNode;
 }) {
   const { t, lang } = useAppText();
   const { language } = useLanguage();
@@ -44,7 +45,7 @@ export function AuthShell({ title, subtitle, art, onBack, steps, children }: {
             </div>
           )}
           <div className="mb-7 flex flex-col items-center text-center">
-            {art && <Art name={art} size={92} priority className="mb-4" />}
+            {art && (scene ? <Art name={art} size={92} priority className="mb-4" /> : <ArtIcon name={art} size={92} className="mb-4" />)}
             <h1 className="text-[28px] font-extrabold leading-tight tracking-tight text-ink md:text-[32px]">{title}</h1>
             {subtitle && <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{subtitle}</p>}
           </div>

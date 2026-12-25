@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { List, LinkItem, Skeleton } from '@/components/account/ui';
 import type { ArtName } from '@/components/brand/Art';
+import type { IconName } from '@/components/brand/ArtIcon';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCurrency } from '@/hooks/useCurrency';
 import apiClient from '@/lib/api';
@@ -137,9 +138,9 @@ export default function EarnerHome({ role }: { role: 'host' | 'landlord' | 'agen
   const emptyText = { today: t('today.empty_today'), staying: t('today.empty_staying'), upcoming: t('today.empty_upcoming') }[filter];
   const eventDay = (d: string) => (d === todayKey() ? t('today.event_today') : d === tomorrowKey() ? t('today.event_tomorrow') : hallDate(d, lang));
 
-  const tiles: { art: ArtName; label: string; value: string; href?: string }[] = pro
+  const tiles: { art: IconName; label: string; value: string; href?: string }[] = pro
     ? [
-      ...(numbers ? [{ art: 'house' as const, label: T.activeListings, value: String(numbers.activeListings), href: '/dashboard/property' }, { art: 'phone' as const, label: `${t('insights.views')} · ${t('insights.last_30')}`, value: Number(numbers.views30).toLocaleString(locale) }] : []),
+      ...(numbers ? [{ art: 'house' as const, label: T.activeListings, value: String(numbers.activeListings), href: '/dashboard/property' }, { art: 'eye' as const, label: `${t('insights.views')} · ${t('insights.last_30')}`, value: Number(numbers.views30).toLocaleString(locale) }] : []),
       ...(role === 'agent' && viewings ? [{ art: 'calendar' as const, label: T.nextViewings, value: String(v.upcoming.length), href: '/dashboard/appointments' }] : []),
       ...(role === 'agent' && leads ? [{ art: 'people' as const, label: T.newLeads, value: String(leads.new ?? 0), href: '/dashboard/leads' }] : []),
       ...(role === 'landlord' && leases ? [{ art: 'key' as const, label: T.activeLeases, value: String(active.length), href: '/dashboard/leases' }, { art: 'coins' as const, label: T.rent, value: formatMoney(active.reduce((s, l) => s + (Number(l.monthlyRent) || 0), 0)) }] : []),
@@ -148,7 +149,7 @@ export default function EarnerHome({ role }: { role: 'host' | 'landlord' | 'agen
       { art: 'coins', label: t('insights.earnings'), value: formatMoney(numbers.earnings30), href: '/dashboard/earnings' },
       { art: 'calendar', label: t('insights.bookings'), value: String(numbers.bookings30), href: '/dashboard/host/bookings' },
       { art: 'bed', label: t('insights.occupancy'), value: `${numbers.occupancy30}%` },
-      { art: 'phone', label: t('insights.views'), value: Number(numbers.views30).toLocaleString(locale) },
+      { art: 'eye', label: t('insights.views'), value: Number(numbers.views30).toLocaleString(locale) },
     ] : [];
 
   return (

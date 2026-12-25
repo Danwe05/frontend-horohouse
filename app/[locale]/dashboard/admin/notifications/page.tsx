@@ -1,8 +1,9 @@
 'use client';
 
 // Send a push and/or email to everyone, a kind of account, or chosen people.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { SentMessages } from '@/components/admin/SentMessages';
 import { SearchBox, area, askForm, card, field, useLoad, useSlow, useTx } from '@/components/admin/kit';
 import { ROLES, rolesName } from '@/components/admin/words';
 import { blackBtn } from '@/components/account/ui';
@@ -11,7 +12,7 @@ import { Chips } from '@/components/dashboard/DashPage';
 import { done } from '@/components/feedback/notify';
 import { Bell, X } from '@/components/icons';
 import { Select } from '@/components/ui/controls';
-import { adminExtra } from '@/lib/adminExtra';
+import { adminExtra, type SentMessage } from '@/lib/adminExtra';
 import { cn } from '@/lib/utils';
 
 type Picked = { _id: string; name?: string; email?: string; phoneNumber?: string; profilePicture?: string };
@@ -20,7 +21,7 @@ type Channel = 'push' | 'email' | 'both';
 const label = 'mb-2 block text-[14px] font-semibold';
 
 export default function AdminNotificationsPage() {
-  const { tx } = useTx();
+  const { tx, locale } = useTx();
   const [target, setTarget] = useState<Target>('all');
   const [role, setRole] = useState<string>('host');
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -38,19 +39,42 @@ export default function AdminNotificationsPage() {
   }, asking ? slow : '');
   const shown = asking ? (found.data ?? []).filter((f) => !picked.some((p) => p._id === f._id)) : [];
 
+  // Who it would reach, before sending
+  const to = { target, role: target === 'role' ? role : undefined, userIds: target === 'users' ? picked.map((p) => p._id) : undefined };
+  const toKey = JSON.stringify(to);
+  const reach = useLoad(async () => (target === 'users' && !picked.length ? { people: 0, phones: 0, emails: 0 } : adminExtra.audience(to)), toKey);
+  const n = (x: number) => x.toLocaleString(locale);
+  const phones = (x: number) => tx(`${n(x)} ${x === 1 ? 'phone' : 'phones'}`, `${n(x)} téléphone${x > 1 ? 's' : ''}`);
+  const emails = (x: number) => tx(`${n(x)} ${x === 1 ? 'email address' : 'email addresses'}`, `${n(x)} adresse${x > 1 ? 's' : ''} e-mail`);
+  const r = reach.data;
+  const reached = !r ? '' : channel === 'push' ? phones(r.phones) : channel === 'email' ? emails(r.emails) : `${phones(r.phones)} ${tx('and', 'et')} ${emails(r.emails)}`;
+
+  // The last messages, followed while one is going out
+  const [sent, setSent] = useState<SentMessage[]>([]);
+  const alive = useRef(true);
+  const refresh = () => adminExtra.sentMessages().then((x) => { if (alive.current) setSent(x); }).catch(() => undefined);
+  const moving = sent.some((m) => m.status === 'sending') ? 3000 : sent.some((m) => m.status === 'waiting') ? 30_000 : 0;
+  useEffect(() => { alive.current = true; void refresh(); return () => { alive.current = false; }; }, []);
+  useEffect(() => { if (!moving) return; const h = setInterval(() => void refresh(), moving); return () => clearInterval(h); }, [moving]);
+  // One id per message: pressing Send again after a lost connection doesn't send it twice
+  const once = useRef({ of: '', id: '' });
+
   const path = link.trim();
   const badLink = !!path && !/^\/(?!\/)\S*$/.test(path);
   const ready = title.trim().length >= 2 && message.trim().length >= 2 && !badLink && (target !== 'users' || picked.length > 0);
   const who = target === 'all' ? tx('everyone', 'tout le monde') : target === 'role' ? tx(`all ${rolesName(role, tx).toLowerCase()}`, `tous les ${rolesName(role, tx).toLowerCase()}`) : tx(`${picked.length} ${picked.length === 1 ? 'person' : 'people'}`, `${picked.length} personne${picked.length > 1 ? 's' : ''}`);
   const send = () => askForm({
     title: tx(`Send to ${who}?`, `Envoyer à ${who} ?`), yes: tx('Send', 'Envoyer'), fields: [],
-    body: <><b className="text-ink">{title.trim()}</b><br />{message.trim()}<br /><br />{tx('It can’t be taken back once sent.', 'Impossible de l’annuler une fois envoyé.')}</>,
+    body: <><b className="text-ink">{title.trim()}</b><br />{message.trim()}<br /><br />{reached && <>{tx(`It will go to ${reached}.`, `Il partira vers ${reached}.`)} </>}{tx('It can’t be taken back once sent.', 'Impossible de l’annuler une fois envoyé.')}</>,
     run: async () => {
-      await adminExtra.sendNotification({
-        target, role: target === 'role' ? role : undefined, userIds: target === 'users' ? picked.map((p) => p._id) : undefined,
-        title: title.trim(), message: message.trim(), link: path || undefined, channel,
-      });
-      done('Sent', 'Envoyé');
+      const body = { ...to, title: title.trim(), message: message.trim(), link: path || undefined, channel };
+      const of = JSON.stringify(body);
+      if (once.current.of !== of) once.current = { of, id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}` };
+      const m = await adminExtra.sendNotification({ ...body, requestId: once.current.id });
+      once.current = { of: '', id: '' };
+      if (m?.already) done('This message was already on its way: it wasn’t sent twice', 'Ce message était déjà parti : il n’a pas été envoyé deux fois');
+      else done('It’s on its way', 'Le message part');
+      if (m?.id) setSent((old) => [m, ...old.filter((x) => x.id !== m.id)]);
       setTitle(''); setMessage(''); setLink(''); setPicked([]);
     },
   });
@@ -85,7 +109,13 @@ export default function AdminNotificationsPage() {
               </div>
             )}
           </div>
-          <div><p className={label}>{tx('How', 'Comment')}</p><Chips<Channel> value={channel} onChange={setChannel} items={[{ key: 'push', label: tx('On their phone', 'Sur le téléphone') }, { key: 'email', label: tx('By email', 'Par e-mail') }, { key: 'both', label: tx('Both', 'Les deux') }]} /></div>
+          <div><p className={label}>{tx('How', 'Comment')}</p><Chips<Channel> value={channel} onChange={setChannel} items={[{ key: 'push', label: tx('On their phone', 'Sur le téléphone') }, { key: 'email', label: tx('By email', 'Par e-mail') }, { key: 'both', label: tx('Both', 'Les deux') }]} />
+            {r && (target !== 'users' || picked.length > 0) && (
+              <div className="mt-3 rounded-[16px] bg-surface-hover px-4 py-3 text-[14px] leading-5" aria-live="polite">
+                <p className="font-semibold">{tx(`Reaches ${reached}`, `Touche ${reached}`)}</p>
+                {channel !== 'email' && r.phones < r.people && <p className="mt-1 text-ink-muted">{tx('A phone can only be reached if the person uses the app, is signed in and allowed notifications. Everyone also finds the message in their notifications.', 'Un téléphone n’est joignable que si la personne utilise l’app, est connectée et a autorisé les notifications. Chacun retrouve aussi le message dans ses notifications.')}</p>}
+              </div>
+            )}</div>
           <div><label htmlFor="n-title" className={label}>{tx('Title', 'Titre')}</label><input id="n-title" value={title} maxLength={100} onChange={(e) => setTitle(e.target.value)} className={field} /></div>
           <div><label htmlFor="n-text" className={label}>{tx('Message', 'Message')}</label><textarea id="n-text" value={message} maxLength={1000} rows={5} onChange={(e) => setMessage(e.target.value)} className={area} /></div>
           <div>
@@ -105,6 +135,7 @@ export default function AdminNotificationsPage() {
           </div>
         </aside>
       </div>
+      <SentMessages items={sent} onStopped={(m) => setSent((old) => old.map((x) => (x.id === m.id ? m : x)))} />
     </AdminShell>
   );
 }

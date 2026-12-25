@@ -1,8 +1,9 @@
 'use client';
 
-// Three short reasons to book here, each with one of the app's 3D illustrations.
+// Three short reasons to book here, each with an icon.
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 
 const ITEMS: { art: ArtName; en: [string, string]; fr: [string, string] }[] = [
   { art: 'shield', en: ['Checked listings', 'Look for the shield: our team has checked that listing.'], fr: ['Logements vérifiés', 'Repérez le bouclier : notre équipe a vérifié ce logement.'] },
@@ -20,7 +21,7 @@ export default function WhyHoroHouse() {
           const [title, body] = fr ? frText : en;
           return (
             <div key={art} className="flex items-start gap-4 rounded-3xl border border-line bg-white p-6">
-              <Art name={art} size={56} />
+              <ArtIcon name={art} size={56} />
               <div>
                 <h3 className="text-[16px] font-semibold text-ink">{title}</h3>
                 <p className="mt-1 text-[14px] leading-relaxed text-ink-muted">{body}</p>

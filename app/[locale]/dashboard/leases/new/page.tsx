@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, UserPlus, X } from '@/components/icons';
 import { blackBtn, Empty, field, Skeleton, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { done, failed } from '@/components/feedback/notify';
@@ -93,7 +93,7 @@ export default function NewLeasePage() {
                     const photo = typeof img === 'string' ? img : img?.url;
                     return (
                       <button key={p._id} type="button" role="radio" aria-checked={on} onClick={() => { setHome(p); if (!rent && Number(p.price) > 0) setRent(Math.round(Number(p.price))); }} className={cn('flex items-center gap-3 rounded-[20px] border p-3 text-left transition-colors', on ? 'border-ink ring-1 ring-ink' : 'border-line-strong hover:border-ink')}>
-                        {photo ? <img src={sized(photo, 140)} alt="" className="h-16 w-16 shrink-0 rounded-[14px] object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] bg-surface-alt"><Art name="house" size={36} /></span>}
+                        {photo ? <img src={sized(photo, 140)} alt="" className="h-16 w-16 shrink-0 rounded-[14px] object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[14px] bg-surface-alt"><ArtIcon name="house" size={36} className="text-ink-faint" /></span>}
                         <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{p.title}</span><span className="block truncate text-[14px] text-ink-muted">{[p.city, p.price ? xaf(p.price, locale) : ''].filter(Boolean).join(' · ')}</span></span>
                         {on && <Check className="mr-1 h-5 w-5 shrink-0" />}
                       </button>

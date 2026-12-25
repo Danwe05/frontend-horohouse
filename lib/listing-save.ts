@@ -1,6 +1,7 @@
 // Saves a listing: the listing, its photos, then its rooms. Every part already sent is remembered,
 // so trying again after a cut finishes what is missing instead of making a second listing.
 import apiClient from '@/lib/api';
+import { hallToDto, type HallForm } from '@/lib/hall-form';
 import { formToDto, roomToDto, studentDto, type ListingForm, type Photo, type RoomDraft } from '@/lib/listing-form';
 
 const pics = (p: any): any[] => (p?.property ?? p?.data ?? p)?.images ?? [];
@@ -40,18 +41,19 @@ export async function saveRoom(listingId: string, room: RoomDraft, before: Photo
   return { ...r, photos };
 }
 
-export interface Saved { id: string; approved: boolean; studentFailed: boolean }
-export async function saveListing(form: ListingForm, o: {
-  id?: string; /** Editing: the photos it had */ before: Photo[]; wasStudent: boolean; /** Not the first try */ again?: boolean; forHost?: string; /** Keeps what has been sent, for a retry */ report: (f: ListingForm, id: string) => void;
+interface Sending<F> {
+  id?: string; /** Editing: the photos it had */ before: Photo[]; /** Not the first try */ again?: boolean; forHost?: string; /** Keeps what has been sent, for a retry */ report: (f: F, id: string) => void;
   step: (what: 'listing' | 'photos' | 'rooms', done?: number, total?: number) => void;
-}): Promise<Saved> {
+}
+/** The listing itself, then its photos in their order */
+async function savePart<F extends { photos: Photo[] }>(form: F, dto: (creating: boolean) => Record<string, any>, o: Sending<F>): Promise<{ f: F; id: string; approved: boolean }> {
   let f = form; let id = o.id ?? ''; let approved = false;
   o.step('listing');
   if (id) {
-    const r: any = await apiClient.updateProperty(id, formToDto(f, false));
+    const r: any = await apiClient.updateProperty(id, dto(false));
     approved = String((r?.property ?? r)?.approvalStatus ?? '') === 'approved';
   } else {
-    const r: any = await apiClient.createProperty({ ...formToDto(f, true), ...(o.forHost && { onBehalfOf: o.forHost }) });
+    const r: any = await apiClient.createProperty({ ...dto(true), ...(o.forHost && { onBehalfOf: o.forHost }) });
     id = idOf(r);
     if (!id) throw new Error('listing');
     approved = String((r?.property ?? r)?.approvalStatus ?? '') === 'approved';
@@ -69,6 +71,21 @@ export async function saveListing(form: ListingForm, o: {
   // New photos land after the old ones; on a second try we can't be sure, so the order is always sent
   const landed = [...had, ...want.filter((x) => !had.includes(x))];
   if (want.length > 1 && want.every((x) => x && x !== 'sent') && (o.again || landed.join() !== want.join())) await apiClient.updateProperty(id, { images: want.map((publicId) => ({ publicId })) });
+  return { f, id, approved };
+}
+/** Set up for a host: they get a notification and an email to check and publish it */
+const tellHost = (id: string) => apiClient.request({ method: 'POST', url: `/admin/hosts/listings/${id}/send`, data: {} }).catch(() => undefined);
+
+export async function saveHall(form: HallForm, o: Sending<HallForm>): Promise<{ id: string; approved: boolean }> {
+  const { id, approved } = await savePart(form, () => hallToDto(form), o);
+  if (o.forHost) await tellHost(id);
+  return { id, approved };
+}
+
+export interface Saved { id: string; approved: boolean; studentFailed: boolean }
+export async function saveListing(form: ListingForm, o: Sending<ListingForm> & { wasStudent: boolean }): Promise<Saved> {
+  const part = await savePart(form, (creating) => formToDto(form, creating), o);
+  const { id, approved } = part; let f = part.f;
 
   for (let i = 0; i < f.rooms.length; i++) {
     o.step('rooms', i, f.rooms.length);
@@ -84,7 +101,6 @@ export async function saveListing(form: ListingForm, o: {
       else if (o.wasStudent) await apiClient.removeStudentPropertyEnrollment(id);
     } catch { studentFailed = true; }
   }
-  // Set up for a host: they get a notification and an email to check and publish it
-  if (o.forHost) await apiClient.request({ method: 'POST', url: `/admin/hosts/listings/${id}/send`, data: {} }).catch(() => undefined);
+  if (o.forHost) await tellHost(id);
   return { id, approved, studentFailed };
 }

@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { BarChart3, CalendarDays, Edit, Eye, EyeOff, MoreHorizontal, Plus, Search, Trash2, Zap, type AppIcon } from '@/components/icons';
 import { blackBtn, Empty, LoginFirst, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Chips, DashPage } from '@/components/dashboard/DashPage';
 import { confirmAction } from '@/components/feedback/confirm';
@@ -163,7 +163,7 @@ export default function ListingsPage() {
                         <li key={id} className="py-5 first:pt-0">
                           <div className="flex gap-4 sm:items-center sm:gap-5">
                             <Link href={`/dashboard/property/edit/${id}`} aria-label={`${T.edit} : ${p.title || T.noTitle}`} className="relative h-[92px] w-[92px] shrink-0 overflow-hidden rounded-[18px] bg-surface-alt sm:h-[104px] sm:w-[132px]">
-                              {photo ? <img src={sized(photo, 300)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><Art name="house" size={56} /></span>}
+                              {photo ? <img src={sized(photo, 300)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><ArtIcon name="house" size={56} className="text-ink-faint" /></span>}
                             </Link>
                             <div className="min-w-0 flex-1">
                               <span className={cn('inline-block rounded-full px-2.5 py-1 text-[12px] font-semibold', TONE[state])}>{T.tabs[state]}</span>

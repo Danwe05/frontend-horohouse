@@ -3,7 +3,7 @@
 // The app's command centre: what waits for the admin, the key numbers, and every tool.
 import { useEffect, useState } from 'react';
 import { LinkItem, List } from '@/components/account/ui';
-import type { ArtName } from '@/components/brand/Art';
+import type { IconName } from '@/components/brand/ArtIcon';
 import { useTeamAccess, type TeamArea } from '@/components/admin/AdminShell';
 import { useCurrency } from '@/hooks/useCurrency';
 import apiClient from '@/lib/api';
@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import ListingsMap from '@/components/admin/map/ListingsMap';
 import { Section, Tile } from './parts';
 
-type Row = { art: ArtName; title: string; sub: string; href: string; area?: TeamArea };
+type Row = { art: IconName; title: string; sub: string; href: string; area?: TeamArea };
 
 export default function AdminHome() {
   const { t, lang, locale } = useAppText();
@@ -38,7 +38,7 @@ export default function AdminHome() {
 
   const cases: Row[] = [
     { art: 'shield', title: t('booking_issues.admin_title'), sub: t('booking_issues.admin_desc'), href: '/dashboard/admin/issues', area: 'issues' },
-    { art: 'target', title: t('report_listing.admin_title'), sub: t('report_listing.admin_desc'), href: '/dashboard/admin/reports' },
+    { art: 'flag', title: t('report_listing.admin_title'), sub: t('report_listing.admin_desc'), href: '/dashboard/admin/reports' },
     { art: 'cap', title: t('admin_students.title'), sub: t('admin_students.desc'), href: '/dashboard/admin/students' },
     { art: 'trophy', title: t('admin_scholarships.title'), sub: t('admin_scholarships.desc'), href: '/dashboard/admin/scholarships', area: 'content' },
     { art: 'gift', title: t('admin_ess.title'), sub: t('admin_ess.desc'), href: '/dashboard/admin/essentials', area: 'essentials' },

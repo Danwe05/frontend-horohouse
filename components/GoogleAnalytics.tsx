@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 
 const ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
 // Pages where a card over the bottom of the screen would be in the way
-const BUSY = /^\/(en|fr|ar)\/(auth|onboarding|payment|reserve|dashboard\/message|dashboard\/propertyForm|languages\/[^/]+\/(play|story))(\/|$)/;
+const BUSY = /^\/(en|fr|ar)\/(auth|onboarding|payment|reserve|dashboard\/message|dashboard\/propertyForm|dashboard\/hall-form|languages\/[^/]+\/(play|story))(\/|$)/;
 const TEXT = {
   en: { title: 'May we count your visit?', body: 'Google Analytics shows us which pages are used, so we can improve them. No adverts.', more: 'Learn more', yes: 'Accept', no: 'Refuse' },
   fr: { title: 'Pouvons-nous compter votre visite ?', body: 'Google Analytics nous montre les pages utilisées, pour les améliorer. Pas de publicité.', more: 'En savoir plus', yes: 'Accepter', no: 'Refuser' },
@@ -47,7 +47,7 @@ gtag('config', '${ID}');`}
   if (choice !== null || device !== null || BUSY.test(path)) return null;
   const T = TEXT[lang];
   return (
-    <section aria-label={T.title} className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 rounded-[24px] bg-white p-5 shadow-float md:inset-x-auto md:bottom-6 md:left-6 md:w-[380px]">
+    <section aria-label={T.title} className="fixed inset-x-3 bottom-[calc(var(--float-bottom,16px)+env(safe-area-inset-bottom))] z-40 rounded-[24px] bg-white p-5 shadow-float md:inset-x-auto md:bottom-6 md:left-6 md:w-[380px]">
       <p className="text-[16px] font-semibold text-ink">{T.title}</p>
       <p className="mt-1 text-[14px] leading-5 text-ink-muted">{T.body} <Link href={`/${lang}/cookies`} className="font-semibold text-ink underline underline-offset-4">{T.more}</Link></p>
       <div className="mt-4 grid grid-cols-2 gap-3">

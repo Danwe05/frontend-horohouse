@@ -4,7 +4,8 @@
 import { Select } from '@/components/ui/controls';
 import { useState } from 'react';
 import { ChevronDown } from '@/components/icons';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { BlackButton, ErrorLine, PillInput, TermsLine } from '@/components/auth/AuthShell';
 import { useAppText } from '@/lib/app-text';
 import { COUNTRIES, DEFAULT_COUNTRY } from '@/lib/countries';
@@ -30,7 +31,7 @@ export function RoleStep({ value, onChange, onNext }: { value: SignUpRole | null
           return (
             <label key={r.id} className={cn('flex cursor-pointer items-center gap-4 rounded-[20px] border p-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink', on ? 'border-ink bg-surface-alt' : 'border-line hover:border-line-strong')}>
               <input type="radio" name="role" value={r.role} checked={on} onChange={() => onChange(r.role)} className="sr-only" />
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-hover"><Art name={r.art} size={40} /></span>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-hover"><ArtIcon name={r.art} size={40} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[16px] font-semibold text-ink">{t(`register.role_${r.id}_label`)}</span>
                 <span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{t(`register.role_${r.id}_desc`)}</span>

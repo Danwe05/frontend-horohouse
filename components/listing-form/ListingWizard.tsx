@@ -3,19 +3,17 @@
 // Add or edit a listing, one question at a time, like the app's wizard.
 // Editing: every step is open from the tabs, and saving is possible from any of them.
 import { TimeInput } from '@/components/ui/controls';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Bath, Bed, Cctv, CloudFog, Coffee, ConciergeBell, Accessibility, Building, Cross, Droplets, Dumbbell, Fence, FireExtinguisher, KeyRound, Monitor, MapPin, Plane, ShieldCheck, Snowflake, Sofa, SprayCan, Star, Sun, Trees, Tv, Utensils, WashingMachine, Waves, Wifi, Zap, type AppIcon } from '@/components/icons';
-import { blackBtn, Empty, field, quietBtn, smallBtn } from '@/components/account/ui';
+import { Bath, Bed, Cctv, CloudFog, Coffee, ConciergeBell, Accessibility, Building, Cross, Droplets, Dumbbell, Fence, FireExtinguisher, KeyRound, Monitor, Plane, ShieldCheck, Snowflake, Sofa, SprayCan, Star, Sun, Trees, Tv, Utensils, WashingMachine, Waves, Wifi, Zap, type AppIcon } from '@/components/icons';
+import { blackBtn, field, quietBtn } from '@/components/account/ui';
 import { Art, type ArtName } from '@/components/brand/Art';
-import { Loader } from '@/components/brand/Loader';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { confirmAction } from '@/components/feedback/confirm';
 import { done, failed, warn } from '@/components/feedback/notify';
 import { useCurrency } from '@/hooks/useCurrency';
 import { useAppText } from '@/lib/app-text';
-import { searchSpots, spotAt, type Spot } from '@/lib/geocode';
 import { sized } from '@/lib/img';
 import { AMENITY_GROUPS, blankListing, cheapest, hotelForm, MIN_PHOTOS, missingIn, stepsOf, TYPES, WORK_TYPES, type ListingForm, type Photo, type Step } from '@/lib/listing-form';
 import { saveListing } from '@/lib/listing-save';
@@ -24,10 +22,9 @@ import { Block, Counter, Labeled, Num, Photos, SwitchRow, Tick } from './parts';
 import { LiveRoomTypes, RoomTypes } from './Rooms';
 import { StudentFields } from './StudentFields';
 import { AMENITY, FORM, TYPE } from './texts';
+import { PlaceStep } from './PlaceStep';
+import { WizardFrame } from './WizardFrame';
 
-// On a phone the tabs scroll sideways: the open one stays in sight
-const shown = (el: HTMLButtonElement | null) => { const row = el?.parentElement; if (el && row) row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.clientWidth) / 2, behavior: 'smooth' }); };
-const PinMap = dynamic(() => import('./PinMap'), { ssr: false, loading: () => <div className="h-full animate-pulse bg-line/70" /> });
 const ICON: Record<string, AppIcon> = { wifi: Wifi, kitchen: Utensils, ac: Snowflake, tv: Tv, washer: WashingMachine, workspace: Monitor, furnished: Sofa, pool: Waves, gym: Dumbbell, garden: Trees, balcony: Fence, elevator: Building, generator: Zap, watertank: Droplets, solar: Sun, guard: ShieldCheck, smoke: CloudFog, extinguisher: FireExtinguisher, firstaid: Cross, cctv: Cctv, breakfast: Coffee, concierge: ConciergeBell, transfer: Plane, housekeeping: SprayCan, wheelchair: Accessibility, selfcheckin: KeyRound };
 const DRAFT = 'hh_listing_draft';
 
@@ -129,9 +126,9 @@ export default function ListingWizard({ userId, id, initial, forHost }: { userId
         {editing && !initial?.listingType && <p className="mb-5 rounded-[18px] bg-[#FFF5E6] px-5 py-4 text-[15px] text-[#8A4B00]">{T.gone}</p>}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           {([['short_term', 'moon', T.short, T.shortSub], ['rent', 'key', T.rent, T.rentSub]] as ['short_term' | 'rent', ArtName, string, string][]).map(([k, art, a, b]) => (
-            <button key={k} type="button" aria-pressed={f.listingType === k} onClick={() => set({ listingType: k, ...(k === 'rent' && hotel ? { type: '' } : {}), ...(k === 'short_term' && WORK_TYPES.includes(f.type) ? { type: '' } : {}) })} className={cn('flex items-center gap-4 rounded-[24px] border p-5 text-left transition-colors sm:flex-col sm:items-start', f.listingType === k ? 'border-ink ring-1 ring-ink' : 'border-line-strong hover:border-ink')}><Art name={art} size={60} /><span><span className="block text-[17px] font-bold">{a}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{b}</span></span></button>
+            <button key={k} type="button" aria-pressed={f.listingType === k} onClick={() => set({ listingType: k, ...(k === 'rent' && hotel ? { type: '' } : {}), ...(k === 'short_term' && WORK_TYPES.includes(f.type) ? { type: '' } : {}) })} className={cn('flex items-center gap-4 rounded-[24px] border p-5 text-left transition-colors sm:flex-col sm:items-start', f.listingType === k ? 'border-ink ring-1 ring-ink' : 'border-line-strong hover:border-ink')}><ArtIcon name={art} size={60} /><span><span className="block text-[17px] font-bold">{a}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{b}</span></span></button>
           ))}
-          {!editing && <Link href="/dashboard/hall-form" className="flex items-center gap-4 rounded-[24px] border border-line-strong p-5 transition-colors hover:border-ink sm:flex-col sm:items-start"><Art name="balloons" size={60} /><span><span className="block text-[17px] font-bold">{T.hall}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{T.hallSub}</span></span></Link>}
+          {!editing && <Link href={`/dashboard/hall-form${forHost ? `?forHost=${encodeURIComponent(forHost.id)}&forHostName=${encodeURIComponent(forHost.name)}` : ''}`} className="flex items-center gap-4 rounded-[24px] border border-line-strong p-5 transition-colors hover:border-ink sm:flex-col sm:items-start"><ArtIcon name="balloons" size={60} /><span><span className="block text-[17px] font-bold">{T.hall}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{T.hallSub}</span></span></Link>}
         </div>
         {!!f.listingType && <div className="mt-9"><Block title={T.typeOf}><div className="flex flex-wrap gap-2">{[...TYPES.filter((k) => short || !hotelForm({ type: k })), ...(short ? [] : WORK_TYPES)].map((k) => <Tick key={k} on={f.type === k} onClick={() => set({ type: k })}>{TYPE[lang][k]}</Tick>)}</div></Block></div>}
       </>
@@ -205,84 +202,14 @@ export default function ListingWizard({ userId, id, initial, forHost }: { userId
     },
   };
 
-  const intro = T.intro[now].replace('{n}', String(need));
-  const last = now === steps[steps.length - 1];
   return (
-    <div className="flex h-dvh flex-col bg-white text-ink">
-      <header className="shrink-0 border-b border-line">
-        <div className="flex h-[68px] items-center justify-between gap-4 px-5 md:px-8">
-          <Link href="/" className="shrink-0"><img src="/logoHoroHouseBleueOrdinateur.png" alt="HoroHouse" className="h-9 w-auto" /></Link>
-          <button type="button" onClick={() => void exit()} disabled={!!busy} className={smallBtn}>{editing ? T.leave : T.exit}</button>
-        </div>
-        {editing && <nav className="scrollbar-hide relative flex gap-6 overflow-x-auto px-5 md:justify-center md:px-8">{steps.map((s) => <button key={s} type="button" aria-current={s === now} ref={s === now ? shown : undefined} onClick={() => go(s)} className={cn('shrink-0 border-b-2 pb-3 pt-1 text-[15px] font-semibold', s === now ? 'border-ink' : 'border-transparent text-ink-muted hover:text-ink', lacks(s) && 'text-destructive')}>{T.step[s]}</button>)}</nav>}
-      </header>
-
-      <div ref={top} className="min-h-0 flex-1 overflow-y-auto">
-        <main className="mx-auto w-full max-w-[720px] px-5 pb-16 pt-8 md:pt-14">
-          {forHost && <p className="mb-6 rounded-[18px] bg-[#FFF5E6] px-5 py-4 text-[15px] leading-6 text-[#8A4B00]">{T.forHost.replace('{x}', forHost.name || T.theHost)}</p>}
-          {kept && at === 0 && <p className="mb-6 rounded-[18px] bg-surface-alt px-5 py-4 text-[15px] leading-6">{T.draft} <button type="button" onClick={restart} className="font-semibold underline underline-offset-2">{T.fresh}</button></p>}
-          <h1 className="text-[30px] font-bold leading-tight tracking-[-0.03em] md:text-[38px]">{T.head[now]}</h1>
-          {intro && <p className="mt-2 text-[16px] leading-6 text-ink-muted">{intro}</p>}
-          <fieldset disabled={!!busy} className="mt-8 min-w-0">{screen[now]()}</fieldset>
-        </main>
-      </div>
-
-      <footer className="shrink-0 border-t border-line pb-[env(safe-area-inset-bottom)]">
-        {!editing && <div className="-mt-px h-[3px] bg-line"><div className="h-full bg-ink transition-[width] duration-300" style={{ width: `${((at + 1) / steps.length) * 100}%` }} /></div>}
-        <div className="mx-auto flex h-[80px] max-w-[1120px] items-center justify-between gap-4 px-5 md:px-8">
-          {at > 0 ? <button type="button" disabled={!!busy} onClick={() => go(steps[at - 1])} className="text-[16px] font-semibold underline underline-offset-4 disabled:opacity-40">{T.back}</button> : <span />}
-          <div className="flex min-w-0 items-center gap-4">
-            {(seen || editing) && why(now) && <p role="alert" className="min-w-0 text-right text-[14px] leading-5 text-destructive">{why(now)}</p>}
-            {editing || last ? <button type="button" disabled={!!busy || (editing && !changed)} onClick={() => void save()} className={blackBtn}>{busy ? <><Loader className="text-white" />{busy}</> : editing ? T.save : T.publish}</button> : <button type="button" onClick={next} className={blackBtn}>{T.next}</button>}
-          </div>
-        </div>
-      </footer>
-    </div>
-  );
-}
-
-function PlaceStep({ f, set }: { f: ListingForm; set: (x: Partial<ListingForm>) => void }) {
-  const { lang } = useAppText();
-  const T = FORM[lang];
-  const [found, setFound] = useState<Spot[]>([]);
-  const [open, setOpen] = useState(false);
-  const [locating, setLocating] = useState(false);
-  const call = useRef<AbortController | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { call.current?.abort(); if (timer.current) clearTimeout(timer.current); }, []);
-
-  const type = (address: string) => {
-    set({ address });
-    if (timer.current) clearTimeout(timer.current);
-    call.current?.abort();
-    if (address.trim().length < 3) { setFound([]); return; }
-    timer.current = setTimeout(async () => {
-      const c = new AbortController(); call.current = c;
-      try { const l = await searchSpots(address, lang, c.signal); setFound(l); setOpen(true); } catch { if (!c.signal.aborted) setFound([]); }
-    }, 300);
-  };
-  const pick = (s: Spot) => { set({ address: s.label, city: s.city || f.city, neighborhood: s.area || f.neighborhood, lat: s.lat, lng: s.lng }); setOpen(false); setFound([]); };
-  // A pin moved by hand: the address typed is kept, the city follows
-  const move = async (lat: number, lng: number) => {
-    set({ lat, lng });
-    call.current?.abort();
-    const c = new AbortController(); call.current = c;
-    try { const s = await spotAt(lat, lng, lang, c.signal); if (s && !c.signal.aborted) set({ ...(s.city && { city: s.city }), ...(s.area && { neighborhood: s.area }), ...(!f.address.trim() && { address: s.label }) }); } catch { /* the city can be typed */ }
-  };
-  const here = () => {
-    if (!navigator.geolocation) { warn(FORM.en.noPlace, FORM.fr.noPlace); return; }
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition((p) => { setLocating(false); void move(p.coords.latitude, p.coords.longitude); }, () => { setLocating(false); warn(FORM.en.noPlace, FORM.fr.noPlace); }, { timeout: 10_000, enableHighAccuracy: true });
-  };
-  return (
-    <div className="space-y-5">
-      <div className="relative" onBlur={() => setTimeout(() => setOpen(false), 150)}>
-        <Labeled label={T.look}><input value={f.address} maxLength={200} autoComplete="off" onFocus={() => found.length && setOpen(true)} onChange={(e) => type(e.target.value)} placeholder={T.lookPh} className={field} /></Labeled>
-        {open && found.length > 0 && <ul className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-[22px] bg-white p-2 shadow-float">{found.map((s, i) => <li key={i}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => pick(s)} className="w-full rounded-2xl px-4 py-3 text-left hover:bg-surface-hover"><span className="block truncate text-[15px] font-semibold">{s.label}</span><span className="block truncate text-[13px] text-ink-muted">{[s.area, s.city].filter(Boolean).join(', ')}</span></button></li>)}</ul>}
-      </div>
-      <button type="button" disabled={locating} onClick={here} className={smallBtn}>{locating ? <Loader className="text-current" /> : <MapPin className="h-4 w-4" />}{T.here}</button>
-      <div className="h-[320px] overflow-hidden rounded-[24px] bg-surface-alt"><PinMap lat={f.lat} lng={f.lng} onMove={(a, b) => void move(a, b)} /></div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2"><Labeled label={T.cityL}><input value={f.city} maxLength={60} onChange={(e) => set({ city: e.target.value })} className={field} /></Labeled><Labeled label={T.areaL} hint={T.optional}><input value={f.neighborhood} maxLength={80} onChange={(e) => set({ neighborhood: e.target.value })} className={field} /></Labeled></div>
-    </div>
+    <WizardFrame editing={editing} steps={steps.map((s) => ({ id: s, name: T.step[s], bad: !!lacks(s) }))} at={at} go={(i) => go(steps[i])} scroll={top} busy={busy} changed={changed}
+      title={T.head[now]} intro={T.intro[now].replace('{n}', String(need))} why={seen || editing ? why(now) : ''} onExit={() => void exit()} onNext={next} onSave={() => void save()}
+      note={<>
+        {forHost && <p className="mb-6 rounded-[18px] bg-[#FFF5E6] px-5 py-4 text-[15px] leading-6 text-[#8A4B00]">{T.forHost.replace('{x}', forHost.name || T.theHost)}</p>}
+        {kept && at === 0 && <p className="mb-6 rounded-[18px] bg-surface-alt px-5 py-4 text-[15px] leading-6">{T.draft} <button type="button" onClick={restart} className="font-semibold underline underline-offset-2">{T.fresh}</button></p>}
+      </>}>
+      {screen[now]()}
+    </WizardFrame>
   );
 }

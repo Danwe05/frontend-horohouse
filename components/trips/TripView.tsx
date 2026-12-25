@@ -7,7 +7,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, Copy, Printer } from '@/components/icons';
 import { toast } from 'sonner';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { blackBtn, Confirm, Empty, LinkItem, List, LoginFirst, Page, quietBtn, Skeleton, useSignedIn } from '@/components/account/ui';
 import GuestStayTools from '@/components/booking/GuestStayTools';
 import BookingReceiptView from '@/components/dashboard/BookingReceiptView';
@@ -134,7 +135,7 @@ export default function TripView({ id }: { id: string }) {
               <img src={sized(photos[0], 1200)} alt={p.title ?? ''} className="h-full min-h-0 w-full object-cover" />
               {photos.length > 2 && <div className="hidden min-h-0 grid-rows-2 gap-2 md:grid">{photos.slice(1, 3).map((x) => <img key={x} src={sized(x, 600)} alt="" className="h-full min-h-0 w-full object-cover" />)}</div>}
             </div>
-          ) : <span className="flex h-full items-center justify-center"><Art name="house" size={150} /></span>}
+          ) : <span className="flex h-full items-center justify-center"><ArtIcon name="house" size={150} className="text-ink-faint" /></span>}
           <span className="absolute left-4 top-4 flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[14px] font-semibold shadow-soft"><span className="h-2 w-2 rounded-full" style={{ background: status.dot }} />{status.text}</span>
         </div>
 
@@ -153,8 +154,8 @@ export default function TripView({ id }: { id: string }) {
                 <Day label={t('booking.checkout')} day={stayDay(b.checkOut, locale)} time={st.checkOutTime && t('booking.by_time', { time: st.checkOutTime })} />
               </div>
               <div className="mt-4 flex flex-wrap gap-3">
-                <span className="flex items-center gap-2 rounded-full bg-surface-alt py-2 pl-3 pr-4 text-[14px] font-medium"><Art name="people" size={26} />{guests}</span>
-                {b.nights > 0 && <span className="flex items-center gap-2 rounded-full bg-surface-alt py-2 pl-3 pr-4 text-[14px] font-medium"><Art name="moon" size={26} />{t('booking.night', { count: b.nights })}</span>}
+                <span className="flex items-center gap-2 rounded-full bg-surface-alt py-2 pl-3 pr-4 text-[14px] font-medium"><ArtIcon name="people" size={26} />{guests}</span>
+                {b.nights > 0 && <span className="flex items-center gap-2 rounded-full bg-surface-alt py-2 pl-3 pr-4 text-[14px] font-medium"><ArtIcon name="moon" size={26} />{t('booking.night', { count: b.nights })}</span>}
               </div>
               <div className="relative mt-5 rounded-[24px] border border-line p-5">
                 <span className="absolute -left-[11px] top-[66px] h-5 w-5 rounded-full border border-line bg-white [clip-path:inset(0_0_0_50%)]" aria-hidden /><span className="absolute -right-[11px] top-[66px] h-5 w-5 rounded-full border border-line bg-white [clip-path:inset(0_50%_0_0)]" aria-hidden />
@@ -215,7 +216,7 @@ export default function TripView({ id }: { id: string }) {
               <div className="flex items-center gap-4 rounded-[28px] bg-white p-5 shadow-card">
                 <Person name={host.name} photo={host.profilePicture} size={60} />
                 <div className="min-w-0 flex-1"><p className="text-[13px] text-ink-muted">{t('booking.hosted_by')}</p><p className="truncate text-[17px] font-bold">{host.name}</p></div>
-                <button type="button" onClick={() => void chat()} disabled={chatting} aria-label={t('booking.message_host')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-hover hover:bg-line">{chatting ? <Loader className="text-current" /> : <Art name="chat" size={30} />}</button>
+                <button type="button" onClick={() => void chat()} disabled={chatting} aria-label={t('booking.message_host')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-surface-hover hover:bg-line">{chatting ? <Loader className="text-current" /> : <ArtIcon name="chat" size={30} />}</button>
               </div>
             )}
           </aside>
@@ -230,10 +231,10 @@ export default function TripView({ id }: { id: string }) {
 }
 
 function Stage({ art, title, children, action }: { art: ArtName; title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="mt-6 rounded-[24px] bg-surface-alt p-5"><div className="flex items-center gap-4"><Art name={art} size={54} /><div><p className="text-[17px] font-bold">{title}</p>{children && <p className="mt-0.5 text-[14px] leading-5 text-ink-muted">{children}</p>}</div></div>{action}</div>;
+  return <div className="mt-6 rounded-[24px] bg-surface-alt p-5"><div className="flex items-center gap-4"><ArtIcon name={art} size={54} /><div><p className="text-[17px] font-bold">{title}</p>{children && <p className="mt-0.5 text-[14px] leading-5 text-ink-muted">{children}</p>}</div></div>{action}</div>;
 }
 function Part({ art, title, children }: { art?: ArtName; title: string; children: ReactNode }) {
-  return <section className="border-b border-line py-8"><h2 className="mb-5 flex items-center gap-3 text-[21px] font-bold tracking-[-0.02em]">{art && <Art name={art} size={38} />}{title}</h2>{children}</section>;
+  return <section className="border-b border-line py-8"><h2 className="mb-5 flex items-center gap-3 text-[21px] font-bold tracking-[-0.02em]">{art && <ArtIcon name={art} size={38} />}{title}</h2>{children}</section>;
 }
 function Day({ label, day, time }: { label: string; day: string; time?: string }) {
   return <div className="p-5"><p className="text-[12px] font-semibold text-ink-muted">{label}</p><p className="mt-1 text-[18px] font-bold first-letter:uppercase">{day}</p>{time && <p className="mt-0.5 text-[14px] text-ink-muted">{time}</p>}</div>;

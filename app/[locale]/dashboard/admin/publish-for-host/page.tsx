@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { blackBtn, quietBtn } from '@/components/account/ui';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Act, Body, Contact, card, field, useLoad, useTx } from '@/components/admin/kit';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Chips } from '@/components/dashboard/DashPage';
 import { done, failed } from '@/components/feedback/notify';
@@ -69,7 +69,7 @@ export default function PublishForHostPage() {
             const photo = toCard(l).images[0];
             return (
               <li key={l._id} className={cn(card, 'flex flex-wrap items-center gap-4')}>
-                {photo ? <img src={sized(photo, 160)} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-surface-alt"><Art name="house" size={40} /></span>}
+                {photo ? <img src={sized(photo, 160)} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-surface-alt"><ArtIcon name="house" size={40} className="text-ink-faint" /></span>}
                 <div className="min-w-[150px] flex-1">
                   <p className="truncate text-[16px] font-semibold">{l.title}</p>
                   <p className="text-[14px] leading-5 text-ink-muted"><Contact of={typeof l.ownerId === 'object' ? l.ownerId : null} /><br />{tx('Prepared on', 'Préparée le')} {day(l.createdAt)}</p>

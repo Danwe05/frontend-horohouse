@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { ChevronRight } from '@/components/icons';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { useAppText } from '@/lib/app-text';
 import { useCurrency } from '@/hooks/useCurrency';
@@ -37,7 +38,7 @@ export default function ThingsToKnow({ property }: { property: any }) {
         {rows.map((r) => (
           <button key={r.k} type="button" onClick={() => { setLast(r.k); setOpen(r.k); }}
             className="group flex items-start gap-4 border-t border-line py-5 text-left first:border-0 md:flex-col md:gap-3 md:rounded-3xl md:border-0 md:bg-surface-alt md:p-6 md:transition-colors md:hover:bg-surface-hover">
-            <Art name={r.art} size={46} />
+            <ArtIcon name={r.art} size={46} />
             <span className="min-w-0 flex-1">
               <span className="block text-[16px] font-semibold text-ink">{r.title}</span>
               {r.lines.map((l) => <span key={l} className="mt-1 block text-[14px] leading-5 text-ink-muted">{l}</span>)}

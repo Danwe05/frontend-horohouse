@@ -3,7 +3,8 @@
 // Building blocks of the listing page, sized like the app's listing screen.
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronRight } from '@/components/icons';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { sized } from '@/lib/img';
 import type { Line } from '@/lib/listing-details';
@@ -14,7 +15,7 @@ export function Section({ title, art, id, children, className }: { title?: strin
     <section id={id} className={cn('scroll-mt-28 border-b border-line py-8 md:py-10', className)}>
       {title && (
         <div className="mb-5 flex items-center gap-3">
-          {art && <Art name={art} size={38} />}
+          {art && <ArtIcon name={art} size={38} />}
           <h2 className="text-[22px] font-bold tracking-[-0.02em] text-ink">{title}</h2>
         </div>
       )}
@@ -26,7 +27,7 @@ export function Section({ title, art, id, children, className }: { title?: strin
 export function Feature({ art, title, sub }: { art: ArtName; title: string; sub?: string }) {
   return (
     <div className="flex items-center gap-4">
-      <Art name={art} size={46} />
+      <ArtIcon name={art} size={46} />
       <div>
         <p className="text-[16px] font-semibold text-ink">{title}</p>
         {sub && <p className="mt-0.5 text-[14px] leading-5 text-ink-muted">{sub}</p>}
@@ -124,6 +125,3 @@ export function Person({ name, photo, size = 56, verified }: { name: string; pho
   );
 }
 
-export function Laurel({ size, flip }: { size: number; flip?: boolean }) {
-  return <Art name="laurel" size={size} className={flip ? '-scale-x-100' : undefined} />;
-}

@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Toggle, blackBtn, quietBtn } from '@/components/account/ui';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Body, Tag, area, askForm, card, field, soft, useLoad, useTx, type Tx } from '@/components/admin/kit';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { done, failed } from '@/components/feedback/notify';
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Pencil, Plus, Sparkles, Trash2 } from '@/components/icons';
@@ -126,7 +126,7 @@ export default function AdminLanguagesPage() {
         <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {all.data?.map((c) => (
             <li key={c._id}><button type="button" onClick={() => { setOpenId(c._id); window.scrollTo(0, 0); }} className={cn(card, 'flex w-full items-center gap-4 text-left transition-colors hover:bg-surface-alt')}>
-              <Art name="globe" size={48} />
+              <ArtIcon name="globe" size={48} />
               <span className="min-w-0 flex-1"><span className="block truncate text-[17px] font-bold">{name(c)}</span><span className="block text-[14px] text-ink-muted">{langName(c.targetLang, tx)} · {tx('explained in', 'expliqué en')} {langName(c.baseLang, tx).toLowerCase()} · {c.units.length} {tx(c.units.length === 1 ? 'unit' : 'units', c.units.length > 1 ? 'unités' : 'unité')}</span></span>
               <Tag tone={c.isPublished ? 'good' : 'plain'}>{c.isPublished ? tx('Visible', 'Visible') : tx('Hidden', 'Caché')}</Tag>
             </button></li>

@@ -6,7 +6,8 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Check } from '@/components/icons';
 import { blackBtn, Empty, Skeleton } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { DashPage } from '@/components/dashboard/DashPage';
 import CheckoutModal from '@/components/payment/CheckoutModal';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -150,7 +151,7 @@ function BoostPage() {
         : failed ? <Empty art="wifi" title={T.loadFailed} action={T.retry} onClick={() => { setLoading(true); void load(); }} />
           : noListing ? <Empty art="house" title={T.noListings} action={T.addHome} href="/dashboard/propertyForm" /> : (
             <>
-              {freeBoosts !== 0 && <div className="flex items-center gap-4 rounded-[24px] bg-surface-alt p-5"><Art name="gift" size={48} /><p className="text-[16px] font-semibold">{freeBoosts === -1 ? T.freeUnl : freeBoosts === 1 ? T.freeOne : T.freeMany(freeBoosts)}</p></div>}
+              {freeBoosts !== 0 && <div className="flex items-center gap-4 rounded-[24px] bg-surface-alt p-5"><ArtIcon name="gift" size={48} /><p className="text-[16px] font-semibold">{freeBoosts === -1 ? T.freeUnl : freeBoosts === 1 ? T.freeOne : T.freeMany(freeBoosts)}</p></div>}
 
               <h2 className={h2}>{T.stepListing}</h2>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label={T.stepListing}>
@@ -161,7 +162,7 @@ function BoostPage() {
                   const img = thumbOf(p);
                   return (
                     <button key={id} type="button" role="radio" aria-checked={on} disabled={!!until} onClick={() => setSelectedId(id)} className={cn(card(on), 'flex items-center gap-3 p-3', until && 'cursor-not-allowed opacity-60 hover:border-line-strong')}>
-                      {img ? <img src={sized(img, 160)} alt="" className="h-[72px] w-[72px] shrink-0 rounded-[16px] object-cover" /> : <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[16px] bg-surface-alt"><Art name="house" size={42} /></span>}
+                      {img ? <img src={sized(img, 160)} alt="" className="h-[72px] w-[72px] shrink-0 rounded-[16px] object-cover" /> : <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[16px] bg-surface-alt"><ArtIcon name="house" size={42} className="text-ink-faint" /></span>}
                       <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-semibold">{p.title || T.untitled}</span><span className={cn('block truncate text-[14px]', until ? 'font-medium text-[#B25E02]' : 'text-ink-muted')}>{until ? T.until(fmtDate(until)) : p.city}</span></span>
                       {on && <Check className="mr-1 h-5 w-5 shrink-0" />}
                     </button>
@@ -175,7 +176,7 @@ function BoostPage() {
                   const min = o.pricing?.length ? Math.min(...o.pricing.map((x) => x.price)) : null;
                   return (
                     <button key={o.type} type="button" role="radio" aria-checked={type === o.type} onClick={() => setType(o.type)} className={cn(card(type === o.type), 'flex items-center gap-4 p-4')}>
-                      <Art name={TYPE_ART[o.type] ?? 'bolt'} size={52} />
+                      <ArtIcon name={TYPE_ART[o.type] ?? 'bolt'} size={52} />
                       <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{typeName(o.type)}</span><span className="block text-[14px] leading-5 text-ink-muted">{T.descs[o.type] ?? o.description ?? ''}</span>{min != null && <span className="mt-1 block text-[14px] font-semibold">{T.from(formatMoney(min))}</span>}</span>
                     </button>
                   );

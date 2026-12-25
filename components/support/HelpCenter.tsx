@@ -6,7 +6,8 @@ import { useMemo, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { ChevronDown, Search } from '@/components/icons';
 import { toast } from 'sonner';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon, type IconName } from '@/components/brand/ArtIcon';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient from '@/lib/api';
 import { useAppText } from '@/lib/app-text';
@@ -52,11 +53,11 @@ export default function HelpCenter() {
       router.push(`/${lang}/dashboard/message?conversation=${id}`);
     } catch (e) { toast.error(errorMessage(e, t('support.chat_failed'))); setBusy(false); }
   };
-  const ways: { art: ArtName; title: string; sub: string; href?: string; onClick?: () => void }[] = [
+  const ways: { art: IconName; title: string; sub: string; href?: string; onClick?: () => void }[] = [
     { art: 'chat', title: t('support.live_chat'), sub: hours?.chatOpen === false ? t('support.live_chat_sub_closed') : t('support.hours_chat'), onClick: () => void chat() },
     { art: 'phone', title: t('support.whatsapp_title'), sub: t('support.whatsapp_sub'), href: `https://wa.me/${SUPPORT_PHONE.slice(1)}?text=${encodeURIComponent(t('support.whatsapp_prefill'))}` },
     { art: 'mail', title: t('support.email_title'), sub: SUPPORT_EMAIL, href: `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(t('support.email_subject'))}` },
-    { art: 'headset', title: t('support.call_title'), sub: t('support.call_sub'), href: `tel:${SUPPORT_PHONE}` },
+    { art: 'call', title: t('support.call_title'), sub: t('support.call_sub'), href: `tel:${SUPPORT_PHONE}` },
   ];
 
   return (
@@ -69,13 +70,12 @@ export default function HelpCenter() {
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('support.help_search_placeholder')} aria-label={t('support.help_search_placeholder')} className="h-full min-w-0 flex-1 bg-transparent text-[16px] outline-none placeholder:text-ink-muted" />
           </label>
         </div>
-        <Art name="headset" size={150} priority className="max-md:hidden" />
       </section>
 
       <div className="mt-6 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {topics.map((x) => (
           <button key={x.id} type="button" aria-pressed={topic === x.id} onClick={() => setTopic(topic === x.id ? null : x.id)} className={cn('rounded-[22px] border p-5 text-left transition-shadow hover:shadow-card', topic === x.id ? 'border-ink ring-1 ring-ink' : 'border-line')}>
-            <Art name={x.art} size={48} /><span className="mt-3 block text-[16px] font-semibold leading-5">{x.title}</span>
+            <ArtIcon name={x.art} size={48} /><span className="mt-3 block text-[16px] font-semibold leading-5">{x.title}</span>
           </button>
         ))}
       </div>
@@ -101,7 +101,7 @@ export default function HelpCenter() {
           <p className="mb-4 mt-1 flex items-center gap-2 text-[14px] text-ink-muted">{hours && <><span className={cn('h-2 w-2 rounded-full', hours.chatOpen ? 'bg-[#008A05]' : 'bg-line-strong')} />{hours.chatOpen ? t('support.status_open') : t('support.status_closed')}</>}</p>
           <div className="divide-y divide-line overflow-hidden rounded-[24px] border border-line">
             {ways.map((w) => {
-              const inside = <><Art name={w.art} size={44} /><span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{w.title}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{w.sub}</span></span>{w.onClick && busy && <Loader className="text-current" />}</>;
+              const inside = <><ArtIcon name={w.art} size={44} /><span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{w.title}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{w.sub}</span></span>{w.onClick && busy && <Loader className="text-current" />}</>;
               const cls = 'flex w-full items-center gap-4 p-4 text-left transition-colors hover:bg-surface-alt';
               return w.href ? <a key={w.title} href={w.href} target={w.href.startsWith('https') ? '_blank' : undefined} rel="noreferrer" className={cls}>{inside}</a> : <button key={w.title} type="button" disabled={busy} onClick={w.onClick} className={cls}>{inside}</button>;
             })}

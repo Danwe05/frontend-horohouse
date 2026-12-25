@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { Clock, Languages, MessageSquare, Star } from '@/components/icons';
 import { toast } from 'sonner';
 import apiClient from '@/lib/api';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { primaryBtn, softBtn } from '@/components/reserve/StayPickers';
 import { useAuth } from '@/contexts/AuthContext';
@@ -114,7 +114,7 @@ export default function HostSection({ host, property }: { host: Host; property: 
           {!self && <button type="button" onClick={start} className={`${softBtn} sm:!w-auto`}>{t('property_details.message_host')}</button>}
           {host.id && <Link href={`/${language}/host/${host.id}`} className="mt-4 block text-[15px] font-semibold text-ink underline underline-offset-4">{t('property_details.view_profile').replace(/\s*→\s*$/, '')}</Link>}
           <div className="mt-6 flex items-center gap-4 border-t border-line pt-6">
-            <Art name="shield" size={40} /><p className="text-[13px] leading-5 text-ink-muted">{t('property_details.protect_payment')}</p>
+            <ArtIcon name="shield" size={40} /><p className="text-[13px] leading-5 text-ink-muted">{t('property_details.protect_payment')}</p>
           </div>
         </div>
       </div>

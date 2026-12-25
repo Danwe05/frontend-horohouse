@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ChevronRight, PenLine, Plus } from '@/components/icons';
 import { blackBtn, Empty, LoginFirst, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { MessageButton, phoneOf } from '@/components/dashboard/home/parts';
 import { confirmAction } from '@/components/feedback/confirm';
@@ -92,7 +92,7 @@ export default function LeasePage() {
     <DashPage narrow>
       {back}
       <div className="flex items-center gap-5">
-        {photo ? <img src={sized(photo, 260)} alt="" className="h-24 w-24 shrink-0 rounded-[22px] object-cover sm:h-28 sm:w-28" /> : <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] bg-surface-alt"><Art name="house" size={60} /></span>}
+        {photo ? <img src={sized(photo, 260)} alt="" className="h-24 w-24 shrink-0 rounded-[22px] object-cover sm:h-28 sm:w-28" /> : <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[22px] bg-surface-alt"><ArtIcon name="house" size={60} className="text-ink-faint" /></span>}
         <div className="min-w-0">
           <h1 className="text-[24px] font-bold leading-tight tracking-[-0.03em] md:text-[30px]">{p?.title ?? t('leases.listing_fallback')}</h1>
           <p className="mt-1 text-[15px] text-ink-muted">{[p?.address, p?.city].filter(Boolean).join(', ')}</p>
@@ -100,7 +100,7 @@ export default function LeasePage() {
         </div>
       </div>
 
-      {canSign && <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[24px] bg-surface-alt p-5"><Art name="clipboard" size={56} /><p className="min-w-[180px] flex-1 text-[17px] font-bold">{t('leases.your_signature_needed')}</p><button type="button" onClick={() => setSheet('sign')} className={blackBtn}><PenLine className="h-4 w-4" />{t('leases.sign')}</button></div>}
+      {canSign && <div className="mt-7 flex flex-wrap items-center gap-4 rounded-[24px] bg-surface-alt p-5"><ArtIcon name="clipboard" size={56} /><p className="min-w-[180px] flex-1 text-[17px] font-bold">{t('leases.your_signature_needed')}</p><button type="button" onClick={() => setSheet('sign')} className={blackBtn}><PenLine className="h-4 w-4" />{t('leases.sign')}</button></div>}
       {waiting && <p className="mt-6 rounded-[20px] bg-surface-alt px-5 py-4 text-[15px] leading-6">{t('leases.waiting_landlord')}</p>}
 
       <Part title={t('leases.terms')}>
@@ -151,7 +151,7 @@ export default function LeasePage() {
         </Part>
       ) : null}
 
-      {me && !closed && <Link href="/essentials" className="mt-8 flex items-center gap-4 rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card"><Art name="gift" size={48} /><span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{T.kit}</span><span className="block text-[14px] text-ink-muted">{T.kitSub}</span></span><ChevronRight className="h-5 w-5 text-ink-faint" /></Link>}
+      {me && !closed && <Link href="/essentials" className="mt-8 flex items-center gap-4 rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card"><ArtIcon name="gift" size={48} /><span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{T.kit}</span><span className="block text-[14px] text-ink-muted">{T.kitSub}</span></span><ChevronRight className="h-5 w-5 text-ink-faint" /></Link>}
 
       {!!lease.conditionLogs?.length && (
         <Part title={T.state}>

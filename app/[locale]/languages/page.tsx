@@ -11,7 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { langText } from '@/components/languages/langText';
 import { langApi, type CourseSummary, type LangProfile, type ShopState } from '@/lib/languages';
 import { cn } from '@/lib/utils';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { LangFailed, LangShell } from '@/components/languages/LangShell';
 
 const HELLO: Record<string, string> = { en: 'Hello!', fr: 'Bonjour !', zh: '你好！' };
@@ -45,13 +45,13 @@ export default function LanguagesPage() {
             : !data || !p ? <div className="flex justify-center py-20"><Loader size="large" /></div> : (
               <>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-                  <div className="rounded-[24px] border border-line p-4"><Art name="bolt" size={44} className={cn(!p.doneToday && 'opacity-40 grayscale')} /><p className="text-[17px] font-semibold mt-2">{L.streak(p.streak)}</p></div>
+                  <div className="rounded-[24px] border border-line p-4"><ArtIcon name="bolt" size={44} className={cn(!p.doneToday && 'opacity-40 grayscale')} /><p className="text-[17px] font-semibold mt-2">{L.streak(p.streak)}</p></div>
                   <div className="rounded-[24px] border border-line p-4">
-                    <Art name="target" size={44} /><div className="h-2 rounded-full bg-line overflow-hidden mt-3"><div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (p.todayXp / Math.max(1, p.dailyGoal)) * 100)}%` }} /></div>
+                    <ArtIcon name="target" size={44} /><div className="h-2 rounded-full bg-line overflow-hidden mt-3"><div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, (p.todayXp / Math.max(1, p.dailyGoal)) * 100)}%` }} /></div>
                     <p className="text-[15px] font-semibold mt-3">{L.today(p.todayXp, p.dailyGoal)}</p>
                   </div>
-                  <div className="rounded-[24px] border border-line p-4"><Art name="heart" size={44} /><p className="text-[17px] font-semibold mt-2">{p.unlimitedLives ? L.unlimited : `${p.lives}/${p.livesMax}`}</p><p className="text-[13px] text-ink-muted">{L.lives}</p></div>
-                  <div className="rounded-[24px] border border-line p-4"><Art name="star" size={44} /><p className="text-[17px] font-semibold mt-2">{p.stars}</p><p className="text-[13px] text-ink-muted">{L.stars}</p></div>
+                  <div className="rounded-[24px] border border-line p-4"><ArtIcon name="heart" size={44} /><p className="text-[17px] font-semibold mt-2">{p.unlimitedLives ? L.unlimited : `${p.lives}/${p.livesMax}`}</p><p className="text-[13px] text-ink-muted">{L.lives}</p></div>
+                  <div className="rounded-[24px] border border-line p-4"><ArtIcon name="star" size={44} /><p className="text-[17px] font-semibold mt-2">{p.stars}</p><p className="text-[13px] text-ink-muted">{L.stars}</p></div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 mb-8">

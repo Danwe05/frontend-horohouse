@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ChevronRight, Edit } from '@/components/icons';
 import { blackBtn, Empty, LoginFirst, quietBtn, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { Face, MessageButton, phoneOf } from '@/components/dashboard/home/parts';
@@ -148,7 +148,7 @@ export default function InquiryPage() {
           </div>
           {p ? (
             <Link href={listingHref(lang, p)} className="flex items-center gap-4 rounded-[24px] border border-line p-4 transition-colors hover:bg-surface-alt">
-              <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-surface-alt">{photo ? <img src={sized(photo, 200)} alt="" className="h-full w-full object-cover" /> : <Art name="house" size={48} />}</span>
+              <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-surface-alt">{photo ? <img src={sized(photo, 200)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="house" size={48} className="text-ink-faint" />}</span>
               <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[16px] font-bold leading-snug">{p.title}</span><span className="mt-0.5 block truncate text-[14px] text-ink-muted">{[p.neighborhood, p.city].filter(Boolean).join(', ')}</span>{p.price > 0 && <span className="block text-[14px] font-semibold">{formatMoney(p.price)}</span>}</span>
               <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" />
             </Link>

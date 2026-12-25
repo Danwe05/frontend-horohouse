@@ -12,6 +12,7 @@ import { Bell, List, Map as MapIcon, Search, SlidersHorizontal } from '@/compone
 import { toast } from 'sonner';
 import { blackBtn, quietBtn } from '@/components/account/ui';
 import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Sheet } from '@/components/brand/Sheet';
 import PropertyCard, { PropertyCardSkeleton } from '@/components/property/PropertyCard';
@@ -164,20 +165,22 @@ export default function ListingsPage({ first }: { first: { key: string; result: 
   };
   const dates = query.checkIn && query.checkOut ? [query.checkIn, query.checkOut].map((d) => new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' })).join(' – ') : '';
   const pill = 'flex h-11 shrink-0 items-center gap-2 rounded-full border border-line-strong bg-white px-4 text-[14px] font-semibold transition-colors hover:border-ink';
-  const cols = showMap ? 'lg:grid-cols-3 2xl:grid-cols-4' : 'lg:grid-cols-5 2xl:grid-cols-6';
+  const cols = showMap ? 'lg:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-4 xl:grid-cols-5';
 
   return (
     <div className="min-h-screen bg-white pt-[80px] text-ink">
       <div className="sticky top-[80px] z-30 border-b border-line bg-white">
         <div className="mx-auto max-w-[1680px] px-4 pb-3 md:px-10">
           {/* Categories: in the top menu on large screens */}
-          <nav aria-label={T.cats} className="-mx-4 flex gap-1 overflow-x-auto px-3 [scrollbar-width:none] md:justify-center lg:hidden [&::-webkit-scrollbar]:hidden">
+          <nav aria-label={T.cats} className="-mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-1 [scrollbar-width:none] justify-center-safe lg:hidden [&::-webkit-scrollbar]:hidden">
             {MODES.map((m) => (
               <Link key={m.key} href={`/${base}${m.href}`} aria-current={mode === m.key ? 'page' : undefined}
+                // The chosen one may be off the edge of a phone
+                ref={(el) => { if (el && mode === m.key && el.parentElement) el.parentElement.scrollLeft = el.offsetLeft - (el.parentElement.clientWidth - el.offsetWidth) / 2; }}
                 onClick={(e) => { if (m.key !== 'student' && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); openSearch(router, `/${base}${m.href}`); } }}
-                className={cn('relative flex shrink-0 flex-col items-center px-3 pb-2.5 text-[12px]', mode === m.key ? 'font-bold' : 'font-medium text-ink-muted')}>
-                <Art name={m.art} size={34} priority />{lang === 'fr' ? m.fr : m.en}
-                {mode === m.key && <span className="absolute inset-x-3 bottom-0 h-[2px] rounded-full bg-ink" />}
+                className={cn('relative flex h-12 shrink-0 items-center gap-2 whitespace-nowrap px-3.5 text-[14px] transition-colors', mode === m.key ? 'font-bold' : 'font-medium text-ink-muted hover:text-ink')}>
+                <ArtIcon name={m.art} size={30} />{lang === 'fr' ? m.fr : m.en}
+                {mode === m.key && <span className="absolute inset-x-3.5 bottom-0 h-[2px] rounded-full bg-ink" />}
               </Link>
             ))}
           </nav>
@@ -229,7 +232,7 @@ export default function ListingsPage({ first }: { first: { key: string; result: 
       </div>
 
       {!wide && phoneMap && <div className="fixed inset-x-0 bottom-0 top-[80px] z-[35] lg:hidden"><ResultsMap pins={pins} search={data.key || 'all'} active={null} /></div>}
-      <button type="button" onClick={() => (wide ? setShowMap((v) => !v) : setPhoneMap((v) => !v))} className="fixed bottom-[calc(80px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-white shadow-float transition-colors hover:bg-black md:bottom-7">
+      <button type="button" onClick={() => (wide ? setShowMap((v) => !v) : setPhoneMap((v) => !v))} className="fixed bottom-[calc(20px+env(safe-area-inset-bottom))] left-1/2 z-40 flex h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink px-5 text-[14px] font-semibold text-white shadow-float transition-colors hover:bg-black md:bottom-7">
         {mapOn ? <List className="h-4 w-4" /> : <MapIcon className="h-4 w-4" />}{mapOn ? T.list : T.map}
       </button>
 

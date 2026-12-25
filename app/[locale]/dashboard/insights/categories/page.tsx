@@ -1,633 +1,173 @@
-"use client";
-import { Toggle } from '@/components/account/ui';
+'use client';
+
+// How the articles are sorted: categories, and the tags people can follow from one to another.
+import { useId, useState } from 'react';
+import { AdminShell, Tabs } from '@/components/admin/AdminShell';
+import { RowMenu } from '@/components/admin/RowMenu';
+import { Body, SearchBox, Tag, area, askForm, card, useLoad, useTx } from '@/components/admin/kit';
+import { Toggle, blackBtn, field, quietBtn } from '@/components/account/ui';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import {
-  ArrowLeft, Plus, Search, MoreHorizontal, Pencil, Trash2, Tag, Layers, AlertCircle, CheckCircle2,
-  X, Hash, FolderOpen, BarChart3,
-} from '@/components/icons';
-import { AppSidebar } from '@/components/dashboard/Sidebar';
-import { NavDash } from '@/components/dashboard/NavDash';
-import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
-import { cn } from "@/lib/utils";
-import { insightsAdminApi } from "@/lib/insights-api";
+import { Sheet } from '@/components/brand/Sheet';
+import { done, failed } from '@/components/feedback/notify';
+import { Check, Edit, Plus, Trash2, X } from '@/components/icons';
+import { insightsAdminApi } from '@/lib/insights-api';
+import { cn } from '@/lib/utils';
+import type { InsightCategory, InsightTag } from '@/types/insights';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-interface Category {
-  _id: string;
-  name: string;
-  slug: string;
-  description?: string;
-  accentColor?: string;
-  icon?: string;
-  postCount?: number;
-  isActive?: boolean;
-  sortOrder?: number;
-}
-
-interface TagItem {
-  _id: string;
-  name: string;
-  slug: string;
-  usageCount?: number;
-  isActive?: boolean;
-}
-
-interface CategoryForm {
-  name: string;
-  description: string;
-  accentColor: string;
-  icon: string;
-  isActive: boolean;
-  sortOrder: number;
-}
-
-const EMPTY_CAT: CategoryForm = {
-  name: "", description: "", accentColor: "#155dfc",
-  icon: "", isActive: true, sortOrder: 0,
-};
-
-
-// ─── Toast ────────────────────────────────────────────────────────────────────
-
-function Toast({ msg, type }: { msg: string; type: "success" | "error" }) {
-  return (
-    <div className={cn(
-      "fixed bottom-6 right-6 flex items-center gap-2 px-4 py-3 rounded-2xl shadow-float text-sm font-medium z-50 animate-in slide-in-from-bottom-2 fade-in duration-200",
-      type === "success" ? "bg-[#EAF6EE] text-[#0B7A37] border border-[#CFE8D6]" : "bg-[#FDF0EE] text-destructive border border-[#F5D3CC]"
-    )}>
-      {type === "success" ? <CheckCircle2 className="w-4 h-4 text-[#0B7A37]" /> : <AlertCircle className="w-4 h-4 text-destructive" />}
-      {msg}
-    </div>
-  );
-}
-
-// ─── Category modal ───────────────────────────────────────────────────────────
-
-function CategoryModal({
-  initial, editId, onClose, onSaved,
-}: {
-  initial: CategoryForm;
-  editId?: string;
-  onClose: () => void;
-  onSaved: (cat: Category) => void;
-}) {
-  const [form, setForm] = useState<CategoryForm>(initial);
-  const [saving, setSaving] = useState(false);
-  const [err, setErr] = useState("");
-
-  const set = (key: keyof CategoryForm, val: any) =>
-    setForm((f) => ({ ...f, [key]: val }));
-
-  const handleSubmit = async () => {
-    if (!form.name.trim()) return setErr("Name is required");
-    setSaving(true);
-    setErr("");
-    try {
-      const result: Category = editId
-        ? await insightsAdminApi.updateCategory(editId, form)
-        : await insightsAdminApi.createCategory(form);
-      onSaved(result);
-    } catch (e: any) {
-      setErr(e.message || "Save failed");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const PRESET_COLORS = [
-    "#155dfc", "#7C3AED", "#059669", "#D97706",
-    "#DC2626", "#0891B2", "#9333EA", "#65A30D",
-  ];
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-background rounded-[24px] shadow-float w-full max-w-md mx-4 overflow-hidden animate-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
-          <h2 className="font-semibold">{editId ? "Edit category" : "New category"}</h2>
-          <button onClick={onClose} className="p-1.5 rounded-2xl hover:bg-muted text-muted-foreground">
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-
-        <div className="px-6 py-4 space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Name <span className="text-destructive">*</span></label>
-            <input
-              value={form.name}
-              onChange={(e) => set("name", e.target.value)}
-              className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Description</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => set("description", e.target.value)}
-              rows={2}
-              className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink resize-none bg-background"
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">Icon (emoji / text)</label>
-              <input
-                value={form.icon}
-                onChange={(e) => set("icon", e.target.value)}
-                placeholder="🏠"
-                className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">Sort order</label>
-              <input
-                type="number"
-                value={form.sortOrder}
-                onChange={(e) => set("sortOrder", parseInt(e.target.value) || 0)}
-                className="w-full px-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-2">Accent colour</label>
-            <div className="flex items-center gap-2 flex-wrap">
-              {(PRESET_COLORS.includes(form.accentColor) ? PRESET_COLORS : [form.accentColor, ...PRESET_COLORS]).filter(Boolean).map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  aria-label={c}
-                  aria-pressed={form.accentColor === c}
-                  onClick={() => set("accentColor", c)}
-                  className={cn(
-                    "w-7 h-7 rounded-full transition-transform hover:scale-110",
-                    form.accentColor === c && "ring-2 ring-offset-2 ring-foreground"
-                  )}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-              <Toggle on={form.isActive} onChange={(v) => set("isActive", v)} label="Active" />
-              <span className="text-sm text-muted-foreground">Active</span>
-            </div>
-
-          {err && (
-            <p className="flex items-center gap-1.5 text-sm text-destructive">
-              <AlertCircle className="w-3.5 h-3.5" /> {err}
-            </p>
-          )}
-        </div>
-
-        <div className="flex justify-end gap-2 px-6 py-4 border-t border-border bg-muted/20">
-          <button onClick={onClose} className="px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">Cancel</button>
-          <button
-            onClick={handleSubmit}
-            disabled={saving}
-            className="flex items-center gap-1.5 px-4 py-2 bg-ink text-white rounded-full text-sm font-medium hover:bg-black disabled:opacity-50"
-          >
-            {saving && <Loader className="text-current" />}
-            {editId ? "Save changes" : "Create category"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
+type Category = InsightCategory & { isActive?: boolean; sortOrder?: number };
+const COLORS = ['#222222', '#155dfc', '#7C3AED', '#059669', '#D97706', '#DC2626', '#0891B2', '#65A30D'];
+const label = 'mb-1.5 block text-[14px] font-semibold';
+const inOrder = (a: Category, b: Category) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name);
 
 export default function CategoriesPage() {
-  const router = useRouter();
+  const { tx } = useTx();
+  const [tab, setTab] = useState<'categories' | 'tags'>('categories');
+  const [q, setQ] = useState('');
+  const [form, setForm] = useState<{ key: number; cat?: Category } | null>(null);
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
+  const cats = useLoad<Category[]>(async () => (await insightsAdminApi.getCategories()) ?? []);
+  const tags = useLoad<InsightTag[]>(async () => (await insightsAdminApi.getTags({ limit: 200 })).data ?? []);
 
-  // Categories
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [catLoading, setCatLoading] = useState(true);
-  const [catModal, setCatModal] = useState<{ open: boolean; initial: CategoryForm; editId?: string }>({
-    open: false, initial: EMPTY_CAT,
+  const want = q.trim().toLowerCase();
+  const shownCats = (cats.data ?? []).filter((c) => !want || c.name.toLowerCase().includes(want));
+  const shownTags = (tags.data ?? []).filter((t) => !want || t.name.toLowerCase().includes(want));
+  const edit = (cat?: Category) => { setForm({ key: Date.now(), cat }); setOpen(true); };
+
+  const removeCat = (c: Category) => askForm({
+    title: tx(`Delete “${c.name}”?`, `Supprimer « ${c.name} » ?`), yes: tx('Delete', 'Supprimer'), danger: true, fields: [],
+    body: tx('A category that still has articles can’t be deleted: move them first.', 'Une catégorie qui contient encore des articles ne peut pas être supprimée : déplacez-les d’abord.'),
+    run: async () => { await insightsAdminApi.deleteCategory(c._id); cats.setData((cur) => (cur ?? []).filter((x) => x._id !== c._id)); done('Category deleted', 'Catégorie supprimée'); },
   });
-  const [catMenu, setCatMenu] = useState<string | null>(null);
-  const [catSearch, setCatSearch] = useState("");
-  const [catDeleteId, setCatDeleteId] = useState<string | null>(null);
-
-  // Tags
-  const [tags, setTags] = useState<TagItem[]>([]);
-  const [tagLoading, setTagLoading] = useState(true);
-  const [tagSearch, setTagSearch] = useState("");
-  const [newTagName, setNewTagName] = useState("");
-  const [addingTag, setAddingTag] = useState(false);
-  const [tagDeleteId, setTagDeleteId] = useState<string | null>(null);
-
-  const [activeTab, setActiveTab] = useState<"categories" | "tags">("categories");
-  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
-
-  const showToast = (msg: string, type: "success" | "error" = "success") => {
-    setToast({ msg, type });
-    setTimeout(() => setToast(null), 3500);
+  const removeTag = (t: InsightTag) => askForm({
+    title: tx(`Delete “${t.name}”?`, `Supprimer « ${t.name} » ?`), yes: tx('Delete', 'Supprimer'), danger: true, fields: [],
+    body: tx('It will be taken off every article that uses it.', 'Elle sera retirée de tous les articles qui l’utilisent.'),
+    run: async () => { await insightsAdminApi.deleteTag(t._id); tags.setData((cur) => (cur ?? []).filter((x) => x._id !== t._id)); done('Tag deleted', 'Étiquette supprimée'); },
+  });
+  const addTag = async () => {
+    if (!name.trim() || adding) return;
+    setAdding(true);
+    try { const r = await insightsAdminApi.createTag(name.trim()); tags.setData((cur) => [r, ...(cur ?? [])]); setName(''); done('Tag added', 'Étiquette ajoutée'); } catch (e) { failed(e); } finally { setAdding(false); }
   };
-
-  // ── Load ──────────────────────────────────────────────────────────────────
-  const loadCategories = async () => {
-    setCatLoading(true);
-    try {
-      const data = await insightsAdminApi.getCategories();
-      setCategories(data ?? []);
-    } catch {
-      showToast("Failed to load categories", "error");
-    } finally {
-      setCatLoading(false);
-    }
-  };
-
-  const loadTags = async () => {
-    setTagLoading(true);
-    try {
-      const res = await insightsAdminApi.getTags({ limit: 200 });
-      setTags(res.data ?? []);
-    } catch {
-      showToast("Failed to load tags", "error");
-    } finally {
-      setTagLoading(false);
-    }
-  };
-
-  useEffect(() => { loadCategories(); loadTags(); }, []);
-
-  // ── Category CRUD ─────────────────────────────────────────────────────────
-  const handleCatSaved = (cat: Category) => {
-    setCategories((prev) => {
-      const idx = prev.findIndex((c) => c._id === cat._id);
-      if (idx >= 0) { const next = [...prev]; next[idx] = cat; return next; }
-      return [cat, ...prev];
-    });
-    setCatModal({ open: false, initial: EMPTY_CAT });
-    showToast(catModal.editId ? "Category updated" : "Category created");
-  };
-
-  const handleCatDelete = async (id: string) => {
-    try {
-      await insightsAdminApi.deleteCategory(id);
-      setCategories((prev) => prev.filter((c) => c._id !== id));
-      showToast("Category deleted");
-    } catch (e: any) {
-      showToast(e.message || "Delete failed", "error");
-    } finally {
-      setCatDeleteId(null);
-    }
-  };
-
-  // ── Tag CRUD ──────────────────────────────────────────────────────────────
-  const handleAddTag = async () => {
-    if (!newTagName.trim()) return;
-    setAddingTag(true);
-    try {
-      const result = await insightsAdminApi.createTag(newTagName.trim());
-      setTags((prev) => [result as TagItem, ...prev]);
-      setNewTagName("");
-      showToast("Tag created");
-    } catch (e: any) {
-      showToast(e.message || "Failed to create tag", "error");
-    } finally {
-      setAddingTag(false);
-    }
-  };
-
-  const handleTagDelete = async (id: string) => {
-    try {
-      await insightsAdminApi.deleteTag(id);
-      setTags((prev) => prev.filter((t) => t._id !== id));
-      showToast("Tag deleted");
-    } catch (e: any) {
-      showToast(e.message || "Delete failed", "error");
-    } finally {
-      setTagDeleteId(null);
-    }
-  };
-
-  const filteredCats = categories.filter(
-    (c) => !catSearch || c.name.toLowerCase().includes(catSearch.toLowerCase())
-  );
-
-  const filteredTags = tags.filter(
-    (t) => !tagSearch || t.name.toLowerCase().includes(tagSearch.toLowerCase())
-  );
 
   return (
-    <SidebarProvider>
-      <div className="flex min-h-screen w-full">
-        <AppSidebar />
-        <SidebarInset>
-          <NavDash />
-          <div className="min-h-screen bg-background flex-1">
-            {/* ── Header ── */}
-      <div className="sticky top-0 z-20 bg-background/95 backdrop-blur border-b border-border/50">
-        <div className="flex items-center justify-between px-6 py-4 max-w-[1240px] mx-auto">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.push("/dashboard/insights")}
-              className="p-2 rounded-2xl hover:bg-muted transition-colors text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div>
-              <h1 className="text-[28px] font-bold leading-tight tracking-[-0.03em] md:text-[34px]">Categories & Tags</h1>
-              <p className="text-xs text-muted-foreground">
-                {categories.length} categories · {tags.length} tags
-              </p>
-            </div>
-          </div>
-          {activeTab === "categories" ? (
-            <button
-              onClick={() => setCatModal({ open: true, initial: EMPTY_CAT })}
-              className="flex items-center gap-1.5 px-4 py-2 bg-ink text-white rounded-full text-sm font-medium hover:bg-black transition-colors"
-            >
-              <Plus className="w-4 h-4" />
-              Add category
-            </button>
-          ) : null}
-        </div>
+    <AdminShell title={tx('Categories and tags', 'Catégories et étiquettes')} sub={tx('How articles are sorted on the site.', 'Comment les articles sont classés sur le site.')} area="content"
+      actions={tab === 'categories' && <button type="button" onClick={() => edit()} className={cn(blackBtn, 'h-11 px-5')}><Plus className="h-4 w-4" />{tx('Add a category', 'Ajouter une catégorie')}</button>}>
+      <Tabs value={tab} onChange={(t) => { setTab(t); setQ(''); }} items={[
+        { key: 'categories', label: tx('Categories', 'Catégories'), count: cats.data?.length }, { key: 'tags', label: tx('Tags', 'Étiquettes'), count: tags.data?.length },
+      ]} />
 
-        {/* Tabs */}
-        <div className="flex gap-1 px-6 pb-0 max-w-[1240px] mx-auto">
-          {(["categories", "tags"] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={cn(
-                "flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors rounded-full",
-                activeTab === tab
-                  ? "border-ink text-ink"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {tab === "categories" ? <Layers className="w-3.5 h-3.5" /> : <Hash className="w-3.5 h-3.5" />}
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="max-w-[1240px] mx-auto px-6 py-6">
-
-        {/* ══ Categories tab ══ */}
-        {activeTab === "categories" && (
-          <div className="space-y-4">
-            <div className="relative max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                value={catSearch}
-                onChange={(e) => setCatSearch(e.target.value)}
-                placeholder="Search categories…"
-                className="w-full pl-9 pr-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
-              />
-            </div>
-
-            {catLoading ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader size="large" />
-              </div>
-            ) : filteredCats.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-                <FolderOpen className="w-10 h-10" />
-                <p className="text-sm">No categories yet</p>
-                <button
-                  onClick={() => setCatModal({ open: true, initial: EMPTY_CAT })}
-                  className="text-sm text-ink hover:underline"
-                >
-                  Create your first category
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredCats.map((cat) => (
-                  <div
-                    key={cat._id}
-                    className="relative group rounded-[24px] border border-border p-4 transition-shadow"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className="w-10 h-10 rounded-2xl flex items-center justify-center text-lg shrink-0"
-                          style={{ backgroundColor: `${cat.accentColor ?? "#155dfc"}18` }}
-                        >
-                          {cat.icon || (
-                            <Layers
-                              className="w-5 h-5"
-                              style={{ color: cat.accentColor ?? "#155dfc" }}
-                            />
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-semibold text-sm">{cat.name}</p>
-                          <p className="text-xs text-muted-foreground">/{cat.slug}</p>
-                        </div>
+      {tab === 'categories' ? (
+        <>
+          <SearchBox value={q} onChange={setQ} placeholder={tx('Search categories', 'Chercher une catégorie')} className="mb-6" />
+          <Body of={cats} none={!shownCats.length} art={want ? 'search' : 'box'} empty={want ? tx('No category matches', 'Aucune catégorie trouvée') : tx('No category yet', 'Aucune catégorie')}>
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {shownCats.map((c) => {
+                const n = c.postCount ?? 0;
+                return (
+                  <li key={c._id} className={cn(card, 'flex flex-col')}>
+                    <div className="flex items-center gap-4">
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surface-hover text-[22px]">{c.icon && !/^[\w-]+$/.test(c.icon) ? c.icon : <ArtIcon name="tag" size={40} />}</span>
+                      <div className="min-w-0 flex-1">
+                        <h2 className="flex items-center gap-2 text-[17px] font-bold tracking-[-0.01em]"><span className="truncate">{c.name}</span>{c.accentColor && <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: c.accentColor }} />}</h2>
+                        <p className="text-[14px] text-ink-muted">{n} {tx(n === 1 ? 'article' : 'articles', n > 1 ? 'articles' : 'article')}</p>
                       </div>
-
-                      {/* Menu */}
-                      <div className="relative">
-                        <button
-                          onClick={() => setCatMenu(catMenu === cat._id ? null : cat._id)}
-                          className="p-1.5 rounded-2xl opacity-0 group-hover:opacity-100 hover:bg-muted transition-all text-muted-foreground"
-                        >
-                          <MoreHorizontal className="w-4 h-4" />
-                        </button>
-                        {catMenu === cat._id && (
-                          <div className="absolute right-0 top-full mt-1 w-36 bg-popover border border-border rounded-2xl shadow-float overflow-hidden z-10 animate-in fade-in duration-100">
-                            <button
-                              onClick={() => {
-                                setCatModal({
-                                  open: true,
-                                  editId: cat._id,
-                                  initial: {
-                                    name: cat.name,
-                                    description: cat.description ?? "",
-                                    accentColor: cat.accentColor ?? "#155dfc",
-                                    icon: cat.icon ?? "",
-                                    isActive: cat.isActive ?? true,
-                                    sortOrder: cat.sortOrder ?? 0,
-                                  },
-                                });
-                                setCatMenu(null);
-                              }}
-                              className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-muted"
-                            >
-                              <Pencil className="w-3.5 h-3.5 text-muted-foreground" /> Edit
-                            </button>
-                            <button
-                              onClick={() => { setCatDeleteId(cat._id); setCatMenu(null); }}
-                              className="w-full flex items-center gap-2 px-3 py-2.5 text-sm hover:bg-[#FDF0EE] text-destructive"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" /> Delete
-                            </button>
-                          </div>
-                        )}
-                      </div>
+                      <RowMenu label={tx(`More for ${c.name}`, `Plus pour ${c.name}`)} items={[
+                        { icon: Edit, text: tx('Edit', 'Modifier'), run: () => edit(c) }, { icon: Trash2, text: tx('Delete', 'Supprimer'), danger: true, run: () => removeCat(c) },
+                      ]} />
                     </div>
-
-                    {cat.description && (
-                      <p className="mt-3 text-xs text-muted-foreground line-clamp-2">{cat.description}</p>
-                    )}
-
-                    <div className="mt-3 flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                        <BarChart3 className="w-3.5 h-3.5" />
-                        {cat.postCount} article{cat.postCount !== 1 ? "s" : ""}
-                      </div>
-                      <span className={cn(
-                        "px-2 py-0.5 rounded-full text-xs font-semibold",
-                        cat.isActive ? "bg-[#EAF6EE] text-[#0B7A37]" : "bg-muted text-muted-foreground"
-                      )}>
-                        {cat.isActive ? "Active" : "Inactive"}
-                      </span>
-                    </div>
-
-                    {/* Color bar */}
-                    <div
-                      className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl"
-                      style={{ backgroundColor: cat.accentColor ?? "#155dfc" }}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+                    {c.description && <p className="mt-3 line-clamp-2 text-[14px] leading-5 text-ink-muted">{c.description}</p>}
+                    {c.isActive === false && <div className="mt-3"><Tag tone="wait">{tx('Hidden from the site', 'Masquée du site')}</Tag></div>}
+                  </li>
+                );
+              })}
+            </ul>
+          </Body>
+        </>
+      ) : (
+        <>
+          <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <SearchBox value={q} onChange={setQ} placeholder={tx('Search tags', 'Chercher une étiquette')} />
+            <form onSubmit={(e) => { e.preventDefault(); void addTag(); }} className="flex w-full gap-2 md:max-w-[420px]">
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder={tx('New tag', 'Nouvelle étiquette')} aria-label={tx('New tag', 'Nouvelle étiquette')} className={cn(field, 'min-w-0 flex-1 rounded-full px-5')} />
+              <button type="submit" disabled={adding || !name.trim()} className={cn(blackBtn, 'h-[52px]')}>{adding ? <Loader className="text-current" /> : <Plus className="h-4 w-4" />}{tx('Add', 'Ajouter')}</button>
+            </form>
           </div>
-        )}
-
-        {/* ══ Tags tab ══ */}
-        {activeTab === "tags" && (
-          <div className="space-y-4">
-            {/* Add tag */}
-            <div className="flex gap-2 max-w-sm">
-              <div className="relative flex-1">
-                <Hash className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <input
-                  value={newTagName}
-                  onChange={(e) => setNewTagName(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
-                  placeholder="New tag name…"
-                  className="w-full pl-9 pr-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
-                />
-              </div>
-              <button
-                onClick={handleAddTag}
-                disabled={addingTag || !newTagName.trim()}
-                className="flex items-center gap-1.5 px-4 py-2 bg-ink text-white rounded-full text-sm font-medium hover:bg-black disabled:opacity-50 transition-colors"
-              >
-                {addingTag ? <Loader className="text-current" /> : <Plus className="w-3.5 h-3.5" />}
-                Add
-              </button>
-            </div>
-
-            {/* Search */}
-            <div className="relative max-w-sm">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <input
-                value={tagSearch}
-                onChange={(e) => setTagSearch(e.target.value)}
-                placeholder="Filter tags…"
-                className="w-full pl-9 pr-3 py-2 rounded-2xl border border-border text-sm focus:outline-none focus:ring-1 focus:ring-ink bg-background"
-              />
-            </div>
-
-            {tagLoading ? (
-              <div className="flex items-center justify-center py-20">
-                <Loader size="large" />
-              </div>
-            ) : filteredTags.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-                <Tag className="w-10 h-10" />
-                <p className="text-sm">No tags yet</p>
-              </div>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                {filteredTags.map((tag) => (
-                  <div
-                    key={tag._id}
-                    className="group flex items-center gap-2 px-3 py-1.5 rounded-full border border-border hover:border-[#F5D3CC] hover:bg-[#FDF0EE] transition-colors"
-                  >
-                    <Hash className="w-3 h-3 text-muted-foreground" />
-                    <span className="text-sm font-medium">{tag.name}</span>
-                    {(tag.usageCount ?? 0) > 0 && (
-                      <span className="text-xs text-muted-foreground bg-muted px-1.5 py-0.5 rounded-full">
-                        {tag.usageCount}
-                      </span>
-                    )}
-                    <button
-                      onClick={() => setTagDeleteId(tag._id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive ml-0.5"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Category modal */}
-      {catModal.open && (
-        <CategoryModal
-          initial={catModal.initial}
-          editId={catModal.editId}
-          onClose={() => setCatModal({ open: false, initial: EMPTY_CAT })}
-          onSaved={handleCatSaved}
-        />
+          <Body of={tags} none={!shownTags.length} art={want ? 'search' : 'box'} empty={want ? tx('No tag matches', 'Aucune étiquette trouvée') : tx('No tag yet', 'Aucune étiquette')} rows={2} height={44}>
+            <ul className="flex flex-wrap gap-2">
+              {shownTags.map((t) => (
+                <li key={t._id} className="flex h-11 items-center gap-2 rounded-full border border-line pl-4 pr-1.5 text-[15px] font-medium">
+                  {t.name}{(t.usageCount ?? 0) > 0 && <span className="text-[13px] font-normal text-ink-muted">{t.usageCount}</span>}
+                  <button type="button" onClick={() => removeTag(t)} aria-label={tx(`Delete ${t.name}`, `Supprimer ${t.name}`)} className="flex h-8 w-8 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink"><X className="h-4 w-4" /></button>
+                </li>
+              ))}
+            </ul>
+          </Body>
+        </>
       )}
 
-      {/* Category delete confirm */}
-      {catDeleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-background rounded-[24px] shadow-float w-full max-w-sm mx-4 p-6 animate-in zoom-in-95 duration-150">
-            <h3 className="font-semibold mb-2">Delete category?</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              This will fail if the category has articles. Reassign them first.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setCatDeleteId(null)} className="px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">Cancel</button>
-              <button
-                onClick={() => handleCatDelete(catDeleteId)}
-                className="px-4 py-2 rounded-full bg-destructive text-white text-sm hover:bg-[#A32C11]"
-              >
-                Delete
-              </button>
-            </div>
+      {form && (
+        <CategoryForm key={form.key} open={open} cat={form.cat} onClose={() => setOpen(false)} onSaved={(r) => {
+          cats.setData((cur) => (form.cat ? (cur ?? []).map((x) => (x._id === r._id ? { ...x, ...r } : x)) : [...(cur ?? []), r]).sort(inOrder));
+          setOpen(false);
+        }} />
+      )}
+    </AdminShell>
+  );
+}
+
+function CategoryForm({ open, cat, onClose, onSaved }: { open: boolean; cat?: Category; onClose: () => void; onSaved: (c: Category) => void }) {
+  const { tx } = useTx();
+  const id = useId();
+  const [v, setV] = useState({ name: cat?.name ?? '', description: cat?.description ?? '', icon: cat?.icon ?? '', order: String(cat?.sortOrder ?? 0), accentColor: cat?.accentColor || COLORS[0], isActive: cat?.isActive ?? true });
+  const [tried, setTried] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const set = (x: Partial<typeof v>) => setV((o) => ({ ...o, ...x }));
+  const bad = tried && !v.name.trim();
+  const colors = COLORS.some((c) => c.toLowerCase() === v.accentColor.toLowerCase()) ? COLORS : [v.accentColor, ...COLORS];
+  const save = async () => {
+    setTried(true);
+    if (!v.name.trim() || busy) return;
+    setBusy(true);
+    const { order, ...rest } = v;
+    const data = { ...rest, name: v.name.trim(), icon: v.icon.trim(), sortOrder: Number(order) || 0 };
+    try {
+      const r = cat ? await insightsAdminApi.updateCategory(cat._id, data) : await insightsAdminApi.createCategory(data);
+      if (cat) done('Category saved', 'Catégorie enregistrée'); else done('Category added', 'Catégorie ajoutée');
+      onSaved(r);
+    } catch (e) { failed(e); } finally { setBusy(false); }
+  };
+  return (
+    <Sheet open={open} onClose={() => { if (!busy) onClose(); }} title={cat ? tx('Edit the category', 'Modifier la catégorie') : tx('New category', 'Nouvelle catégorie')} footer={(
+      <div className="flex gap-3">
+        <button type="button" disabled={busy} onClick={onClose} className={cn(quietBtn, 'flex-1 px-4')}>{tx('Cancel', 'Annuler')}</button>
+        <button type="submit" form={id} disabled={busy} className={cn(blackBtn, 'flex-1 px-4')}>{busy && <Loader className="text-current" />}{cat ? tx('Save', 'Enregistrer') : tx('Add', 'Ajouter')}</button>
+      </div>
+    )}>
+      <form id={id} noValidate onSubmit={(e) => { e.preventDefault(); void save(); }} className="space-y-4">
+        <div>
+          <label htmlFor={`${id}-name`} className={label}>{tx('Name', 'Nom')}</label>
+          <input id={`${id}-name`} value={v.name} onChange={(e) => set({ name: e.target.value })} aria-invalid={bad} className={field} />
+          {bad && <p className="mt-1.5 text-[13px] text-destructive">{tx('Fill this in.', 'À remplir.')}</p>}
+        </div>
+        <div><label htmlFor={`${id}-text`} className={label}>{tx('Description', 'Description')}</label><textarea id={`${id}-text`} rows={3} value={v.description} onChange={(e) => set({ description: e.target.value })} className={area} /></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><label htmlFor={`${id}-icon`} className={label}>{tx('Emoji', 'Emoji')}</label><input id={`${id}-icon`} value={v.icon} onChange={(e) => set({ icon: e.target.value })} className={field} /></div>
+          <div><label htmlFor={`${id}-order`} className={label}>{tx('Place in the list', 'Place dans la liste')}</label><input id={`${id}-order`} inputMode="numeric" value={v.order} onChange={(e) => set({ order: e.target.value.replace(/\D/g, '') })} className={field} /></div>
+        </div>
+        <div>
+          <p className={label}>{tx('Colour', 'Couleur')}</p>
+          <div role="radiogroup" aria-label={tx('Colour', 'Couleur')} className="flex flex-wrap gap-3">
+            {colors.map((c) => {
+              const on = v.accentColor.toLowerCase() === c.toLowerCase();
+              return <button key={c} type="button" role="radio" aria-checked={on} aria-label={c} onClick={() => set({ accentColor: c })} className={cn('flex h-9 w-9 items-center justify-center rounded-full text-white', on && 'ring-2 ring-ink ring-offset-2')} style={{ backgroundColor: c }}>{on && <Check className="h-4 w-4" />}</button>;
+            })}
           </div>
         </div>
-      )}
-
-      {/* Tag delete confirm */}
-      {tagDeleteId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-background rounded-[24px] shadow-float w-full max-w-sm mx-4 p-6 animate-in zoom-in-95 duration-150">
-            <h3 className="font-semibold mb-2">Delete tag?</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              It will be removed from all articles automatically.
-            </p>
-            <div className="flex gap-2 justify-end">
-              <button onClick={() => setTagDeleteId(null)} className="px-4 py-2 rounded-full border border-border text-sm hover:bg-muted">Cancel</button>
-              <button
-                onClick={() => handleTagDelete(tagDeleteId)}
-                className="px-4 py-2 rounded-full bg-destructive text-white text-sm hover:bg-[#A32C11]"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {toast && <Toast msg={toast.msg} type={toast.type} />}
-          </div>
-        </SidebarInset>
-      </div>
-    </SidebarProvider>
+        <div className="flex items-center justify-between gap-4 rounded-2xl bg-surface-alt px-4 py-3"><span className="text-[15px] font-semibold">{tx('Shown on the site', 'Visible sur le site')}</span><Toggle on={v.isActive} onChange={(on) => set({ isActive: on })} label={tx('Shown on the site', 'Visible sur le site')} /></div>
+      </form>
+    </Sheet>
   );
 }

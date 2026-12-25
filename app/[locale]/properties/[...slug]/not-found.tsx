@@ -49,7 +49,7 @@ export default function ListingGone() {
       {(!homes || homes.list.length > 0) && (
         <section className="mt-14">
           <h2 className="mb-5 text-[22px] font-bold tracking-[-0.02em]">{homes?.near ? (fr ? `Autres logements${at}` : `Other homes${at}`) : fr ? 'Logements populaires' : 'Popular homes'}</h2>
-          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
             {homes ? homes.list.map((c) => <PropertyCard key={c.id} card={c} />) : Array.from({ length: SHOWN }, (_, i) => <PropertyCardSkeleton key={i} />)}
           </div>
         </section>

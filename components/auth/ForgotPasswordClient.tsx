@@ -41,7 +41,7 @@ export default function ForgotPasswordClient() {
 
   if (sent) {
     return (
-      <AuthShell art="mail" title={t('auth.email_sent_title')} subtitle={t('auth.email_sent_subtitle_safe')} onBack={() => setSent(false)}>
+      <AuthShell scene art="mail" title={t('auth.email_sent_title')} subtitle={t('auth.email_sent_subtitle_safe')} onBack={() => setSent(false)}>
         <p className="mx-auto mb-4 flex w-fit max-w-full items-center gap-2 rounded-full bg-surface-hover px-5 py-2.5 text-[14px] font-bold text-ink"><Check className="h-4 w-4 shrink-0 text-emerald-600" /><span className="truncate">{email.trim()}</span></p>
         <p className="mb-6 text-center text-[14px] leading-relaxed text-ink-muted">{t('auth.email_sent_hint')}</p>
         <div className="space-y-3">

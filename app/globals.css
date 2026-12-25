@@ -143,11 +143,9 @@
     background: #222222;
     color: #ffffff;
   }
-  /* Room for the phone tab bar (components/layout/Navbar.tsx) */
-  @media (max-width: 767px) {
-    body.has-tab-bar {
-      padding-bottom: calc(64px + env(safe-area-inset-bottom));
-    }
+  /* Where small floating cards stop on phones: above a page's own bottom bar when it has one (Navbar.tsx) */
+  body.has-own-bar {
+    --float-bottom: 84px;
   }
   :focus-visible {
     outline: 2px solid #222222;

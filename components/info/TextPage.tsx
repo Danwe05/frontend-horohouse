@@ -4,7 +4,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Page } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useAppText } from '@/lib/app-text';
 
 export type Part = { title: string; body: ReactNode; id?: string };
@@ -15,7 +16,7 @@ export function TextPage({ art, title, intro, updated, parts, children }: { art:
   const { t, locale } = useAppText();
   return (
     <Page className="max-w-[760px]">
-      <Art name={art} size={72} priority />
+      <ArtIcon name={art} size={72} />
       <h1 className="mt-5 text-[32px] font-bold leading-tight tracking-[-0.03em] md:text-[42px]">{title}</h1>
       {intro && <p className="mt-3 text-[17px] leading-7 text-ink-muted">{intro}</p>}
       {updated && <p className="mt-3 text-[14px] text-ink-muted">{t('legal.last_updated_on', { date: new Date(updated).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) })}</p>}

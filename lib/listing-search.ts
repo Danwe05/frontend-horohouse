@@ -4,7 +4,7 @@ import type { ArtName } from '@/components/brand/Art';
 export type Mode = 'short_term' | 'hotel' | 'rent' | 'event_hall' | 'student';
 export type Query = Record<string, string>;
 
-/** The app's home categories, in the app's order and with its illustrations */
+/** The app's home categories, in the app's order and with their icons */
 export const MODES: { key: Mode; art: ArtName; href: string; en: string; fr: string }[] = [
   { key: 'short_term', art: 'suitcase', href: '/properties?listingType=short_term', en: 'Stays', fr: 'Séjours' },
   { key: 'hotel', art: 'hotel', href: '/properties?listingType=short_term&propertyType=hotel', en: 'Hotels', fr: 'Hôtels' },

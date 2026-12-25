@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { useAppText } from '@/lib/app-text';
 import { inCameroon } from '@/lib/geocode';
@@ -39,6 +40,7 @@ export default function MapCanvas(props: Props) {
   const { pins, frame, picked, view, full, go, moving, spot } = props;
   const { lang } = useAppText();
   const box = useRef<HTMLDivElement>(null);
+  const icons = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const shown = useRef(new Map<string, maplibregl.Marker>());
   const hand = useRef<maplibregl.Marker | null>(null);
@@ -96,12 +98,11 @@ export default function MapCanvas(props: Props) {
       const b = document.createElement('button');
       b.type = 'button'; b.title = p.title; b.setAttribute('aria-label', p.title);
       b.className = 'relative flex h-[42px] w-[42px] cursor-pointer items-center justify-center rounded-full border border-black/10 bg-white shadow-card';
-      const art = document.createElement('img');
-      art.src = `/illustrations/${KIND_ART[p.kind as keyof typeof KIND_ART]}.svg`; art.alt = ''; art.width = art.height = 27; art.draggable = false;
+      const art = icons.current?.querySelector(`[data-kind="${p.kind}"] svg`)?.cloneNode(true);
       const dot = document.createElement('span');
       dot.className = 'absolute -bottom-0.5 -right-0.5 h-[14px] w-[14px] rounded-full border-2 border-white';
       dot.style.background = DOT[p.state as keyof typeof DOT];
-      b.append(art, dot);
+      b.append(...(art ? [art] : []), dot);
       b.addEventListener('click', (e) => { e.stopPropagation(); if (!now.current.moving) now.current.onPick(p.id); });
       return b;
     };
@@ -195,6 +196,8 @@ export default function MapCanvas(props: Props) {
 
   return (
     <div className="absolute inset-0 bg-surface-hover">
+      {/* The pins are drawn outside React: they copy these */}
+      <div ref={icons} hidden>{Object.entries(KIND_ART).map(([k, name]) => <span key={k} data-kind={k}><ArtIcon name={name} size={30} /></span>)}</div>
       <div ref={box} role="region" aria-label={lang === 'fr' ? 'Carte des annonces' : 'Map of listings'} className={moving ? 'h-full w-full [&_.maplibregl-canvas]:cursor-crosshair [&_.maplibregl-marker>button]:opacity-30' : 'h-full w-full'} />
       {!ready && <div className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-muted">{failed ? (lang === 'fr' ? 'La carte n’est pas disponible.' : 'The map isn’t available.') : <Loader size="large" />}</div>}
     </div>

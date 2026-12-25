@@ -49,13 +49,13 @@ function Rows({ mode, first }: { mode: Mode; first?: FirstRows | null }) {
       </div>
     );
   }
-  const row = (r: Row) => { const [title, sub] = fr ? r.fr : r.en; return <ListingRow key={r.key} title={title} subtitle={sub} seeAllHref={r.href} items={r.items} loading={false} large={r.large} />; };
+  const row = (r: Row) => { const [title, sub] = fr ? r.fr : r.en; return <ListingRow key={r.key} title={title} subtitle={sub} seeAllHref={r.href} items={r.items} loading={false} />; };
   // What sits between the rows, so the page isn't one long list of the same thing
   const middle = mode === 'student' ? <StudentLinks key="links" /> : mode === 'short_term' || mode === 'hotel' ? <Destinations key="towns" /> : null;
   return (
     <>
       <RecentlyViewedProperties mode={mode} />
-      {rows ? rows.slice(0, 2).map(row) : [0, 1, 2].map((i) => <ListingRow key={i} title={fr ? 'Chargement…' : 'Loading…'} items={[]} loading large={i === 1} />)}
+      {rows ? rows.slice(0, 2).map(row) : [0, 1, 2].map((i) => <ListingRow key={i} title={fr ? 'Chargement…' : 'Loading…'} items={[]} loading />)}
       {rows && middle}
       {rows?.slice(2, 5).map(row)}
       {rows && (mode === 'short_term' || mode === 'rent') && <ByType mode={mode} />}

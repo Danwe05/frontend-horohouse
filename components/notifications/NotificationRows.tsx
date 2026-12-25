@@ -3,7 +3,8 @@
 // Notifications as the app shows them; used by the bell's menu and the notifications page.
 import { useRouter } from 'next/navigation';
 import { X } from '@/components/icons';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useAppText } from '@/lib/app-text';
 import { safeRedirect } from '@/lib/safeRedirect';
 import { cn } from '@/lib/utils';
@@ -50,7 +51,7 @@ export function NotificationRows({ items, onRead, onRemove, onOpen }: { items: N
             onClick={() => { if (!n.read) void onRead(n._id); const to = linkOf(n); if (to) { router.push(to); onOpen?.(); } }}
             className="flex w-full items-start gap-4 rounded-2xl px-4 py-3.5 pr-12 text-left transition-colors hover:bg-surface-alt"
           >
-            <Art name={artOf(String(n.type))} size={44} />
+            <ArtIcon name={artOf(String(n.type))} size={44} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2">
                 <span className={cn('min-w-0 truncate text-[15px] text-ink', n.read ? 'font-medium' : 'font-bold')}>{n.title}</span>

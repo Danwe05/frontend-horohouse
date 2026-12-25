@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { X, ChevronLeft, ChevronRight, Grid3x3, Play, Share2, Heart } from '@/components/icons';
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Art } from "@/components/brand/Art";
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useLanguage } from "@/contexts/LanguageContext";
 import { cn } from "@/lib/utils";
 import { sized } from '@/lib/img';
@@ -141,7 +141,7 @@ const PropertyGallery = ({ property, onShare, onSave, saved = false }: PropertyG
     return (
       <div className="relative flex h-[340px] flex-col items-center justify-center bg-surface-alt md:h-[420px] md:rounded-[28px]">
         <button type="button" onClick={() => router.back()} aria-label={T.back} className={cn(floating, "absolute left-4 top-4 md:hidden")}><ChevronLeft className="h-5 w-5" /></button>
-        <Art name="house" size={140} />
+        <ArtIcon name="house" size={140} />
         <p className="mt-3 text-[15px] text-ink-muted">{T.none}</p>
       </div>
     );

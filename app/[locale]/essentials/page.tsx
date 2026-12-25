@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { MapPin, Search } from '@/components/icons';
 import { toast } from 'sonner';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useAuth } from '@/contexts/AuthContext';
 import { CAT_ART, EssShell, Failed, ItemTile, Photo, Spinner, useCity, useEss } from '@/components/essentials/EssUI';
 import { essentialsApi, pick, type Home } from '@/lib/essentials';
@@ -58,7 +58,7 @@ export default function EssentialsHome() {
           {home.activeOrder && (
             <Link href={`${base}/orders/${home.activeOrder._id}`} className="flex items-center justify-between gap-4 rounded-2xl bg-surface-alt p-5 mb-8">
               <div className="flex items-center gap-4">
-                <Art name="box" size={52} />
+                <ArtIcon name="box" size={52} />
                 <div>
                   <p className="text-[16px] font-semibold">{T.activeOrder}</p>
                   <p className="text-[14px] text-ink-muted">{home.activeOrder.shopName} · {T.part[home.activeOrder.status]}</p>
@@ -105,7 +105,7 @@ export default function EssentialsHome() {
               <h2 className="text-[22px] font-bold tracking-[-0.02em] mb-4">{T.categories}</h2>
               <div className="grid grid-cols-3 gap-3 md:gap-4 lg:grid-cols-6">
                 {home.categories.map((c) => (
-                  <Link key={c.key} href={`${base}/items?category=${c.key}`} className="flex flex-col items-center gap-2 rounded-[24px] border border-line px-2 py-5 text-center text-[14px] font-semibold transition-shadow hover:shadow-card"><Art name={CAT_ART[c.key] ?? 'box'} size={60} />
+                  <Link key={c.key} href={`${base}/items?category=${c.key}`} className="flex flex-col items-center gap-2 rounded-[24px] border border-line px-2 py-5 text-center text-[14px] font-semibold transition-shadow hover:shadow-card"><ArtIcon name={CAT_ART[c.key] ?? 'box'} size={60} />
                     {T.cat[c.key] ?? c.key}
                   </Link>
                 ))}

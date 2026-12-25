@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Lock, Settings2, X } from '@/components/icons';
 import { blackBtn, Empty, field, LoginFirst, quietBtn, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Sheet } from '@/components/brand/Sheet';
 import { Chips, DashPage } from '@/components/dashboard/DashPage';
@@ -137,7 +137,7 @@ export default function HostCalendar() {
       <>
         <div className="mb-6 flex items-center gap-3">
           <label className="relative flex h-16 min-w-0 flex-1 items-center gap-3 rounded-[20px] border border-line-strong pl-2 pr-4 focus-within:border-ink sm:max-w-[420px]">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-surface-alt">{photo ? <img src={sized(photo, 120)} alt="" className="h-full w-full object-cover" /> : <Art name="house" size={34} />}</span>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-surface-alt">{photo ? <img src={sized(photo, 120)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="house" size={34} className="text-ink-faint" />}</span>
             <Select value={lid} onChange={(e) => setId(e.target.value)} aria-label={T.pick} className="h-full min-w-0 flex-1 rounded-none border-0 px-0 text-[16px] font-semibold focus-visible:ring-0">
               {nights.map((p) => <option key={p._id} value={String(p._id)}>{p.title}{p.city ? ` · ${p.city}` : ''}</option>)}
             </Select>
@@ -204,7 +204,7 @@ export default function HostCalendar() {
               <aside className="space-y-6 lg:sticky lg:top-24">
                 {editor ? <div className="rounded-[24px] border border-line p-6 max-lg:hidden">{editor}</div> : (
                   <div className="flex items-center gap-4 rounded-[24px] bg-surface-alt p-5">
-                    <Art name="calendar" size={58} />
+                    <ArtIcon name="calendar" size={58} />
                     <div><p className="text-[17px] font-bold">{d ? c('hero_booked', { n: bookedCount, total: inMonth.length * cap }) : '…'}</p><p className="mt-0.5 text-[14px] text-ink-muted">{d && inMonth[inMonth.length - 1] >= today && (openCount ? openCount === 1 ? c('hero_open_1') : c('hero_open_n', { n: openCount }) : c('hero_full'))}</p></div>
                   </div>
                 )}

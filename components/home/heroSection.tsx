@@ -1,9 +1,9 @@
 'use client';
 
-// Home hero: short heading, the app's categories with its 3D illustrations, and the search bar.
+// Home hero: short heading, the app's categories with its icons, and the search bar.
 // The category chosen here decides every row below it (HomePage).
 import { useEffect, useRef, useState } from 'react';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Search } from '@/components/icons';
 import SearchForm from '@/components/search/SearchForm';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -55,12 +55,12 @@ export default function HeroSection({ mode, onMode, onNear, onTabsSeen }: Props)
         <h1 className="mx-auto mt-2 max-w-[760px] text-balance text-[28px] md:mt-3 font-bold leading-[1.1] tracking-[-0.02em] text-ink md:text-[52px]">{title}</h1>
         <p className="mx-auto mt-2.5 max-w-[560px] text-balance text-[15px] leading-relaxed text-ink-muted md:mt-4 md:text-[18px]">{sub}</p>
 
-        <div ref={tabs} role="tablist" aria-label={fr ? 'Que cherchez-vous ?' : 'What are you looking for?'} className="-mx-5 mt-4 flex md:mt-7 gap-1 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:mx-0 sm:justify-center [&::-webkit-scrollbar]:hidden">
+        <div ref={tabs} role="tablist" aria-label={fr ? 'Que cherchez-vous ?' : 'What are you looking for?'} className="-mx-5 mt-4 flex md:mt-7 gap-1 overflow-x-auto overscroll-x-contain px-3 [scrollbar-width:none] sm:mx-0 justify-center-safe [&::-webkit-scrollbar]:hidden">
           {MODES.map((m) => (
-            <button key={m.key} type="button" role="tab" aria-selected={m.key === mode} aria-controls="home-rows" onClick={() => onMode(m.key)} onPointerEnter={() => onNear(m.key)} onFocus={() => onNear(m.key)}
-              className={cn('relative flex shrink-0 flex-col items-center gap-1 rounded-2xl px-3.5 pb-3 pt-2 text-[13px] transition-colors md:px-5 md:text-[14px]', m.key === mode ? 'font-bold text-ink' : 'font-medium text-ink-muted hover:bg-surface-hover hover:text-ink')}>
-              <Art name={m.art} size={44} priority />{fr ? m.fr : m.en}
-              {m.key === mode && <span className="absolute inset-x-4 bottom-0.5 h-[2px] rounded-full bg-ink" />}
+            <button key={m.key} type="button" role="tab" aria-selected={m.key === mode} aria-controls="home-rows" onClick={(e) => { onMode(m.key); e.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' }); }} onPointerEnter={() => onNear(m.key)} onFocus={() => onNear(m.key)}
+              className={cn('relative flex h-12 shrink-0 items-center gap-2 whitespace-nowrap px-3.5 text-[14px] transition-colors md:px-4 md:text-[15px]', m.key === mode ? 'font-bold text-ink' : 'font-medium text-ink-muted hover:text-ink')}>
+              <ArtIcon name={m.art} size={30} />{fr ? m.fr : m.en}
+              {m.key === mode && <span className="absolute inset-x-3.5 bottom-0.5 h-[2px] md:inset-x-4 rounded-full bg-ink" />}
             </button>
           ))}
         </div>

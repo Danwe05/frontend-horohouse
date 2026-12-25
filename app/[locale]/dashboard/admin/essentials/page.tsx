@@ -6,7 +6,8 @@ import { useState } from 'react';
 import { Toggle, blackBtn } from '@/components/account/ui';
 import { AdminShell, Tabs } from '@/components/admin/AdminShell';
 import { Act, Body, Contact, Facts, Tag, askForm, black, card, field, red, soft, useLoad, useTx, type Tone } from '@/components/admin/kit';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Chips } from '@/components/dashboard/DashPage';
 import { done, failed } from '@/components/feedback/notify';
@@ -53,7 +54,7 @@ function Overview({ go }: { go: Go }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map(([art, k, v, tab, sub]) => (
           <button key={k} type="button" onClick={() => go(tab, sub)} className={cn(card, 'flex items-center gap-4 text-left transition-colors hover:bg-surface-alt')}>
-            <Art name={art} size={48} /><span className="min-w-0"><span className="block text-[24px] font-bold leading-8 tracking-[-0.02em]">{v}</span><span className="block text-[14px] text-ink-muted">{k}</span></span>
+            <ArtIcon name={art} size={48} /><span className="min-w-0"><span className="block text-[24px] font-bold leading-8 tracking-[-0.02em]">{v}</span><span className="block text-[14px] text-ink-muted">{k}</span></span>
           </button>
         ))}
       </div>

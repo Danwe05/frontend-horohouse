@@ -9,7 +9,7 @@ import { deviceOf, type Device } from '@/lib/get-app';
 const KEY = 'hh_app_prompt'; // the time until which it stays away
 const DAY = 86_400_000;
 // In the middle of signing in, paying, writing or a lesson, it would only be in the way
-const BUSY = /^\/(en|fr|ar)\/(auth|onboarding|payment|reserve|dashboard\/message|dashboard\/propertyForm|languages\/[^/]+\/(play|story)|delete-account)(\/|$)/;
+const BUSY = /^\/(en|fr|ar)\/(auth|onboarding|payment|reserve|dashboard\/message|dashboard\/propertyForm|dashboard\/hall-form|languages\/[^/]+\/(play|story)|delete-account)(\/|$)/;
 const heard = new Set<() => void>();
 let closed = false; // for browsers that refuse to remember
 

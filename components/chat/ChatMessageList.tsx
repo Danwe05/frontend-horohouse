@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef } from 'react';
 import { FileText } from '@/components/icons';
 import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Empty, Skeleton } from '@/components/account/ui';
 import { Person } from '@/components/property/listing/parts';
 import { senderOf, useChatContext, type Message } from '@/contexts/ChatContext';
@@ -55,7 +56,7 @@ export function ChatMessageList({ me, other, typing, isHost, onSuggest, onRetry 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
       <div className="mx-auto mb-6 flex max-w-[520px] items-start gap-3 rounded-[20px] bg-surface-alt p-4">
-        <Art name="shield" size={40} />
+        <ArtIcon name="shield" size={40} />
         <div><p className="text-[14px] font-semibold">{t('chat.safety_title')}</p><p className="mt-0.5 text-[13px] leading-5 text-ink-muted">{t('chat.safety_body')}</p></div>
       </div>
       {!messages.length && (

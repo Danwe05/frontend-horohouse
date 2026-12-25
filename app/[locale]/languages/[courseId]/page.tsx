@@ -7,7 +7,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { BookOpen, Check, Crown, Flag, Lock } from '@/components/icons';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { LangFailed, LangShell } from '@/components/languages/LangShell';
 import { langText } from '@/components/languages/langText';
 import { langApi, type PathData } from '@/lib/languages';
@@ -70,9 +70,9 @@ export default function CoursePage() {
                         <li key={s._id}>
                           {s.open ? (
                             <Link href={`/${locale}/languages/${courseId}/story/${s._id}`} className="flex items-center gap-3 rounded-[24px] border border-line p-4 hover:shadow-card">
-                              <Art name="chat" size={40} /><div><p className="text-[15px] font-semibold">{s.title}</p><p className="text-[13px] text-ink-muted">{L.stories}{s.done ? ` · ${L.done}` : ''}</p></div>
+                              <ArtIcon name="chat" size={40} /><div><p className="text-[15px] font-semibold">{s.title}</p><p className="text-[13px] text-ink-muted">{L.stories}{s.done ? ` · ${L.done}` : ''}</p></div>
                             </Link>
-                          ) : <div className="flex items-center gap-3 rounded-[24px] border border-line p-4 opacity-50"><Art name="chat" size={40} /><p className="text-[15px] font-semibold">{s.title}</p></div>}
+                          ) : <div className="flex items-center gap-3 rounded-[24px] border border-line p-4 opacity-50"><ArtIcon name="chat" size={40} /><p className="text-[15px] font-semibold">{s.title}</p></div>}
                         </li>
                       ))}
                       {u.checkpoint && (

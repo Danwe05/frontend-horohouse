@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { blackBtn, Empty, LoginFirst, Page, Skeleton, useSignedIn } from '@/components/account/ui';
 import CheckoutModal from '@/components/payment/CheckoutModal';
 import StayReviewForm from '@/components/dashboard/StayReviewForm';
@@ -125,7 +126,7 @@ function StayCard({ booking: b, now, past, onPay, onReview }: { booking: any; no
     <article>
       <Link href={`/${language}/trips/${b._id}`} className="group block">
         <div className="relative aspect-[4/3] overflow-hidden rounded-[24px] bg-surface-alt">
-          {photo ? <img src={sized(photo, 700)} alt="" loading="lazy" className={cn('h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]', past && 'opacity-80')} /> : <span className="flex h-full items-center justify-center"><Art name="house" size={110} /></span>}
+          {photo ? <img src={sized(photo, 700)} alt="" loading="lazy" className={cn('h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]', past && 'opacity-80')} /> : <span className="flex h-full items-center justify-center"><ArtIcon name="house" size={110} className="text-ink-faint" /></span>}
           <span className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[13px] font-semibold shadow-soft"><span className="h-2 w-2 rounded-full" style={{ background: status.dot }} />{status.text}</span>
         </div>
         <h3 className="mt-3 truncate text-[17px] font-bold">{capital(p.city) || p.title || t('trips.city_unavailable')}</h3>
@@ -135,17 +136,17 @@ function StayCard({ booking: b, now, past, onPay, onReview }: { booking: any; no
       </Link>
       {note && (
         <div className="mt-3 rounded-[20px] bg-surface-alt p-4">
-          <p className="flex items-center gap-3 text-[14px] font-medium leading-5"><Art name="clock" size={34} />{note}</p>
+          <p className="flex items-center gap-3 text-[14px] font-medium leading-5"><ArtIcon name="clock" size={34} />{note}</p>
           {mustPay(stage) && <button type="button" onClick={onPay} className={cn(blackBtn, 'mt-3 w-full')}>{total > 0 ? t('trips.pay_amount', { amount: formatMoney(total) }) : t('trips.pay_now')}</button>}
         </div>
       )}
-      {canReview(b, now) && <button type="button" onClick={onReview} className="mt-3 flex w-full items-center gap-3 rounded-[20px] bg-surface-alt p-3 text-left text-[15px] font-semibold hover:bg-surface-hover"><Art name="star" size={38} />{t('booking.leave_review')}</button>}
+      {canReview(b, now) && <button type="button" onClick={onReview} className="mt-3 flex w-full items-center gap-3 rounded-[20px] bg-surface-alt p-3 text-left text-[15px] font-semibold hover:bg-surface-hover"><ArtIcon name="star" size={38} />{t('booking.leave_review')}</button>}
     </article>
   );
 }
 
 function Thumb({ photo, art = 'house' }: { photo: string | null; art?: ArtName }) {
-  return <span className="flex h-[96px] w-[96px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-surface-alt">{photo ? <img src={sized(photo, 240)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <Art name={art} size={58} />}</span>;
+  return <span className="flex h-[96px] w-[96px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-surface-alt">{photo ? <img src={sized(photo, 240)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ArtIcon name={art} size={58} className="text-ink-faint" />}</span>;
 }
 const chip = 'shrink-0 rounded-full bg-surface-hover px-3 py-1 text-[12px] font-semibold';
 

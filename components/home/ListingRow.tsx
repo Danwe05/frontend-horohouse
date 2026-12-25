@@ -29,21 +29,16 @@ type Props = {
   empty?: ReactNode;
   /** Inside a page that already has its own margins */
   flush?: boolean;
-  /** Bigger cards, for a row that should stand out */
-  large?: boolean;
 };
 
-// How wide a card is: a whole number of cards plus about a third of the next one
-const PEEK = 'auto-cols-[42%] sm:auto-cols-[calc((100%-56px)/4.35)] md:auto-cols-[calc((100%-80px)/4.35)] lg:auto-cols-[calc((100%-120px)/6.35)] 2xl:auto-cols-[calc((100%-140px)/7.35)]';
-const LARGE = 'auto-cols-[80%] sm:auto-cols-[calc((100%-28px)/2.35)] md:auto-cols-[calc((100%-60px)/3.35)] lg:auto-cols-[calc((100%-80px)/4.35)]';
-// One or two cards fill a phone's width, as in the app: nothing to swipe
-const FEW = ['', 'auto-cols-[100%]', 'auto-cols-[calc((100%-14px)/2)]'];
-const FEW_WIDE = 'sm:auto-cols-[calc((100%-28px)/2.35)] md:auto-cols-[calc((100%-60px)/3.35)] lg:auto-cols-[calc((100%-80px)/4.35)]';
+// How wide a card is: a whole number of cards plus about a third of the next one. The same in every
+// row, however many cards it has, and close to the listing pages' grid (4, then 5 across).
+const PEEK = 'auto-cols-[54%] sm:auto-cols-[calc((100%-28px)/2.35)] md:auto-cols-[calc((100%-60px)/3.35)] lg:auto-cols-[calc((100%-80px)/4.35)] xl:auto-cols-[calc((100%-100px)/5.35)]';
 
 const ARROW =
   'flex h-8 w-8 items-center justify-center rounded-full border border-line-strong bg-white text-ink transition-[box-shadow,opacity] hover:shadow-soft disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:shadow-none';
 
-export default function ListingRow({ title, subtitle, seeAllHref, seeAllLabel, items, loading, toolbar, empty, flush, large }: Props) {
+export default function ListingRow({ title, subtitle, seeAllHref, seeAllLabel, items, loading, toolbar, empty, flush }: Props) {
   const { language } = useLanguage();
   const rtl = language === 'ar';
   const scroller = useRef<HTMLDivElement>(null);
@@ -76,7 +71,6 @@ export default function ListingRow({ title, subtitle, seeAllHref, seeAllLabel, i
   if (!loading && items.length === 0 && !empty) return null;
 
   const fr = language === 'fr';
-  const few = !loading && items.length <= 2;
   const showAll = seeAllLabel ?? (fr ? 'Tout afficher' : 'Show all');
 
   return (
@@ -122,7 +116,7 @@ export default function ListingRow({ title, subtitle, seeAllHref, seeAllLabel, i
               '-mx-5 grid snap-x snap-mandatory scroll-px-5 grid-flow-col gap-3.5 overflow-x-auto overscroll-x-contain px-5 pb-2 [scrollbar-width:none] md:scroll-px-0 md:gap-5 [&::-webkit-scrollbar]:hidden',
               // The cut card runs to the edge of the screen instead of stopping at the margin
               flush ? 'md:mx-0 md:px-0' : 'md:ml-0 md:-mr-10 md:pl-0 md:pr-10 rtl:md:-ml-10 rtl:md:mr-0 rtl:md:pl-10 rtl:md:pr-0',
-              few ? cn(FEW[items.length], FEW_WIDE) : large ? LARGE : PEEK,
+              PEEK,
             )}
           >
             {loading

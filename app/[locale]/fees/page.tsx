@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Check, ChevronDown } from '@/components/icons';
 import { field, Item, List, Page } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+
 import { Chips } from '@/components/dashboard/DashPage';
 import { OtherPages } from '@/components/info/TextPage';
 import { useAppText } from '@/lib/app-text';
@@ -31,7 +31,6 @@ export default function FeesPage() {
         <section className="rounded-[28px] bg-surface-alt p-6 md:p-8">
           <div className="flex items-start justify-between gap-4">
             <div><p className="text-[64px] font-bold leading-none tracking-[-0.04em]">{lang === 'fr' ? '10 %' : '10%'}</p><p className="mt-3 text-[16px] leading-6 text-ink-muted">{t('legal.host_fee_desc2')}</p></div>
-            <Art name="coins" size={88} priority />
           </div>
           <ul className="mt-6 space-y-3.5">{good.map((g) => <li key={g} className="flex gap-3 text-[15px] leading-6"><Check className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={2} />{g}</li>)}</ul>
         </section>

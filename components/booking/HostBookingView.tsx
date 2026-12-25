@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Check, ChevronRight, Copy, Printer } from '@/components/icons';
 import { blackBtn, Empty, LinkItem, List, LoginFirst, quietBtn, Skeleton, useSignedIn } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Sheet } from '@/components/brand/Sheet';
 import HostStayTools from '@/components/booking/HostStayTools';
@@ -176,7 +177,7 @@ export default function HostBookingView({ id }: { id: string }) {
                   <Row art="people" label={t('host_booking.guests')} value={people} />
                   {b.nights > 0 && <Row art="moon" label={t('host_booking.nights_label')} value={String(b.nights)} />}
                   <div className="flex items-center gap-4 px-5 py-4">
-                    <Art name="tag" size={34} />
+                    <ArtIcon name="tag" size={34} />
                     <div className="min-w-0 flex-1"><p className="text-[14px] text-ink-muted">{t('host_booking.code')}</p><p className="text-[17px] font-bold tracking-[0.04em]">{code}</p></div>
                     <button type="button" onClick={() => void copy()} aria-label={t('host_booking.copy')} className="flex h-11 w-11 items-center justify-center rounded-full bg-surface-hover hover:bg-line">{copied ? <Check className="h-[18px] w-[18px]" /> : <Copy className="h-[18px] w-[18px]" />}</button>
                   </div>
@@ -199,7 +200,7 @@ export default function HostBookingView({ id }: { id: string }) {
 
             <aside className="space-y-5 lg:sticky lg:top-24">
               <Link href={idOf(p) ? listingHref(lang, p) : list} className="flex items-center gap-4 rounded-[24px] border border-line p-4 transition-colors hover:bg-surface-alt">
-                <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-surface-alt">{photo ? <img src={sized(photo, 200)} alt="" className="h-full w-full object-cover" /> : <Art name="house" size={48} />}</span>
+                <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-surface-alt">{photo ? <img src={sized(photo, 200)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="house" size={48} className="text-ink-faint" />}</span>
                 <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[16px] font-bold leading-snug">{p.title || t('host_booking.listing')}</span><span className="mt-0.5 block truncate text-[14px] text-ink-muted">{[p.neighborhood, p.city].filter(Boolean).join(', ') || p.address}</span></span>
                 <ChevronRight className="h-5 w-5 shrink-0 text-ink-faint" />
               </Link>
@@ -207,7 +208,7 @@ export default function HostBookingView({ id }: { id: string }) {
               {/* Co-hosts run the stay, not the money */}
               {total > 0 && !b.viewerIsCoHost && (
                 <div className="rounded-[28px] bg-white p-6 shadow-card">
-                  <div className="mb-5 flex items-center gap-4"><Art name="coins" size={54} /><div><p className="text-[14px] text-ink-muted">{t('host_booking.you_earn')}</p><p className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{formatMoney(total - fee)}</p></div></div>
+                  <div className="mb-5 flex items-center gap-4"><ArtIcon name="coins" size={54} /><div><p className="text-[14px] text-ink-muted">{t('host_booking.you_earn')}</p><p className="text-[26px] font-bold leading-tight tracking-[-0.02em]">{formatMoney(total - fee)}</p></div></div>
                   <div className="space-y-3.5">
                     {pb.nights > 0 && pb.pricePerNight > 0 && <PriceRow label={`${formatMoney(pb.pricePerNight)} × ${t('host_booking.nights', { count: pb.nights })}`} value={formatMoney(pb.subtotal ?? pb.pricePerNight * pb.nights)} />}
                     {pb.extraGuestFee > 0 && <PriceRow label={t('booking.extra_guest_fee', { count: pb.extraGuests ?? 1 })} value={formatMoney(pb.extraGuestFee)} />}
@@ -254,11 +255,11 @@ export default function HostBookingView({ id }: { id: string }) {
 }
 
 function Note({ art, title, sub, children }: { art: ArtName; title: string; sub?: string; children?: ReactNode }) {
-  return <div className="rounded-[24px] bg-surface-alt p-5"><div className="flex items-center gap-4"><Art name={art} size={54} /><div><p className="text-[17px] font-bold">{title}</p>{sub && <p className="mt-0.5 text-[14px] leading-5 text-ink-muted">{sub}</p>}</div></div>{children && <div className="mt-4">{children}</div>}</div>;
+  return <div className="rounded-[24px] bg-surface-alt p-5"><div className="flex items-center gap-4"><ArtIcon name={art} size={54} /><div><p className="text-[17px] font-bold">{title}</p>{sub && <p className="mt-0.5 text-[14px] leading-5 text-ink-muted">{sub}</p>}</div></div>{children && <div className="mt-4">{children}</div>}</div>;
 }
 function Day({ label, day, time }: { label: string; day: string; time?: string }) {
   return <div className="p-5"><p className="text-[13px] text-ink-muted">{label}</p><p className="mt-1 text-[17px] font-bold first-letter:uppercase">{day}</p>{time && <p className="mt-0.5 text-[14px] text-ink-muted">{time}</p>}</div>;
 }
 function Row({ art, label, value }: { art: ArtName; label: string; value: string }) {
-  return <div className="flex items-center gap-4 border-b border-line px-5 py-4 text-[15px]"><Art name={art} size={34} /><span className="flex-1">{label}</span><span className="text-right font-semibold">{value}</span></div>;
+  return <div className="flex items-center gap-4 border-b border-line px-5 py-4 text-[15px]"><ArtIcon name={art} size={34} /><span className="flex-1">{label}</span><span className="text-right font-semibold">{value}</span></div>;
 }

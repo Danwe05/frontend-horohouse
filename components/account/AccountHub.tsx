@@ -9,7 +9,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, Check, X } from '@/components/icons';
 import { toast } from 'sonner';
 import LanguageCurrencyModal from '@/components/layout/LanguageCurrencyModal';
-import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon, type IconName } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { Person } from '@/components/property/listing/parts';
 import { useAuth } from '@/contexts/AuthContext';
@@ -99,15 +99,15 @@ export default function AccountHub() {
   const roleName = { agent: t('profile.role_agent'), host: t('profile.role_host'), landlord: t('profile.role_landlord'), student: t('profile.role_student'), admin: t('profile.role_admin') }[role] ?? t('profile.role_user');
   const firstName = String(p?.name ?? '').trim().split(/\s+/)[0] || p?.email || '';
 
-  const cards: { art: ArtName; text: string; href: string }[] = role === 'host'
+  const cards: { art: IconName; text: string; href: string }[] = role === 'host'
     ? [{ art: 'calendar', text: t('profile.tile_bookings'), href: '/dashboard/host/bookings' }, { art: 'coins', text: t('profile.tile_earnings'), href: '/dashboard/earnings' }]
     : earner
       ? [{ art: 'house', text: t('profile.stat_listings'), href: '/dashboard/property' }, { art: 'clipboard', text: t('profile.stat_leases'), href: '/dashboard/leases' }]
       : [{ art: 'suitcase', text: t('profile.past_trips'), href: '/trips' }, { art: 'heart', text: t('profile.saved_homes'), href: '/wishlists' }];
 
   const promo = earner || role === 'admin' ? null
-    : student ? { art: 'shop' as ArtName, title: t('profile.promo_shop'), sub: t('profile.promo_shop_sub'), href: '/essentials/partner' }
-      : { art: 'cap' as ArtName, title: t('profile.promo_student'), sub: t('profile.promo_student_sub'), href: '/students' };
+    : student ? { art: 'shop' as IconName, title: t('profile.promo_shop'), sub: t('profile.promo_shop_sub'), href: '/essentials/partner' }
+      : { art: 'cap' as IconName, title: t('profile.promo_student'), sub: t('profile.promo_student_sub'), href: '/students' };
 
   return (
     <Page>
@@ -143,21 +143,21 @@ export default function AccountHub() {
           <div className="grid grid-cols-2 gap-4">
             {cards.map((c) => (
               <Link key={c.href} href={go(c.href)} className="flex flex-col items-center rounded-[28px] bg-white px-4 pb-5 pt-6 text-center shadow-card transition-shadow hover:shadow-float">
-                <Art name={c.art} size={92} /><span className="mt-3 text-[15px] font-semibold">{c.text}</span>
+                <ArtIcon name={c.art} size={92} /><span className="mt-3 text-[15px] font-semibold">{c.text}</span>
               </Link>
             ))}
           </div>
 
           {promo && (
             <Link href={go(promo.href)} className="flex items-center gap-4 rounded-[28px] bg-white p-5 shadow-card transition-shadow hover:shadow-float">
-              <Art name={promo.art} size={72} />
+              <ArtIcon name={promo.art} size={72} />
               <span><span className="block text-[16px] font-bold">{promo.title}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{promo.sub}</span></span>
             </Link>
           )}
 
           {askCode && !earner && role !== 'admin' && (
             <div className="relative flex items-center gap-4 rounded-[28px] bg-surface-alt p-5 pr-12">
-              <Art name="gift" size={56} />
+              <ArtIcon name="gift" size={56} />
               <button type="button" onClick={() => setCodeOpen(true)} className="text-left"><span className="block text-[16px] font-bold">{t('referral.title')}</span><span className="mt-0.5 block text-[14px] leading-5 text-ink-muted underline underline-offset-2">{t('referral.apply')}</span></button>
               <button type="button" onClick={hideCode} aria-label={t('profile.not_now')} className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full hover:bg-line"><X className="h-4 w-4" /></button>
             </div>

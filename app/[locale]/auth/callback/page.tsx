@@ -174,7 +174,7 @@ const AuthCallbackContent = () => {
   }, [authParams, router, login, language]);
 
   return (
-    <AuthShell art={status === 'error' ? 'lock' : 'key'} title={t(status === 'loading' ? 'auth.validating_title' : status === 'success' ? 'auth.login_title_short' : 'auth.google_failed')} subtitle={status === 'error' ? undefined : t('auth.logging_in')}>
+    <AuthShell scene={status !== 'loading'} art={status === 'error' ? 'lock' : 'key'} title={t(status === 'loading' ? 'auth.validating_title' : status === 'success' ? 'auth.login_title_short' : 'auth.google_failed')} subtitle={status === 'error' ? undefined : t('auth.logging_in')}>
       {status === 'error'
         ? <BlackButton type="button" onClick={() => router.push(`/${language}/auth/login`)}>{t('auth.back_to_login2')}</BlackButton>
         : <Loader size="large" className="mx-auto" />}

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronRight } from '@/components/icons';
 import { toast } from 'sonner';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon, type IconName } from '@/components/brand/ArtIcon';
 import apiClient from '@/lib/api';
 import { useAppText } from '@/lib/app-text';
 import { sized } from '@/lib/img';
@@ -22,9 +23,9 @@ export function useNow(): number | null {
 }
 
 const SKY = {
-  day: { art: 'house-day' as ArtName, box: 'bg-[linear-gradient(120deg,#F3F3F1,#FAFAF9)] text-ink', sub: 'text-ink-muted' },
-  evening: { art: 'house-evening' as ArtName, box: 'bg-[linear-gradient(120deg,#F9EBE1,#FCF6F1)] text-ink', sub: 'text-[#6B4F42]' },
-  night: { art: 'house-night' as ArtName, box: 'bg-[linear-gradient(120deg,#2B2B2E,#1C1C1E)] text-white', sub: 'text-white/70' },
+  day: { art: 'sun' as const, box: 'bg-[linear-gradient(120deg,#F3F3F1,#FAFAF9)] text-ink', sub: 'text-ink-muted' },
+  evening: { art: 'sunset' as const, box: 'bg-[linear-gradient(120deg,#F9EBE1,#FCF6F1)] text-ink', sub: 'text-[#6B4F42]' },
+  night: { art: 'moon' as const, box: 'bg-[linear-gradient(120deg,#2B2B2E,#1C1C1E)] text-white', sub: 'text-white/70' },
 };
 
 export function Greeting({ name, now, sub, fresh }: { name: string; now: number | null; sub?: string | null; fresh?: boolean }) {
@@ -43,7 +44,7 @@ export function Greeting({ name, now, sub, fresh }: { name: string; now: number 
         <h1 className="mt-1 text-[26px] font-bold leading-tight tracking-[-0.03em] md:text-[36px]">{hello}</h1>
         {sub && <p className={cn('mt-1.5 text-[15px] leading-6 md:text-[16px]', sky.sub)}>{sub}</p>}
       </div>
-      <Art name={sky.art} size={136} priority className="h-[104px] w-[104px] md:h-[136px] md:w-[136px]" />
+      <ArtIcon name={sky.art} size={136} className="opacity-80 max-sm:hidden" />
     </section>
   );
 }
@@ -61,10 +62,10 @@ export function Section({ title, link, href, children, className }: { title: str
 }
 
 /** Something waiting for an answer */
-export function Todo({ art, title, sub, href, urgent }: { art: ArtName; title: string; sub?: string | null; href: string; urgent?: boolean }) {
+export function Todo({ art, title, sub, href, urgent }: { art: IconName; title: string; sub?: string | null; href: string; urgent?: boolean }) {
   return (
     <Link href={href} className="flex items-center gap-4 rounded-[22px] border border-line bg-white p-4 transition-shadow hover:shadow-card">
-      <Art name={art} size={48} />
+      <ArtIcon name={art} size={48} />
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-semibold">{title}</span>
         {sub && <span className={cn('mt-0.5 block text-[14px]', urgent ? 'font-medium text-[#B25E02]' : 'text-ink-muted')}>{sub}</span>}
@@ -75,10 +76,10 @@ export function Todo({ art, title, sub, href, urgent }: { art: ArtName; title: s
 }
 export const Todos = ({ children }: { children: ReactNode }) => <div className="mt-4 grid grid-cols-1 gap-3 empty:hidden md:grid-cols-2 xl:grid-cols-3">{children}</div>;
 
-export function Tile({ art, label, value, href, alert }: { art: ArtName; label: string; value: string; href?: string; alert?: boolean }) {
+export function Tile({ art, label, value, href, alert }: { art: IconName; label: string; value: string; href?: string; alert?: boolean }) {
   const inside = (
     <>
-      <span className="flex items-start justify-between"><Art name={art} size={44} />{alert && <span className="h-2.5 w-2.5 rounded-full bg-destructive" />}</span>
+      <span className="flex items-start justify-between"><ArtIcon name={art} size={44} />{alert && <span className="h-2.5 w-2.5 rounded-full bg-destructive" />}</span>
       <span className="mt-4 block truncate text-[clamp(17px,4.9vw,22px)] font-bold leading-tight tracking-[-0.02em]" title={value}>{value}</span>
       <span className="mt-1 block text-[14px] leading-5 text-ink-muted">{label}</span>
     </>

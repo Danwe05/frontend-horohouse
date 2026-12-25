@@ -7,7 +7,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Person } from '@/components/property/listing/parts';
 import { ROLES, type SignUpRole } from '@/components/auth/SignUpSteps';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { useAuth } from '@/contexts/AuthContext';
 import apiClient from '@/lib/api';
@@ -152,7 +152,7 @@ export default function PersonalInfo() {
         <div className="space-y-3">
           {ROLES.map((r) => (
             <button key={r.id} type="button" disabled={!!busy} aria-pressed={r.role === me.role} onClick={() => void setRole(r.role)} className={cn('flex w-full items-center gap-4 rounded-[20px] border p-3.5 text-left transition-colors', r.role === me.role ? 'border-ink bg-surface-alt' : 'border-line hover:border-line-strong')}>
-              <Art name={r.art} size={44} />
+              <ArtIcon name={r.art} size={44} />
               <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{t(`register.role_${r.id}_label`)}</span><span className="mt-0.5 block text-[13px] leading-snug text-ink-muted">{t(`register.role_${r.id}_desc`)}</span></span>
               {busy === r.role && <Loader className="text-current" />}
             </button>

@@ -36,6 +36,13 @@ export interface AdminCaution {
 }
 export interface TeamMember { _id: string; name?: string; email?: string; phoneNumber?: string; profilePicture?: string; role?: string; staffPermissions: TeamArea[] }
 export interface TeamActivity { _id: string; actorName?: string; actorKind: 'owner' | 'team'; method: string; path: string; areas: string[]; ok: boolean; createdAt: string }
+/** A message sent to many people, and how far it got */
+export interface SentMessage {
+  id: string; title: string; message: string; target: 'all' | 'role' | 'users'; role?: string; channel: 'push' | 'email' | 'both';
+  status: 'sending' | 'waiting' | 'done' | 'stopped' | 'failed'; stage: 'list' | 'push' | 'email' | 'check' | 'end'; why?: string; resumeAt?: string;
+  people: number; phones: number; phonesSent: number; phonesFailed: number; phonesGone: number; phoneWhy?: string; emails: number; emailsSent: number; emailsFailed: number;
+  createdAt: string; endedAt?: string; already?: boolean;
+}
 export interface AwaitingListing { _id: string; title: string; city?: string; images?: any[]; createdAt: string; ownerId?: { _id: string; name?: string; phoneNumber?: string; email?: string } | string }
 
 /** kind: 'account' sent from any account, 'host' sent for a host profile. Two queues on the server. */
@@ -89,8 +96,11 @@ export const adminExtra = {
   supportReply: (id: string, content: string) => call('POST', `/chat/support-inbox/${id}/messages`, { content }),
 
   searchUsers: (search: string, limit = 10) => call('GET', '/users', undefined, { search, limit }),
-  sendNotification: (body: { target: 'all' | 'role' | 'users'; role?: string; userIds?: string[]; title: string; message: string; type?: string; link?: string; channel: 'push' | 'email' | 'both' }) =>
+  sendNotification: (body: { target: 'all' | 'role' | 'users'; role?: string; userIds?: string[]; title: string; message: string; type?: string; link?: string; channel: 'push' | 'email' | 'both'; requestId?: string }): Promise<SentMessage> =>
     call('POST', '/notifications/admin/send', body),
+  audience: (body: { target: 'all' | 'role' | 'users'; role?: string; userIds?: string[] }): Promise<{ people: number; phones: number; emails: number }> => call('POST', '/notifications/admin/audience', body),
+  sentMessages: async (): Promise<SentMessage[]> => arr(await call('GET', '/notifications/admin/sends')),
+  stopMessage: (id: string): Promise<SentMessage> => call('POST', `/notifications/admin/sends/${id}/stop`, {}),
 
   findOrCreateHost: (body: { phoneNumber: string; name?: string; email?: string; role?: 'host' | 'landlord' }): Promise<{ id: string; name: string; phoneNumber: string; created: boolean; upgraded: boolean }> =>
     call('POST', '/admin/hosts/find-or-create', body),

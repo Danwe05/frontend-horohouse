@@ -5,10 +5,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Star } from '@/components/icons';
 import apiClient from '@/lib/api';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { useAppText, type AppText } from '@/lib/app-text';
 import { cn } from '@/lib/utils';
-import { Laurel, Person, Section, ShowAll } from './parts';
+import { Person, Section, ShowAll } from './parts';
 
 const TOPICS: Record<string, ArtName> = { location: 'pin', cleanliness: 'spray', hospitality: 'gift', comfort: 'bed', value: 'coins', security: 'shield', wifi: 'wifi', quiet: 'moon' };
 
@@ -124,7 +125,7 @@ export default function ListingReviews({ propertyId, summary }: { propertyId: st
         <>
           {favourite ? (
             <div className="mb-8 flex flex-col items-center text-center">
-              <div className="flex items-center gap-2"><Laurel size={78} /><span className="text-[60px] font-bold leading-none tracking-[-0.04em] text-ink">{score}</span><Laurel size={78} flip /></div>
+              <div className="flex items-center gap-2"><span className="text-[60px] font-bold leading-none tracking-[-0.04em] text-ink">{score}</span></div>
               <p className="mt-3 text-[20px] font-bold text-ink">{t('property_details.guest_favorite')}</p>
               <p className="mb-2 mt-1 max-w-[340px] text-[15px] leading-6 text-ink-muted">{t('property_details.guest_favorite_sub')}</p>
               {howLink}
@@ -141,7 +142,7 @@ export default function ListingReviews({ propertyId, summary }: { propertyId: st
               <div className="flex flex-wrap gap-2">
                 {mentions.map((m) => (
                   <button key={m.topic} type="button" onClick={() => show(m.topic)} className="flex h-12 items-center gap-2 rounded-full border border-line-strong pl-2.5 pr-4 text-[14px] text-ink transition-colors hover:border-ink">
-                    <Art name={TOPICS[m.topic]} size={28} /><span className="font-semibold">{t(`reviews_ui.topic_${m.topic}`)}</span><span className="text-ink-muted">{m.count}</span>
+                    <ArtIcon name={TOPICS[m.topic]} size={28} /><span className="font-semibold">{t(`reviews_ui.topic_${m.topic}`)}</span><span className="text-ink-muted">{m.count}</span>
                   </button>
                 ))}
               </div>

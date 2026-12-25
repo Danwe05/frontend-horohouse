@@ -56,7 +56,7 @@ function Reset() {
   }
   if (state === 'expired') {
     return (
-      <AuthShell art="clock" title={t('auth.link_expired_title')} subtitle={`${t('auth.invalid_reset_token')} ${t('auth.invalid_reset_token_sub')}`}>
+      <AuthShell scene art="clock" title={t('auth.link_expired_title')} subtitle={`${t('auth.invalid_reset_token')} ${t('auth.invalid_reset_token_sub')}`}>
         <div className="space-y-3">
           <BlackButton type="button" onClick={() => router.push(`/${language}/auth/forgot-password`)}>{t('auth.request_new_link')}</BlackButton>
           <OutlineButton onClick={() => router.push(loginHref)}>{t('auth.back_to_login2')}</OutlineButton>
@@ -66,7 +66,7 @@ function Reset() {
   }
   if (state === 'done') {
     return (
-      <AuthShell art="shield" title={t('auth.password_updated_title')} subtitle={t('auth.password_reset_success_subtitle_devices')}>
+      <AuthShell scene art="shield" title={t('auth.password_updated_title')} subtitle={t('auth.password_reset_success_subtitle_devices')}>
         <BlackButton type="button" onClick={() => router.push(loginHref)}>{t('auth.log_in')}</BlackButton>
       </AuthShell>
     );

@@ -6,7 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Download, Star } from '@/components/icons';
 import { blackBtn, Empty, Skeleton, smallBtn } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import { Art } from '@/components/brand/Art';
+import { ArtIcon, type IconName } from '@/components/brand/ArtIcon';
 import { Chips, DashPage } from '@/components/dashboard/DashPage';
 import { failed as sayFailed } from '@/components/feedback/notify';
 import { useCurrency } from '@/hooks/useCurrency';
@@ -76,9 +77,9 @@ export function HostInsights({ role }: { role: string }) {
   if (!data) return frame(bad ? <Empty art="chart" title={t('insights.load_failed')} action={t('common.retry')} onClick={() => void load()} /> : <Skeleton rows={3} height={170} />);
 
   const b = data.basic;
-  const tiles: { key: string; art: ArtName; label: string; value: string; sub: string; bar?: number }[] = [
+  const tiles: { key: string; art: IconName; label: string; value: string; sub: string; bar?: number }[] = [
     { key: 'bookings', art: 'calendar', label: t('insights.bookings'), value: num(b.bookings30), sub: t('insights.upcoming_n', { n: b.upcoming }) },
-    { key: 'views', art: 'phone', label: t('insights.views'), value: num(b.views30), sub: t('insights.total_n', { n: num(b.viewsTotal) }) },
+    { key: 'views', art: 'eye', label: t('insights.views'), value: num(b.views30), sub: t('insights.total_n', { n: num(b.viewsTotal) }) },
     { key: 'occupancy', art: 'bed', label: t('insights.occupancy'), value: `${b.occupancy30}%`, sub: t('insights.nights_booked'), bar: b.occupancy30 },
     { key: 'rating', art: 'star', label: t('insights.rating'), value: b.rating ? b.rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2 }) : '–', sub: b.reviews === 0 ? t('insights.reviews_0') : b.reviews === 1 ? t('insights.reviews_1') : t('insights.reviews_n', { n: b.reviews }) },
   ];
@@ -107,13 +108,12 @@ export function HostInsights({ role }: { role: string }) {
           <p className="mt-1 whitespace-nowrap text-[clamp(22px,7vw,32px)] font-bold leading-tight tracking-[-0.03em] md:text-[44px]">{formatMoney(b.earnings30)}</p>
           <p className="mt-1.5 text-[14px] leading-5 text-white/75">{t('insights.after_fee')}{currency !== 'XAF' ? ` ${t('today.paid_in_xaf')}` : ''}</p>
         </div>
-        <Art name="coins" size={120} priority className="h-[64px] w-[64px] shrink-0 sm:h-[84px] sm:w-[84px] md:h-[120px] md:w-[120px]" />
       </section>
 
       <div className="mt-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {tiles.map((x) => (
           <div key={x.key} className="min-w-0 rounded-[22px] bg-surface-alt p-4 md:p-5">
-            <div className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold">{x.label}</span><Art name={x.art} size={44} /></div>
+            <div className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold">{x.label}</span><ArtIcon name={x.art} size={44} /></div>
             <p className="mt-3 text-[26px] font-bold leading-tight tracking-[-0.02em]">{x.value}</p>
             {x.bar !== undefined && <div className="my-2 h-1.5 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-ink" style={{ width: `${Math.min(100, Math.max(0, x.bar))}%` }} /></div>}
             <p className="mt-0.5 text-[14px] text-ink-muted">{x.sub}</p>
@@ -122,8 +122,8 @@ export function HostInsights({ role }: { role: string }) {
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-4 empty:hidden md:grid-cols-2">
-        {typeof b.conversion30 === 'number' && b.views30 > 0 && <div className="flex items-center gap-4 rounded-[24px] border border-line p-5"><Art name="target" size={52} /><div><p className="text-[16px] font-semibold">{t('insights.conversion_line', { n: b.conversion30.toLocaleString(locale) })}</p><p className="mt-0.5 text-[14px] text-ink-muted">{t('insights.conversion_sub', { b: num(b.bookings30), v: num(b.views30) })}</p></div></div>}
-        {asked && <div className="flex items-center gap-4 rounded-[24px] border border-line p-5"><Art name="mail" size={52} /><div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">{T.asked}</p><p className="mt-0.5 text-[14px] text-ink-muted">{asked.total ? T.askedSub.replace('{a}', num(asked.answered)).replace('{n}', num(asked.total)) : T.askedNone}</p><Link href="/dashboard/inquiry" className="mt-1.5 inline-block text-[14px] font-semibold underline underline-offset-4">{T.see}</Link></div></div>}
+        {typeof b.conversion30 === 'number' && b.views30 > 0 && <div className="flex items-center gap-4 rounded-[24px] border border-line p-5"><ArtIcon name="target" size={52} /><div><p className="text-[16px] font-semibold">{t('insights.conversion_line', { n: b.conversion30.toLocaleString(locale) })}</p><p className="mt-0.5 text-[14px] text-ink-muted">{t('insights.conversion_sub', { b: num(b.bookings30), v: num(b.views30) })}</p></div></div>}
+        {asked && <div className="flex items-center gap-4 rounded-[24px] border border-line p-5"><ArtIcon name="mail" size={52} /><div className="min-w-0 flex-1"><p className="text-[16px] font-semibold">{T.asked}</p><p className="mt-0.5 text-[14px] text-ink-muted">{asked.total ? T.askedSub.replace('{a}', num(asked.answered)).replace('{n}', num(asked.total)) : T.askedNone}</p><Link href="/dashboard/inquiry" className="mt-1.5 inline-block text-[14px] font-semibold underline underline-offset-4">{T.see}</Link></div></div>}
       </div>
 
       {data.level !== 'full' ? (
@@ -166,12 +166,12 @@ export function HostInsights({ role }: { role: string }) {
               <li key={l.id}>
                 <Link href={`/properties/${l.id}`} className="block h-full rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card">
                   <span className="flex items-center gap-4">
-                    {l.image ? <img src={sized(l.image, 160)} alt="" className="h-16 w-16 shrink-0 rounded-[16px] object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] bg-surface-alt"><Art name="house" size={40} /></span>}
+                    {l.image ? <img src={sized(l.image, 160)} alt="" className="h-16 w-16 shrink-0 rounded-[16px] object-cover" /> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[16px] bg-surface-alt"><ArtIcon name="house" size={40} className="text-ink-faint" /></span>}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[16px] font-bold">{l.title}</span>
                       <span className="flex items-center gap-2 text-[14px] text-ink-muted"><span className="truncate">{l.city}</span>{l.rating > 0 && <span className="flex shrink-0 items-center gap-1 text-ink"><Star className="h-3.5 w-3.5 fill-current" />{l.rating.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span>}{!l.online && <span className="shrink-0 rounded-full bg-surface-hover px-2 py-0.5 text-[12px] font-semibold text-ink">{t('insights.offline_tag')}</span>}</span>
                     </span>
-                    {i === 0 && listings.length > 1 && l.earnings12m > 0 && <span title={t('insights.best')}><Art name="trophy" size={44} /></span>}
+                    {i === 0 && listings.length > 1 && l.earnings12m > 0 && <span title={t('insights.best')}><ArtIcon name="trophy" size={44} /></span>}
                   </span>
                   <span className="mt-4 flex items-baseline justify-between gap-3"><span className="text-[18px] font-bold">{formatMoney(l.earnings12m)}</span><span className="text-right text-[14px] text-ink-muted">{l.bookings12m === 1 ? t('insights.in12_1') : t('insights.in12_n', { n: l.bookings12m })}</span></span>
                   <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-line"><span className="block h-full rounded-full bg-ink" style={{ width: `${Math.max(l.earnings12m > 0 ? 3 : 0, (l.earnings12m / best) * 100)}%` }} /></span>

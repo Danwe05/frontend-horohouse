@@ -4,7 +4,8 @@
 import { useEffect, useState } from 'react';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { Body, Facts, Tag, askForm, card, soft, useLoad, useTx, type Tone } from '@/components/admin/kit';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { done } from '@/components/feedback/notify';
 import { apiClient } from '@/lib/api';
 import { cn } from '@/lib/utils';
@@ -49,7 +50,7 @@ export default function AdminHealthPage() {
       <Body of={h} rows={3} height={120}>
         {h.bad && <p className="mb-5 rounded-[20px] bg-[#FDF0EE] p-4 text-[15px] font-semibold text-destructive">{tx('The last check got no answer from the server. The numbers below are older.', 'La dernière vérification n’a pas eu de réponse du serveur. Les chiffres ci-dessous sont plus anciens.')}</p>}
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] gap-4">
-          {parts.map(([art, name, word, tone, sub]) => <div key={name} className={cn(card, 'flex items-start gap-4')}><Art name={art} size={48} /><div className="min-w-0"><p className="mb-1.5 text-[16px] font-bold">{name}</p><Tag tone={tone}>{word}</Tag><p className="mt-1.5 text-[14px] text-ink-muted">{sub}</p></div></div>)}
+          {parts.map(([art, name, word, tone, sub]) => <div key={name} className={cn(card, 'flex items-start gap-4')}><ArtIcon name={art} size={48} /><div className="min-w-0"><p className="mb-1.5 text-[16px] font-bold">{name}</p><Tag tone={tone}>{word}</Tag><p className="mt-1.5 text-[14px] text-ink-muted">{sub}</p></div></div>)}
         </div>
         <h2 className="mb-4 mt-10 text-[20px] font-bold tracking-[-0.02em]">{tx('The server’s computer', 'La machine du serveur')}</h2>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] gap-4">

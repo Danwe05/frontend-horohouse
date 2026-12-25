@@ -4,7 +4,7 @@
 // student profile, the document checklist (kept in this browser) and the official link.
 import { CheckBox } from '@/components/ui/controls';
 import { blackBtn, Empty, LoginFirst, Page, Skeleton, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -149,7 +149,7 @@ export default function ScholarshipPage() {
 
         {s.destinationCountry && /cameroun|cameroon/i.test(s.destinationCountry) && s.destinationCity && (
           <Link href={`/${locale}/properties?city=${encodeURIComponent(s.destinationCity)}&listingType=rent`} className={cn(box, 'mt-8 flex items-center gap-4 hover:bg-surface-alt')}>
-            <Art name="house-day" size={56} />
+            <ArtIcon name="house-day" size={56} />
             <div><p className="text-[15px] font-semibold">{T.homes(s.destinationCity)}</p><p className="text-[13px] text-ink-muted">{T.homesSub}</p></div>
           </Link>
         )}

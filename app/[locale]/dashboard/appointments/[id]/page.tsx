@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { ArrowLeft } from '@/components/icons';
 import { blackBtn, Empty, field, LoginFirst, quietBtn, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { Face, MessageButton, phoneOf, useNow } from '@/components/dashboard/home/parts';
@@ -93,7 +93,7 @@ export default function ViewingPage() {
               </section>
               {home && (
                 <Link href={`/${lang}/properties/${idOf(home)}`} className="flex items-center gap-4 rounded-[24px] border border-line p-4 transition-colors hover:bg-surface-alt">
-                  {photo ? <img src={sized(photo, 240)} alt="" className="h-[76px] w-[76px] shrink-0 rounded-2xl object-cover" /> : <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-2xl bg-surface-hover"><Art name="house-day" size={52} /></span>}
+                  {photo ? <img src={sized(photo, 240)} alt="" className="h-[76px] w-[76px] shrink-0 rounded-2xl object-cover" /> : <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-2xl bg-surface-hover"><ArtIcon name="house-day" size={52} className="text-ink-faint" /></span>}
                   <span className="min-w-0"><span className="block truncate text-[16px] font-semibold">{home.title ?? t('viewings.listing_fallback')}</span><span className="mt-0.5 block text-[14px] text-ink-muted">{v.location || [home.address, home.city].filter(Boolean).join(', ')}</span></span>
                 </Link>
               )}

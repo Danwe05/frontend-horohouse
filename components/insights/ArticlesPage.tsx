@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useTransition } from 'react';
 import { ChevronLeft, ChevronRight, Search } from '@/components/icons';
 import { Empty, Page, smallBtn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Chips } from '@/components/dashboard/DashPage';
 import { useAppText } from '@/lib/app-text';
@@ -27,7 +27,7 @@ export function ArticleCard({ post, big }: { post: InsightPost; big?: boolean })
   return (
     <Link href={`/${lang}/insights/${post.slug}`} className={cn('group block', big && 'md:grid md:grid-cols-2 md:items-center md:gap-10')}>
       <span className="block aspect-[16/10] overflow-hidden rounded-[24px] bg-surface-hover">
-        {post.coverImage?.url ? <img src={sized(post.coverImage.url, big ? 1200 : 640)} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><Art name="clipboard" size={96} /></span>}
+        {post.coverImage?.url ? <img src={sized(post.coverImage.url, big ? 1200 : 640)} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full items-center justify-center"><ArtIcon name="clipboard" size={96} className="text-ink-faint" /></span>}
       </span>
       <span className={cn('block pt-4', big && 'md:pt-0')}>
         <span className="block text-[14px] text-ink-muted">{[post.category && categoryName(post.category, lang), T.min(Math.max(1, post.readingTimeMinutes || 1))].filter(Boolean).join(' · ')}</span>

@@ -8,13 +8,13 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft, ShoppingBag, Star } from '@/components/icons';
 import { Empty, LoginFirst, Page, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon, type IconName } from '@/components/brand/ArtIcon';
 import { useCurrency } from '@/hooks/useCurrency';
 import { cn } from '@/lib/utils';
 import { essText, pick, readCity, writeCity, type ItemCard } from '@/lib/essentials';
 import { sized } from '@/lib/img';
 
-export const CAT_ART: Record<string, ArtName> = { bedroom: 'bed', kitchen: 'shop', cleaning: 'spray', furniture: 'sofa', study: 'cap', bathroom: 'house-day' };
+export const CAT_ART: Record<string, IconName> = { bedroom: 'bed', kitchen: 'utensils', cleaning: 'spray', furniture: 'sofa', study: 'cap', bathroom: 'bath' };
 
 export function useEss() {
   const { locale } = useParams<{ locale: string }>();
@@ -69,7 +69,7 @@ export function Failed({ onRetry }: { onRetry: () => void }) {
 export function Photo({ src, alt, className }: { src?: string; alt: string; className?: string }) {
   return src
     ? <img src={sized(src, 600)} alt={alt} loading="lazy" decoding="async" className={cn('bg-surface-hover object-cover', className)} />
-    : <span className={cn('flex items-center justify-center bg-surface-hover', className)}><Art name="box" size={72} className="!h-auto max-h-[60%] w-[45%] max-w-[72px] object-contain" /></span>;
+    : <span className={cn('flex items-center justify-center bg-surface-hover', className)}><ArtIcon name="box" size={72} className="text-ink-faint" /></span>;
 }
 
 export function ItemTile({ item }: { item: ItemCard }) {

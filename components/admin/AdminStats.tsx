@@ -4,7 +4,8 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { Body, useLoad, useTx } from '@/components/admin/kit';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Chips, DashPage } from '@/components/dashboard/DashPage';
 import { useCurrency } from '@/hooks/useCurrency';
 import { apiClient } from '@/lib/api';
@@ -88,12 +89,11 @@ export function AdminStats() {
                 <p className="mt-1 whitespace-nowrap text-[clamp(22px,7vw,32px)] font-bold leading-tight tracking-[-0.03em] md:text-[44px]">{formatMoney(k.grossRevenue ?? 0)}</p>
                 <p className="mt-1.5 text-[14px] text-white/75">{tx('HoroHouse’s share: ', 'Part de HoroHouse : ')}{formatMoney(k.platformFeeRevenue ?? 0)}</p>
               </div>
-              <Art name="chart" size={120} priority className="h-[64px] w-[64px] shrink-0 sm:h-[84px] sm:w-[84px] md:h-[120px] md:w-[120px]" />
             </section>
             <div className="mt-4 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-3">
               {tiles.map(([art, label, value, sub]) => (
                 <div key={label} className="min-w-0 rounded-[22px] bg-surface-alt p-4 md:p-5">
-                  <div className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold">{label}</span><Art name={art} size={44} className="max-sm:h-8 max-sm:w-8" /></div>
+                  <div className="flex items-start justify-between gap-2"><span className="text-[15px] font-semibold">{label}</span><ArtIcon name={art} size={44} className="max-sm:h-8 max-sm:w-8" /></div>
                   <p className="mt-3 break-words text-[clamp(19px,5.4vw,26px)] font-bold leading-tight tracking-[-0.02em]">{value}</p><p className="mt-0.5 text-[14px] text-ink-muted">{sub}</p>
                 </div>
               ))}

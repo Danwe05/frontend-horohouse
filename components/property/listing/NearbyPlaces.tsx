@@ -4,7 +4,7 @@
 // Hidden when nothing is known nearby.
 import { useEffect, useState } from 'react';
 import apiClient from '@/lib/api';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { useAppText } from '@/lib/app-text';
 import { PLACE_ICONS, distanceText, type Line } from '@/lib/listing-details';
@@ -41,7 +41,7 @@ export default function NearbyPlaces({ propertyId }: { propertyId: string }) {
   return (
     <div className="mt-8">
       <div className="flex items-center gap-3">
-        <Art name="pin" size={42} />
+        <ArtIcon name="pin" size={42} />
         <div>
           <h3 className="text-[18px] font-bold tracking-[-0.01em] text-ink">{t('nearby.title')}</h3>
           <p className="text-[14px] text-ink-muted">{t('nearby.sub')}</p>

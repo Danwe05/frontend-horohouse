@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2 } from '@/components/icons';
 import { blackBtn, Empty, field, quietBtn, Skeleton } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Sheet } from '@/components/brand/Sheet';
 import { confirmAction } from '@/components/feedback/confirm';
@@ -82,7 +82,7 @@ function RoomList({ rooms, onSave, onDelete, live = false }: { rooms: RoomDraft[
         <ul className="mb-4 divide-y divide-line rounded-[24px] border border-line">
           {rooms.map((r) => (
             <li key={r.key} className="flex items-center gap-4 p-4">
-              <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-surface-alt">{r.photos[0] ? <img src={r.photos[0].file ? r.photos[0].url : sized(r.photos[0].url, 200)} alt="" className="h-full w-full object-cover" /> : <Art name="bed" size={46} />}</span>
+              <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-[16px] bg-surface-alt">{r.photos[0] ? <img src={r.photos[0].file ? r.photos[0].url : sized(r.photos[0].url, 200)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="bed" size={46} className="text-ink-faint" />}</span>
               <span className="min-w-0 flex-1"><span className="block truncate text-[16px] font-bold">{r.name}</span><span className="block text-[14px] leading-5 text-ink-muted">{r.quantity === 1 ? T.room1 : T.rooms.replace('{n}', String(r.quantity))} · {T.up.replace('{n}', String(r.maxGuests))}</span><span className="block text-[14px] font-semibold">{r.price > 0 ? `${formatMoney(r.price)} ${T.night}` : W.type[r.roomType]}</span></span>
               <button type="button" aria-label={`${T.change} : ${r.name}`} onClick={() => setOpen(r)} className={icon}><Pencil className="h-[18px] w-[18px]" /></button>
               <button type="button" aria-label={`${T.delYes} : ${r.name}`} onClick={() => void del(r)} className={cn(icon, '-ml-3')}><Trash2 className="h-[18px] w-[18px]" /></button>

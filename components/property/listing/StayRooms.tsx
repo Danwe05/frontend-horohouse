@@ -3,7 +3,7 @@
 // Room types of a hotel: pick dates, see which are free, choose one (the app's HotelRooms).
 import { useState } from 'react';
 import { CalendarDays } from '@/components/icons';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { primaryBtn } from '@/components/reserve/StayPickers';
 import type { StayRoom } from '@/components/reserve/useStay';
@@ -31,7 +31,7 @@ export function RoomCard({ room, property, dates, sold, selected, onChoose, onVi
   return (
     <div className={cn('flex flex-col overflow-hidden rounded-[24px] border bg-white', selected ? 'border-ink ring-1 ring-ink' : 'border-line-strong')}>
       <button type="button" onClick={onView ?? onChoose} className="relative aspect-[16/10] w-full overflow-hidden bg-surface-alt" aria-label={room.name}>
-        {photo ? <img src={sized(photo, 700)} alt={room.name} loading="lazy" className={cn('h-full w-full object-cover', sold && 'opacity-50 grayscale')} /> : <span className="flex h-full items-center justify-center"><Art name="bed" size={84} /></span>}
+        {photo ? <img src={sized(photo, 700)} alt={room.name} loading="lazy" className={cn('h-full w-full object-cover', sold && 'opacity-50 grayscale')} /> : <span className="flex h-full items-center justify-center"><ArtIcon name="bed" size={84} className="text-ink-faint" /></span>}
       </button>
       <div className="flex flex-1 flex-col p-5">
         <p className="text-[17px] font-semibold text-ink">{room.name}</p>

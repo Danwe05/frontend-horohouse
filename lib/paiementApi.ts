@@ -1,7 +1,6 @@
 import { apiClient } from './api';
 import {
   PaymentMethod,
-  Currency,
   TransactionStatus,
   TransactionType,
   BoostType,
@@ -11,22 +10,6 @@ import {
 // ============================================
 // PAYMENT API METHODS
 // ============================================
-
-export async function initializePayment(data: {
-  type: TransactionType;
-  amount: number;
-  currency?: Currency;
-  paymentMethod: PaymentMethod;
-  description?: string;
-  metadata?: Record<string, any>;
-}) {
-  const response = await apiClient.request({
-    method: 'POST',
-    url: '/payments/initialize',
-    data: { ...data, currency: data.currency ?? Currency.XAF },
-  });
-  return response;
-}
 
 export async function verifyPayment(data: {
   transactionId: string;
@@ -455,7 +438,6 @@ export async function getPaymentAnalytics() {
 
 export const paiementApi = {
   // Payments
-  initializePayment,
   verifyPayment,
   getUserTransactions,
   getTransactionById,

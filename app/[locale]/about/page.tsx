@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { blackBtn, Page, quietBtn } from '@/components/account/ui';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useAppText } from '@/lib/app-text';
 import { SUPPORT_EMAIL } from '@/lib/support';
 import { cn } from '@/lib/utils';
@@ -62,19 +63,19 @@ export default function AboutPage() {
       <section className="mt-16 md:mt-24">
         <h2 className={h2}>{T.doing}</h2>
         <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          {T.does.map(([art, title, body]) => <div key={title} className="rounded-[28px] border border-line p-6 md:p-7"><Art name={art} size={56} /><h3 className="mt-4 text-[18px] font-bold tracking-[-0.01em]">{title}</h3><p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{body}</p></div>)}
+          {T.does.map(([art, title, body]) => <div key={title} className="rounded-[28px] border border-line p-6 md:p-7"><ArtIcon name={art} size={56} /><h3 className="mt-4 text-[18px] font-bold tracking-[-0.01em]">{title}</h3><p className="mt-1.5 text-[15px] leading-6 text-ink-muted">{body}</p></div>)}
         </div>
       </section>
 
       <section className="mt-16 md:mt-24">
         <h2 className={h2}>{T.who}</h2>
         <div className="mt-7 grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-5">
-          {T.kinds.map(([art, title, to]) => <Link key={title} href={`/${lang}${to}`} className="rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card"><Art name={art} size={52} /><span className="mt-3 block text-[16px] font-semibold leading-5">{title}</span></Link>)}
+          {T.kinds.map(([art, title, to]) => <Link key={title} href={`/${lang}${to}`} className="rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card"><ArtIcon name={art} size={52} /><span className="mt-3 block text-[16px] font-semibold leading-5">{title}</span></Link>)}
         </div>
       </section>
 
       <section className={cn('mt-16 flex flex-wrap items-center gap-6 border-t border-line pt-10 md:mt-24')}>
-        <Art name="pin" size={64} />
+        <ArtIcon name="pin" size={64} />
         <div className="min-w-[200px] flex-1"><h2 className="text-[20px] font-bold tracking-[-0.02em]">{T.where}</h2><p className="mt-1 text-[16px] text-ink-muted">{T.place}</p><a href={`mailto:${SUPPORT_EMAIL}`} className="text-[16px] font-semibold underline underline-offset-4">{SUPPORT_EMAIL}</a></div>
         <Link href={`/${lang}/support#contact`} className={blackBtn}>{T.talk}</Link>
       </section>

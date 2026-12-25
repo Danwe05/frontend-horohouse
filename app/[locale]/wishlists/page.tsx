@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ChevronRight, Link2 } from '@/components/icons';
 import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Empty, LoginFirst, Page, Skeleton, useSignedIn } from '@/components/account/ui';
 import WishlistPlaceCard from '@/components/wishlists/WishlistPlaceCard';
 import apiClient from '@/lib/api';
@@ -49,7 +50,7 @@ export default function WishlistsPage() {
                   {saved.total > 0 && <Tile href={`/${locale}/wishlists/saved`} covers={saved.covers} name={t('favorites.all_saved')} sub={t('wishlists.saved_count', { count: saved.total })} />}
                   {lists.map((l) => <Tile key={l.id} href={`/${locale}/wishlists/${l.id}`} covers={l.coverUrls ?? []} name={l.name} sub={t('wishlists.saved_count', { count: l.count })} shared={l.shareLink ? t('wishlists.shared') : undefined} />)}
                 </div>
-                <div className="mt-10 flex items-center gap-4 rounded-[24px] bg-surface-alt p-5"><Art name="gift" size={56} /><p className="text-[15px] leading-6">{t('wishlists.tip')}</p></div>
+                <div className="mt-10 flex items-center gap-4 rounded-[24px] bg-surface-alt p-5"><ArtIcon name="gift" size={56} /><p className="text-[15px] leading-6">{t('wishlists.tip')}</p></div>
               </>
             )}
       {recent.length > 0 && (

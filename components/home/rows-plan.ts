@@ -4,8 +4,8 @@ import { modeQuery, type Mode, type Query } from '@/lib/listing-search';
 import type { Card } from '@/lib/listing-card';
 
 type Words = [title: string, subtitle?: string];
-export interface Row { key: string; en: Words; fr: Words; items: Card[]; href?: string; large?: boolean }
-interface Plan { key: string; en: Words; fr: Words; find: Query; /** Listings-page search behind the title; false: no such page */ all?: Query | false; large?: boolean; /** Another category's listings */ other?: Mode }
+export interface Row { key: string; en: Words; fr: Words; items: Card[]; href?: string }
+interface Plan { key: string; en: Words; fr: Words; find: Query; /** Listings-page search behind the title; false: no such page */ all?: Query | false; /** Another category's listings */ other?: Mode }
 
 const NEW: Query = { sortBy: 'createdAt', sortOrder: 'desc' };
 const SEEN: Query = { sortBy: 'viewsCount', sortOrder: 'desc' };
@@ -14,7 +14,7 @@ const LIMIT = 12;
 // A few rents were typed with a phone number stuck to the price: no real one is above this
 const TOP_RENT = '10000000';
 
-const featured = (en: string, fr: string): Plan => ({ key: 'featured', en: [en, 'Highlighted on HoroHouse'], fr: [fr, 'Mis en avant sur HoroHouse'], find: { isFeatured: 'true' }, all: false, large: true });
+const featured = (en: string, fr: string): Plan => ({ key: 'featured', en: [en, 'Highlighted on HoroHouse'], fr: [fr, 'Mis en avant sur HoroHouse'], find: { isFeatured: 'true' }, all: false });
 
 const PLANS: Record<Mode, Plan[]> = {
   short_term: [
@@ -112,7 +112,7 @@ export async function buildRows(mode: Mode, find: Find, town: () => Promise<stri
     towns(),
     ...PLANS[mode].map(async (p): Promise<Row[]> => {
       const q = { ...(p.other ? modeQuery(p.other) : base), ...p.find };
-      return [{ key: p.key, en: p.en, fr: p.fr, large: p.large, items: await ask(q), href: p.all === false ? undefined : hrefOf(q) }];
+      return [{ key: p.key, en: p.en, fr: p.fr, items: await ask(q), href: p.all === false ? undefined : hrefOf(q) }];
     }),
   ]);
   if (failed === asked) throw new Error('offline');

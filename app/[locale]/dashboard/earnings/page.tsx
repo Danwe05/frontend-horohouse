@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
 import { blackBtn, Empty, Item, List, LoginFirst, quietBtn, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { DashPage } from '@/components/dashboard/DashPage';
 import { Section, Tile } from '@/components/dashboard/home/parts';
 import { LOGO, MethodSheet, operatorOf, OP_NAME, opensAt, savedPhone, WithdrawSheet, xaf } from '@/components/dashboard/money/Withdraw';
@@ -67,7 +67,7 @@ export default function EarningsPage() {
               <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1.35fr_1fr]">
                 <section className="flex flex-col justify-between rounded-[28px] bg-surface-alt p-6 md:p-8">
                   <div className="flex items-center gap-5">
-                    <Art name="coins" size={84} priority />
+                    <ArtIcon name="coins" size={84} />
                     <div className="min-w-0">
                       <p className="text-[15px] text-ink-muted">{t('withdraw.available')}</p>
                       <p className="mt-1 text-[30px] font-bold leading-tight tracking-[-0.03em] md:text-[40px]">{money(wallet.availableBalance ?? wallet.balance)}</p>
@@ -87,7 +87,7 @@ export default function EarningsPage() {
                   {hasMethod ? (
                     <div className="mt-5 space-y-4">
                       {hasMobile && <div className="flex items-center gap-4"><img src={LOGO[op]} alt="" className="h-11 w-11 rounded-xl object-contain" /><div><p className="font-semibold">+237 {formatCmPhone(phone)}</p><p className="text-[14px] text-ink-muted">{OP_NAME[op]}</p></div></div>}
-                      {wallet.bankAccountNumber && <div className="flex items-center gap-4"><Art name="building" size={44} /><div className="min-w-0"><p className="truncate font-semibold">{wallet.bankName || t('withdraw.bank_title')}</p><p className="truncate text-[14px] text-ink-muted">•••• {String(wallet.bankAccountNumber).slice(-4)}{wallet.bankAccountName && ` · ${wallet.bankAccountName}`}</p></div></div>}
+                      {wallet.bankAccountNumber && <div className="flex items-center gap-4"><ArtIcon name="building" size={44} /><div className="min-w-0"><p className="truncate font-semibold">{wallet.bankName || t('withdraw.bank_title')}</p><p className="truncate text-[14px] text-ink-muted">•••• {String(wallet.bankAccountNumber).slice(-4)}{wallet.bankAccountName && ` · ${wallet.bankAccountName}`}</p></div></div>}
                       <button type="button" onClick={() => setSheet('method')} className={smallBtn}>{T.change}</button>
                     </div>
                   ) : <p className="mt-3 text-[15px] leading-6 text-ink-muted">{t('withdraw.no_method')}</p>}

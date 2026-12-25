@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight } from '@/components/icons';
 import { Art, type ArtName } from '@/components/brand/Art';
+import { ArtIcon, type IconName } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppText } from '@/lib/app-text';
@@ -34,10 +35,10 @@ export function List({ title, children, className }: { title?: string; children:
 
 const rowBox = 'flex w-full items-center gap-4 px-5 py-4 text-left first:rounded-t-[23px] last:rounded-b-[23px]';
 
-export function Item({ art, title, sub, children, bad }: { art?: ArtName; title: ReactNode; sub?: ReactNode; children?: ReactNode; bad?: boolean }) {
+export function Item({ art, title, sub, children, bad }: { art?: IconName; title: ReactNode; sub?: ReactNode; children?: ReactNode; bad?: boolean }) {
   return (
     <div className={cn(rowBox, 'max-sm:flex-wrap')}>
-      {art && <Art name={art} size={40} />}
+      {art && <ArtIcon name={art} size={40} />}
       <div className="min-w-[150px] flex-1">
         <p className="text-[16px] font-semibold">{title}</p>
         {sub && <div className={cn('mt-0.5 text-[14px] leading-5', bad ? 'text-destructive' : 'text-ink-muted')}>{sub}</div>}
@@ -47,10 +48,10 @@ export function Item({ art, title, sub, children, bad }: { art?: ArtName; title:
   );
 }
 
-export function LinkItem({ art, title, sub, value, href, onClick }: { art?: ArtName; title: string; sub?: string; value?: string; href?: string; onClick?: () => void }) {
+export function LinkItem({ art, title, sub, value, href, onClick }: { art?: IconName; title: string; sub?: string; value?: string; href?: string; onClick?: () => void }) {
   const inside = (
     <>
-      {art && <Art name={art} size={40} />}
+      {art && <ArtIcon name={art} size={40} />}
       <span className="min-w-0 flex-1">
         <span className="block text-[16px] font-semibold">{title}</span>
         {sub && <span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{sub}</span>}

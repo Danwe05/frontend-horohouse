@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Heart, Search } from '@/components/icons';
 import { Empty, field as fieldBox, LoginFirst, Page, quietBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+
 import { Chips } from '@/components/dashboard/DashPage';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
@@ -112,7 +112,6 @@ export default function ScholarshipsPage() {
             <p className="mt-2 text-[16px] leading-6 text-ink-muted">{T.subtitle}</p>
             {summary && <p className="mt-2 text-[15px] font-semibold">{T.open(summary.open)}{summary.closingSoon ? ` · ${T.soon(summary.closingSoon)}` : ''}</p>}
           </div>
-          <Art name="cap" size={104} className="hidden shrink-0 sm:block" />
         </header>
         {isAuthenticated && <div className="mb-6"><Chips<Tab> value={tab} onChange={setTab} items={(['matched', 'all', 'saved'] as Tab[]).map((k) => ({ key: k, label: T[k] }))} /></div>}
 

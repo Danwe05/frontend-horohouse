@@ -1,5 +1,6 @@
 // The app's 3D illustrations, unchanged (public/illustrations, copied from app/assets/images/host).
-// Use for empty states, section headers and feature tiles; line icons stay lucide.
+// Only for empty screens, onboarding, success and error screens, and marketing visuals.
+// Everywhere else the interface uses the line icons: ArtIcon.
 import { cn } from '@/lib/utils';
 
 export const ART_NAMES = ['balloons', 'bed', 'bell', 'bolt', 'box', 'briefcase', 'building', 'calendar', 'camera', 'cap', 'chart', 'chat', 'clipboard', 'clock', 'coins', 'gift', 'globe', 'grid', 'headset', 'heart', 'hotel', 'house-day', 'house-evening', 'house-night', 'house', 'idcard', 'key', 'laurel', 'lock', 'mail', 'moon', 'palm', 'people', 'phone', 'pin', 'plane', 'school', 'search', 'shield', 'shop', 'sofa', 'spray', 'star', 'suitcase', 'tag', 'target', 'trip-map', 'trophy', 'wifi'] as const;

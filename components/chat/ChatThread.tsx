@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Empty, quietBtn } from '@/components/account/ui';
 import { senderOf, useChatContext } from '@/contexts/ChatContext';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -73,7 +73,7 @@ function Place({ place, title }: { place: any; title: string }) {
   return (
     <aside className="hidden w-[320px] shrink-0 overflow-y-auto border-l border-line p-6 xl:block">
       <h3 className="mb-4 text-[18px] font-bold">{title}</h3>
-      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[22px] bg-surface-alt">{photo ? <img src={sized(photo, 600)} alt="" className="h-full w-full object-cover" /> : <Art name="house" size={100} />}</div>
+      <div className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[22px] bg-surface-alt">{photo ? <img src={sized(photo, 600)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="house" size={100} className="text-ink-faint" />}</div>
       <p className="mt-4 text-[17px] font-semibold leading-snug">{place.title}</p>
       {place.city && <p className="mt-0.5 text-[14px] text-ink-muted">{place.city}</p>}
       {place.price > 0 && <p className="mt-1 text-[16px] font-bold">{formatMoney(place.price)}</p>}

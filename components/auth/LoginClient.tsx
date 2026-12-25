@@ -80,7 +80,7 @@ function Login() {
   if (isLoading || (isAuthenticated && !stuck)) return <div className="flex min-h-[100dvh] items-center justify-center bg-white"><Loader size="large" /></div>;
 
   return (
-    <AuthShell art="house" title={t('auth.login_title_short')}>
+    <AuthShell title={t('auth.login_title_short')}>
       <GoogleButton onClick={google} loading={busy === 'google'} highlight={suggestGoogle} />
       <OrLine />
       <form onSubmit={submit} noValidate className="space-y-3">

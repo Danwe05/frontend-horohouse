@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { blackBtn, Empty, quietBtn, Toggle } from '@/components/account/ui';
 import { useTeamAccess } from '@/components/admin/AdminShell';
 import { Act, askForm, AskHost, black, Contact, red, SearchBox, soft, Tag, useLoad, useSlow, useTx, type Tone } from '@/components/admin/kit';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Loader } from '@/components/brand/Loader';
 import { Chips } from '@/components/dashboard/DashPage';
 import { MessageButton } from '@/components/dashboard/home/parts';
@@ -234,7 +235,7 @@ export default function ListingsMap() {
           {!move && (
             <>
               <div role="group" aria-label={tx('Look of the map', 'Aspect de la carte')} className={cn(float, 'absolute left-3 top-3 z-10 flex p-1')}>
-                {views.map((v) => <button key={v.key} type="button" aria-pressed={view === v.key} onClick={() => setView(v.key)} className={cn('flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', view === v.key ? 'bg-surface-hover' : 'text-ink-muted hover:text-ink')}><Art name={v.art} size={18} className="hidden sm:block" />{v.label}</button>)}
+                {views.map((v) => <button key={v.key} type="button" aria-pressed={view === v.key} onClick={() => setView(v.key)} className={cn('flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold', view === v.key ? 'bg-surface-hover' : 'text-ink-muted hover:text-ink')}><ArtIcon name={v.art} size={18} className="hidden sm:block" />{v.label}</button>)}
               </div>
               <div role="group" aria-label={tx('Status', 'Statut')} className="absolute bottom-9 left-3 right-3 z-10 flex flex-wrap items-center gap-1.5">
                 {STATES.map((s) => {
@@ -254,11 +255,11 @@ export default function ListingsMap() {
   );
 }
 
-/** Some old photos are gone from the photo server: the kind's illustration then takes their place */
+/** Some old photos are gone from the photo server: the kind's icon then takes their place */
 function Photo({ of: l, width, art, className }: { of: MapListing; width: number; art: number; className: string }) {
   const [gone, setGone] = useState(false);
   return l.photo && !gone ? <img src={sized(l.photo, width)} alt="" loading="lazy" onError={() => setGone(true)} className={cn('object-cover', className)} />
-    : <span className={cn('flex items-center justify-center bg-surface-hover', className)}><Art name={KIND_ART[l.kind]} size={art} /></span>;
+    : <span className={cn('flex items-center justify-center bg-surface-hover', className)}><ArtIcon name={KIND_ART[l.kind]} size={art} /></span>;
 }
 
 function BadgeRow({ label, on, run }: { label: string; on: boolean; run: () => Promise<unknown> }) {

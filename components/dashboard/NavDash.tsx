@@ -8,7 +8,8 @@ import { useRouter } from 'next/navigation';
 import { Check, Globe, Menu, PanelLeft, Plus, Search } from '@/components/icons';
 import { toast } from 'sonner';
 import { blackBtn } from '@/components/account/ui';
-import { Art, type ArtName } from '@/components/brand/Art';
+import type { ArtName } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Sheet } from '@/components/brand/Sheet';
 import LanguageCurrencyModal from '@/components/layout/LanguageCurrencyModal';
 import NotificationDropdown from '@/components/notifications/NotificationDropdown';
@@ -116,7 +117,7 @@ export const NavDash = () => {
             return (
               <button key={r.key} type="button" role="radio" aria-checked={on} onClick={() => setPicked(r.key)}
                 className={cn('flex w-full items-center gap-4 rounded-[20px] border p-4 text-left transition-colors', on ? 'border-ink bg-surface-alt ring-1 ring-ink' : 'border-line hover:border-line-strong')}>
-                <Art name={r.art} size={44} />
+                <ArtIcon name={r.art} size={44} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-[16px] font-semibold text-ink">{T[`r_${r.key}` as MenuWord]}</span>
                   <span className="mt-0.5 block text-[14px] leading-5 text-ink-muted">{T[`r_${r.key}_sub` as MenuWord]}</span>

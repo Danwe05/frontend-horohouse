@@ -48,7 +48,6 @@ const OTHER_PAGES: Record<string, Rule> = {
   '/dashboard/host-tools': only('host', 'landlord', 'agent'),
   '/dashboard/analytics': only('host', 'landlord', 'agent'),
   '/dashboard/property': only('host', 'landlord', 'agent'),
-  '/dashboard/hall-form': only('host', 'landlord', 'agent'),
   '/dashboard/leads': only('landlord', 'agent'),
   '/dashboard/tenants': only('landlord'),
   '/dashboard/leases/new': only('landlord', 'agent'),

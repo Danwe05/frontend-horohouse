@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Pencil, Phone, Plus, Search, Trash2 } from '@/components/icons';
 import { blackBtn, Empty, LoginFirst, Skeleton, smallBtn, useSignedIn } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { Chips, DashPage } from '@/components/dashboard/DashPage';
 import { Face, Tile, useNow } from '@/components/dashboard/home/parts';
 import { confirmAction } from '@/components/feedback/confirm';
@@ -104,7 +104,7 @@ export default function TenantsPage() {
                     })}
                   </ul>
                 )}
-                <div className="mt-8 flex flex-wrap items-center gap-4 rounded-[24px] bg-surface-alt p-5"><Art name="clipboard" size={52} /><p className="min-w-[180px] flex-1 text-[16px] font-semibold">{T.lease}</p><Link href="/dashboard/leases/new" className={blackBtn}>{T.leaseBtn}</Link></div>
+                <div className="mt-8 flex flex-wrap items-center gap-4 rounded-[24px] bg-surface-alt p-5"><ArtIcon name="clipboard" size={52} /><p className="min-w-[180px] flex-1 text-[16px] font-semibold">{T.lease}</p><Link href="/dashboard/leases/new" className={blackBtn}>{T.leaseBtn}</Link></div>
               </>
             )}
       {form && <TenantForm key={form.tenant?._id ?? 'new'} tenant={form.tenant} homes={homes} onClose={() => setForm(null)} onSaved={() => { setForm(null); void load(); }} />}

@@ -1,10 +1,10 @@
 'use client';
 
-// The app's listing card: photo, "Apartment in Yaoundé", beds and baths, price and rating.
+// The listing card: photo, "Apartment in Yaoundé", the price, then its discount. Nothing else under the photo.
 import { memo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Heart, ShieldCheck, Star } from '@/components/icons';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { useFavorites } from '@/contexts/FavoritesContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useCurrency } from '@/hooks/useCurrency';
@@ -13,7 +13,7 @@ import { getLocalizedHref } from '@/lib/i18n';
 import { sized } from '@/lib/img';
 import type { Card } from '@/lib/listing-card';
 import { buildPropertyPath } from '@/lib/propertyutils';
-import { cn, dayZone } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 const PHOTO = 'relative aspect-[1/0.88] w-full overflow-hidden rounded-[18px]';
 
@@ -21,9 +21,9 @@ export const PropertyCardSkeleton = () => (
   <div className="animate-pulse" aria-hidden>
     <div className={cn(PHOTO, 'bg-line')} />
     <div className="space-y-[7px] pt-[13px]">
-      <div className="h-3.5 w-3/4 rounded bg-line" />
-      <div className="h-3 w-1/2 rounded bg-surface-hover" />
-      <div className="h-3 w-2/5 rounded bg-line" />
+      <div className="h-3 w-3/4 rounded bg-surface-hover" />
+      <div className="h-4 w-1/2 rounded bg-line" />
+      <div className="h-3 w-2/5 rounded bg-surface-hover" />
     </div>
   </div>
 );
@@ -40,7 +40,7 @@ function Photo({ src, alt, onLost }: { src: string; alt: string; /** The photo n
 }
 
 function PropertyCard({ card, single = false, corner, onHover }: { card: Card; /** Takes the heart's place (removing from a list) */ corner?: ReactNode; /** One photo, in sideways rows: a swipe always moves the row */ single?: boolean; onHover?: (id: string | null) => void }) {
-  const { t, locale } = useAppText();
+  const { t } = useAppText();
   const { language } = useLanguage();
   const { formatMoney } = useCurrency();
   const { isFavorite, toggleFavorite } = useFavorites();
@@ -61,8 +61,6 @@ function PropertyCard({ card, single = false, corner, onHover }: { card: Card; /
   const type = card.type === 'event_hall' ? (fr ? 'Salle de fête' : 'Event hall') : card.type ? (t(typeKey) === typeKey ? words(card.type) : t(typeKey)) : '';
   const place = card.place ? words(card.place) : '';
   const name = type && place ? `${type} ${t('property_types.in')} ${place}` : type || place || card.title;
-  const sub = [card.beds && t(card.beds > 1 ? 'property.bed_other' : 'property.bed_one', { count: card.beds }), card.baths && t(card.baths > 1 ? 'property.bath_other' : 'property.bath_one', { count: card.baths })].filter(Boolean).join(' · ')
-    || (card.availableFrom ? t('property.available_from', { date: new Date(card.availableFrom).toLocaleDateString(locale, { day: 'numeric', month: 'short', ...dayZone(card.availableFrom) }) }) : card.title);
   const night = card.listingType === 'short_term';
   const unit = card.listingType === 'rent' || (night && card.pricingUnit === 'monthly') ? t('property_types.per_month')
     : night ? (card.pricingUnit === 'weekly' ? (fr ? '/semaine' : '/week') : t('property_types.per_night')) : card.listingType === 'event_hall' ? t('property_types.per_day') : '';
@@ -82,7 +80,7 @@ function PropertyCard({ card, single = false, corner, onHover }: { card: Card; /
           <div ref={box} onScroll={(e) => { const el = e.currentTarget; const n = Math.round(el.scrollLeft / el.clientWidth); if (n !== at) { setAt(n); see(n + 2); } }} dir="ltr"
             className={cn('flex h-full', photos.length > 1 && 'snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden')}>
             {photos.length ? photos.map((src, i) => <span key={src} className="block h-full w-full shrink-0 snap-start snap-always">{i < ready && <Photo src={src} alt={i ? '' : name} onLost={() => setLost((l) => (l.includes(src) ? l : [...l, src]))} />}</span>)
-              : <span className="flex h-full w-full items-center justify-center bg-surface-alt"><Art name="house" size={72} /></span>}
+              : <span className="flex h-full w-full items-center justify-center bg-surface-alt"><ArtIcon name="house" size={72} className="text-ink-faint" /></span>}
           </div>
         </Link>
         {photos.length > 1 && (
@@ -95,7 +93,7 @@ function PropertyCard({ card, single = false, corner, onHover }: { card: Card; /
           </>
         )}
         <span className="pointer-events-none absolute left-2.5 right-12 top-2.5 flex flex-wrap items-center gap-1.5">
-          {!!card.rating && card.rating >= 4.8 && (card.reviewCount ?? 0) >= 3 && <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-ink">{t('property.guest_favourite')}</span>}
+          {!!card.rating && <span className="flex items-center gap-1 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-ink"><Star className="h-3 w-3 fill-[#FFC107] text-[#FFC107]" />{card.rating.toFixed(1)}{card.rating >= 4.8 && (card.reviewCount ?? 0) >= 3 && <span className="max-sm:hidden">· {t('property.guest_favourite')}</span>}</span>}
           {card.verified && <span title={fr ? 'Vérifié' : 'Verified'} className="rounded-full bg-black/45 p-[5px]"><ShieldCheck className="h-3.5 w-3.5 text-white" /></span>}
         </span>
         {corner ?? (
@@ -105,17 +103,16 @@ function PropertyCard({ card, single = false, corner, onHover }: { card: Card; /
         )}
       </div>
       <Link href={href} className="block px-0.5 pt-2.5 text-ink">
-        <h3 className="truncate text-[14px] font-bold leading-5">{name}</h3>
-        <p className="truncate text-[13px] leading-[19px] text-ink-muted">{sub}</p>
-        <div className="flex items-baseline justify-between gap-2 text-[13px] leading-5">
-          <p className="min-w-0 truncate">
-            {was && <span className="mr-1.5 text-ink-faint line-through">{formatMoney(was)}</span>}
-            <span className="font-bold">{formatMoney(card.price)}</span><span className="text-ink-muted">{unit}</span>
+        <h3 className="truncate text-[13px] font-medium leading-[18px] text-ink-muted md:text-[14px] md:leading-5">{name}</h3>
+        <p className="mt-0.5 truncate text-[15px] leading-[22px] md:text-[17px] md:leading-6">
+          <span className="font-bold tracking-[-0.01em]">{formatMoney(card.price)}</span><span className="text-[12px] text-ink-muted md:text-[13px]">{unit}</span>
+        </p>
+        {was ? (
+          <p className="mt-1 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-[12px] leading-[18px]">
+            <span className="rounded bg-[#DEF7EC] px-1.5 text-[11px] font-bold text-[#03543F]">{t('explore.save_percent', { percent: Math.round(((was - card.price) / was) * 100) })}</span>
+            <span className="truncate text-ink-faint line-through">{formatMoney(was)}</span>
           </p>
-          {!!card.rating && <span className="flex shrink-0 items-center gap-1 font-medium"><Star className="h-3 w-3 fill-[#FFC107] text-[#FFC107]" />{card.rating.toFixed(1)}</span>}
-        </div>
-        {was ? <p className="mt-0.5"><span className="rounded bg-[#DEF7EC] px-1.5 py-0.5 text-[11px] font-bold text-[#03543F]">{t('explore.save_percent', { percent: Math.round(((was - card.price) / was) * 100) })}</span></p>
-          : note ? <p className="truncate text-[12px] leading-[18px] text-ink-muted">{note}</p> : null}
+        ) : note ? <p className="mt-0.5 truncate text-[12px] leading-[18px] text-ink-muted">{note}</p> : null}
       </Link>
     </article>
   );

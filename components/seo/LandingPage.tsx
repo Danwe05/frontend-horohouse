@@ -143,7 +143,7 @@ export const landingPage = (kind: Kind) => async function Page({ params }: Param
       </header>
 
       {n > 0 ? (
-        <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5 2xl:grid-cols-6">
+        <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">
           {list.slice(0, SHOWN).map((l) => <PropertyCard key={l.id} card={l.card} />)}
         </div>
       ) : (
@@ -158,7 +158,7 @@ export const landingPage = (kind: Kind) => async function Page({ params }: Param
 
       {alsoHere.length > 0 && (
         <Block title={fr ? `Aussi ${spot.town ? `à ${spot.town}` : 'au Cameroun'}` : `Also in ${spot.town ?? 'Cameroon'}`}>
-          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-5 2xl:grid-cols-6">{alsoHere.map((l) => <PropertyCard key={l.id} card={l.card} />)}</div>
+          <div className="grid grid-cols-2 gap-x-3.5 gap-y-6 sm:grid-cols-3 md:gap-x-5 md:gap-y-8 lg:grid-cols-4 xl:grid-cols-5">{alsoHere.map((l) => <PropertyCard key={l.id} card={l.card} />)}</div>
         </Block>
       )}
 

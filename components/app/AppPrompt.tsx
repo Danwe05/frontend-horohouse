@@ -17,7 +17,7 @@ export default function AppPrompt() {
   if (!device) return null;
   const T = TEXT[lang];
   return (
-    <section aria-label={T.title} className="fixed inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[440px] rounded-[28px] bg-white p-5 text-ink shadow-float ring-1 ring-black/5 duration-500 animate-in fade-in-0 slide-in-from-bottom-10 motion-reduce:animate-none">
+    <section aria-label={T.title} className="fixed inset-x-3 bottom-[calc(var(--float-bottom,16px)+env(safe-area-inset-bottom))] z-40 mx-auto max-w-[440px] rounded-[28px] bg-white p-5 text-ink shadow-float ring-1 ring-black/5 duration-500 animate-in fade-in-0 slide-in-from-bottom-10 motion-reduce:animate-none">
       <button type="button" onClick={() => close(false)} aria-label={T.close} className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface-hover"><X className="h-[18px] w-[18px]" /></button>
       <div className="flex items-start gap-4 pr-8">
         <img src="/stores/app-icon.png" alt="" width={60} height={60} className="h-[60px] w-[60px] shrink-0 rounded-[14px] shadow-card" />

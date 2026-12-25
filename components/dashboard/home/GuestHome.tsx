@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { blackBtn, LinkItem, List } from '@/components/account/ui';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import ListingRow, { toRowCard } from '@/components/home/ListingRow';
 import { useAuth } from '@/contexts/AuthContext';
 import { useStudentMode } from '@/contexts/StudentModeContext';
@@ -74,7 +74,7 @@ export default function GuestHome({ student }: { student?: boolean }) {
             <Quiet art="suitcase" text={T.noStay}><Link href="/properties" className={`${blackBtn} mt-5`}>{T.explore}</Link></Quiet>
           ) : (
             <Link href={`/trips/${next._id}`} className="flex gap-4 rounded-[24px] border border-line p-4 transition-shadow hover:shadow-card md:gap-5">
-              <span className="flex h-[120px] w-[120px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-surface-alt">{img ? <img src={sized(img, 300)} alt="" className="h-full w-full object-cover" /> : <Art name="house" size={72} />}</span>
+              <span className="flex h-[120px] w-[120px] shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-surface-alt">{img ? <img src={sized(img, 300)} alt="" className="h-full w-full object-cover" /> : <ArtIcon name="house" size={72} className="text-ink-faint" />}</span>
               <span className="min-w-0 self-center">
                 {st && <span className="flex items-center gap-2 text-[14px] font-medium"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: st.dot }} />{st.text}</span>}
                 <span className="mt-1 line-clamp-2 text-[18px] font-bold leading-6 tracking-[-0.01em]">{next.propertyId?.title}</span>
@@ -86,7 +86,7 @@ export default function GuestHome({ student }: { student?: boolean }) {
             <div className="mt-8">
               <h2 className="mb-4 text-[21px] font-bold tracking-[-0.02em]">{T.lease}</h2>
               <Link href={lease.href ?? '/dashboard/leases'} className="flex items-center gap-4 rounded-[24px] border border-line p-5 transition-shadow hover:shadow-card">
-                <Art name="key" size={56} />
+                <ArtIcon name="key" size={56} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[17px] font-bold">{lease.property?.title ?? T.lease}</span>
                   <span className="mt-0.5 block text-[15px]"><b>{formatMoney(Number(lease.monthlyRent) || 0)}</b> {T.perMonth}</span>

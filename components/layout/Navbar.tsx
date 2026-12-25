@@ -1,11 +1,11 @@
 'use client';
 
-// Top bar for visitor pages, in the app's black-and-grey look: logo, category tabs with the 3D
-// illustrations, and the account menu. On phones a bottom tab bar mirrors the app's tabs.
+// Top bar for visitor pages, in the app's black-and-grey look: logo, category tabs with their
+// icons, and the account menu, which also leads to wishlists, trips and messages.
 import Link from 'next/link';
 import { Suspense, useEffect, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { Globe, Heart, Luggage, Menu, MessageSquare, Search, UserCircle2 } from '@/components/icons';
+import { Globe, Menu, UserCircle2 } from '@/components/icons';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -16,7 +16,7 @@ import { useStudentMode } from '@/contexts/StudentModeContext';
 import { getLocalizedHref } from '@/lib/i18n';
 import LanguageCurrencyModal from '@/components/layout/LanguageCurrencyModal';
 import NotificationDropdown from '@/components/notifications/NotificationDropdown';
-import { Art } from '@/components/brand/Art';
+import { ArtIcon } from '@/components/brand/ArtIcon';
 import { MODES, modeOf, openSearch, readQuery, type Mode, type Query } from '@/lib/listing-search';
 import { cn } from '@/lib/utils';
 
@@ -25,23 +25,22 @@ const TEXT = {
     listYourPlace: 'List your place',
     logIn: 'Log in', signUp: 'Sign up', help: 'Help centre', messages: 'Messages', trips: 'Trips', wishlists: 'Wishlists',
     dashboard: 'Dashboard', account: 'Account', hallBookings: 'Hall bookings', essentials: 'Essentials', languages: 'Languages',
-    campusOn: 'Campus mode: on', campusOff: 'Campus mode: off', logOut: 'Log out', explore: 'Explore', profile: 'Profile',
+    campusOn: 'Campus mode: on', campusOff: 'Campus mode: off', logOut: 'Log out',
     language: 'Language and currency', menu: 'Open the menu',
   },
   fr: {
     listYourPlace: 'Publier un logement',
     logIn: 'Connexion', signUp: 'Inscription', help: 'Centre d’aide', messages: 'Messages', trips: 'Voyages', wishlists: 'Favoris',
     dashboard: 'Tableau de bord', account: 'Compte', hallBookings: 'Réservations de salles', essentials: 'Essentiels', languages: 'Langues',
-    campusOn: 'Mode campus : activé', campusOff: 'Mode campus : désactivé', logOut: 'Déconnexion', explore: 'Explorer', profile: 'Profil',
+    campusOn: 'Mode campus : activé', campusOff: 'Mode campus : désactivé', logOut: 'Déconnexion',
     language: 'Langue et devise', menu: 'Ouvrir le menu',
   },
 };
-type T = typeof TEXT.en;
 
 const stripLocale = (p: string | null) => (p ?? '/').replace(/^\/(en|fr|ar)(?=\/|$)/, '') || '/';
 
-// Pages with their own bar at the bottom of the screen: no tab bar there
-const NO_TAB_BAR = [/^\/properties\/.+/, /^\/reserve\/.+/, /^\/payment/, /^\/essentials\/cart/, /^\/languages\/[^/]+\/(play|story)/, /^\/students\/scholarships\/.+/];
+// Pages with their own bar at the bottom of the phone screen: the small cards that float there sit above it
+const OWN_BAR = [/^\/properties\/.+/, /^\/reserve\/.+/, /^\/payment/, /^\/essentials\/cart/, /^\/languages\/[^/]+\/(play|story)/, /^\/students\/scholarships\/.+/];
 
 /** The app's categories. The one clicked lights up at once, before its page is there. */
 function Categories({ path, query }: { path: string; query: Query }) {
@@ -65,11 +64,11 @@ function Categories({ path, query }: { path: string; query: Query }) {
           if (path === '/properties' && m.key !== 'student') { e.preventDefault(); openSearch(router, to); }
         }}
         className={cn(
-          'group relative flex h-[64px] items-center gap-1.5 whitespace-nowrap rounded-2xl px-2.5 text-[14px] transition-colors xl:gap-2 xl:px-3.5 xl:text-[15px]',
-          on ? 'font-semibold text-ink' : 'font-medium text-ink-muted hover:bg-surface-alt hover:text-ink',
+          'group relative flex h-[64px] items-center gap-1.5 whitespace-nowrap px-2.5 text-[14px] transition-colors xl:gap-2 xl:px-3.5 xl:text-[15px]',
+          on ? 'font-semibold text-ink' : 'font-medium text-ink-muted hover:text-ink',
         )}
       >
-        <Art name={m.art} size={34} priority className="transition-transform duration-200 group-hover:scale-110" />
+        <ArtIcon name={m.art} size={34} />
         {language === 'fr' ? m.fr : m.en}
         <span className={cn('absolute inset-x-3.5 bottom-1 h-[2px] rounded-full bg-ink transition-opacity', on ? 'opacity-100' : 'opacity-0')} />
       </Link>
@@ -104,11 +103,11 @@ export default function Navbar(_props: { showOnlyWhenAuthenticated?: boolean } =
   }, []);
   // A listing and its reservation fill the phone screen, with their own back button (like the app)
   const phoneFullScreen = /^\/(properties|reserve)\/.+/.test(path);
-  const showTabBar = !NO_TAB_BAR.some((r) => r.test(path));
+  const ownBar = OWN_BAR.some((r) => r.test(path));
   useEffect(() => {
-    document.body.classList.toggle('has-tab-bar', showTabBar);
-    return () => document.body.classList.remove('has-tab-bar');
-  }, [showTabBar]);
+    document.body.classList.toggle('has-own-bar', ownBar);
+    return () => document.body.classList.remove('has-own-bar');
+  }, [ownBar]);
 
   const href = (h: string) => getLocalizedHref(h, language);
   const go = (h: string) => router.push(href(h));
@@ -139,7 +138,7 @@ export default function Navbar(_props: { showOnlyWhenAuthenticated?: boolean } =
             <img src="/logoHoroHouseBleueOrdinateur.png" alt="HoroHouse" className="h-9 w-auto md:h-10" />
           </Link>
 
-          {/* Categories with the app's 3D illustrations */}
+          {/* Categories with their icons */}
           <nav className="hidden flex-1 items-center justify-center gap-1 lg:flex xl:gap-2" aria-label="Categories">
             <Suspense fallback={<Categories path={path} query={{}} />}><LiveCategories path={path} /></Suspense>
           </nav>
@@ -147,15 +146,15 @@ export default function Navbar(_props: { showOnlyWhenAuthenticated?: boolean } =
           {/* Actions */}
           <div className="ml-auto flex items-center gap-1 lg:ml-0">
             {canList && (
-              <button onClick={listYourPlace} className="hidden h-10 items-center whitespace-nowrap rounded-full px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-surface-hover md:flex lg:hidden xl:flex">
+              <button onClick={listYourPlace} className="hidden h-10 items-center whitespace-nowrap px-4 text-[15px] font-semibold text-ink/80 transition-colors hover:text-ink md:flex lg:hidden xl:flex">
                 {t.listYourPlace}
               </button>
             )}
-            <button onClick={() => setLangOpen(true)} aria-label={t.language} className="flex h-10 w-10 items-center justify-center rounded-full text-ink transition-colors hover:bg-surface-hover">
+            <button onClick={() => setLangOpen(true)} aria-label={t.language} className="flex h-10 w-10 items-center justify-center rounded-full text-ink/80 transition-colors hover:text-ink">
               <Globe className="h-[18px] w-[18px]" strokeWidth={1.75} />
             </button>
             {authed && (
-              <div className="relative hidden md:block">
+              <div className="relative">
                 <NotificationDropdown />
               </div>
             )}
@@ -176,7 +175,7 @@ export default function Navbar(_props: { showOnlyWhenAuthenticated?: boolean } =
                 )}
               </DropdownMenuTrigger>
 
-              <DropdownMenuContent align="end" sideOffset={10} className="w-[260px] rounded-2xl border-line p-2">
+              <DropdownMenuContent align="end" sideOffset={10} className="w-[260px] rounded-2xl border-line p-2 outline-none">
                 {authed ? (
                   <>
                     <div className="px-4 py-3">
@@ -206,6 +205,9 @@ export default function Navbar(_props: { showOnlyWhenAuthenticated?: boolean } =
                     <DropdownMenuItem onClick={() => go('/auth/login')} className={cn(item, 'font-semibold')}>{t.logIn}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => go('/auth/register')} className={item}>{t.signUp}</DropdownMenuItem>
                     <DropdownMenuSeparator className="mx-2 bg-line" />
+                    <DropdownMenuItem onClick={() => go('/wishlists')} className={item}>{t.wishlists}</DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => go('/trips')} className={item}>{t.trips}</DropdownMenuItem>
+                    <DropdownMenuSeparator className="mx-2 bg-line" />
                     <DropdownMenuItem onClick={listYourPlace} className={item}>{t.listYourPlace}</DropdownMenuItem>
                     <DropdownMenuItem onClick={() => go('/support')} className={item}>{t.help}</DropdownMenuItem>
                   </>
@@ -217,40 +219,7 @@ export default function Navbar(_props: { showOnlyWhenAuthenticated?: boolean } =
 
       </header>
 
-      {showTabBar && <MobileTabBar t={t} path={path} authed={authed} href={href} />}
-
       <LanguageCurrencyModal isOpen={langOpen} onClose={() => setLangOpen(false)} />
     </>
-  );
-}
-
-function MobileTabBar({ t, path, authed, href }: { t: T; path: string; authed: boolean; href: (h: string) => string }) {
-  const tabs = [
-    { key: 'explore', label: t.explore, to: '/', icon: Search, active: path === '/' || path.startsWith('/properties') || path.startsWith('/students') },
-    { key: 'wishlists', label: t.wishlists, to: '/wishlists', icon: Heart, active: path.startsWith('/wishlists') },
-    { key: 'trips', label: t.trips, to: '/trips', icon: Luggage, active: path.startsWith('/trips') },
-    { key: 'messages', label: t.messages, to: authed ? '/dashboard/message' : '/auth/login', icon: MessageSquare, active: path.startsWith('/dashboard/message') },
-    { key: 'profile', label: authed ? t.profile : t.logIn, to: authed ? '/account' : '/auth/login', icon: UserCircle2, active: path.startsWith('/account') || path.startsWith('/auth') },
-  ];
-  return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
-    >
-      <ul className="mx-auto flex h-16 max-w-md items-stretch justify-around">
-        {tabs.map(({ key, label, to, icon: Icon, active }) => (
-          <li key={key} className="flex-1">
-            <Link
-              href={href(to)}
-              aria-current={active ? 'page' : undefined}
-              className={cn('flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors', active ? 'text-ink' : 'text-ink-faint')}
-            >
-              <Icon className="h-[22px] w-[22px]" strokeWidth={active ? 2.25 : 1.75} />
-              {label}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }
